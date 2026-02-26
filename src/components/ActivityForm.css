@@ -1,0 +1,9 @@
+.activity-form {
+  padding: 1.5rem;
+}
+
+.location-indicator {
+  font-size: 0.8rem;
+  color: var(--primary-color);
+  margin: 0;
+}

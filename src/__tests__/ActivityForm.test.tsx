@@ -1,0 +1,65 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import ActivityForm from '../components/ActivityForm';
+
+describe('ActivityForm', () => {
+  const defaultProps = {
+    tripStartDate: '2026-03-01',
+    tripEndDate: '2026-03-10',
+    selectedLocation: undefined as { lat: number; lng: number } | undefined,
+    onSubmit: vi.fn(),
+  };
+
+  it('renders all form fields', () => {
+    render(<ActivityForm {...defaultProps} />);
+    expect(screen.getByLabelText('Title')).toBeInTheDocument();
+    expect(screen.getByLabelText('Date')).toBeInTheDocument();
+    expect(screen.getByLabelText('Time')).toBeInTheDocument();
+    expect(screen.getByLabelText('Cost ($)')).toBeInTheDocument();
+  });
+
+  it('submits activity data', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<ActivityForm {...defaultProps} onSubmit={onSubmit} />);
+
+    await user.type(screen.getByLabelText('Title'), 'Visit Temple');
+    await user.type(screen.getByLabelText('Date'), '2026-03-05');
+    await user.type(screen.getByLabelText('Time'), '09:00');
+    await user.type(screen.getByLabelText('Cost ($)'), '25');
+    await user.click(screen.getByRole('button', { name: /add to itinerary/i }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      title: 'Visit Temple',
+      date: '2026-03-05',
+      time: '09:00',
+      cost: 25,
+      lat: undefined,
+      lng: undefined,
+    });
+  });
+
+  it('clears form after submission', async () => {
+    const user = userEvent.setup();
+    render(<ActivityForm {...defaultProps} onSubmit={vi.fn()} />);
+
+    await user.type(screen.getByLabelText('Title'), 'Visit Temple');
+    await user.type(screen.getByLabelText('Date'), '2026-03-05');
+    await user.click(screen.getByRole('button', { name: /add to itinerary/i }));
+
+    expect(screen.getByLabelText('Title')).toHaveValue('');
+  });
+
+  it('displays selected location when provided', () => {
+    render(<ActivityForm {...defaultProps} selectedLocation={{ lat: 35.6762, lng: 139.6503 }} />);
+    expect(screen.getByText(/35\.6762/)).toBeInTheDocument();
+  });
+
+  it('enforces date range with min/max', () => {
+    render(<ActivityForm {...defaultProps} />);
+    const dateInput = screen.getByLabelText('Date');
+    expect(dateInput).toHaveAttribute('min', '2026-03-01');
+    expect(dateInput).toHaveAttribute('max', '2026-03-10');
+  });
+});
