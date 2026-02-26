@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import TripDashboard from './TripDashboard'
 import TripDetails from './TripDetails'
 import ThemeToggle from './components/ThemeToggle'
+import UpdatePrompt from './components/UpdatePrompt'
 import OfflineIndicator from './components/OfflineIndicator'
 import InstallPrompt from './components/InstallPrompt'
 import './App.css'
@@ -9,6 +10,7 @@ import './App.css'
 export function AppRoutes() {
   return (
     <div className="App">
+      <UpdatePrompt />
       <OfflineIndicator />
       <div className="app-topbar">
         <ThemeToggle />
