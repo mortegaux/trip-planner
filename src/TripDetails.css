@@ -103,7 +103,7 @@
     align-items: flex-start;
   }
 
-  .dashboard-container {
+  .dashboard-container:has(.trip-details-header) {
     padding-bottom: 72px;
   }
 

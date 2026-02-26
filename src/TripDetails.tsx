@@ -22,6 +22,7 @@ const TripDetails: React.FC = () => {
   const documents = useLiveQuery(() => db.documents.where({ tripId }).toArray(), [tripId]);
 
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [activeNavTab, setActiveNavTab] = useState('itinerary');
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | undefined>();
   const budgetRef = useRef<HTMLDivElement>(null);
   const documentsRef = useRef<HTMLDivElement>(null);
@@ -112,6 +113,7 @@ const TripDetails: React.FC = () => {
   };
 
   const handleTabChange = (tab: string) => {
+    setActiveNavTab(tab);
     if (tab === 'map') {
       setViewMode('map');
       return;
@@ -122,7 +124,6 @@ const TripDetails: React.FC = () => {
     } else if (tab === 'documents') {
       documentsRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-    // 'itinerary' just ensures list view is shown (scrolls to top naturally)
   };
 
   return (
@@ -189,7 +190,7 @@ const TripDetails: React.FC = () => {
       </div>
 
       <BottomNav
-        activeTab={viewMode === 'map' ? 'map' : 'itinerary'}
+        activeTab={activeNavTab}
         onTabChange={handleTabChange}
       />
     </div>
