@@ -2,7 +2,7 @@
   position: fixed;
   bottom: 80px;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-50%) translateY(10px);
   padding: var(--space-3) var(--space-6);
   background: var(--color-text);
   color: var(--color-bg);
@@ -10,17 +10,14 @@
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
   z-index: 2000;
-  animation: toastIn var(--transition-normal);
   box-shadow: var(--shadow-lg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-normal), transform var(--transition-normal);
 }
 
-@keyframes toastIn {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
+.toast--visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
 }

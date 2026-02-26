@@ -5,11 +5,9 @@ interface ToastProps {
   visible: boolean;
 }
 
-const Toast: React.FC<ToastProps> = ({ message, visible }) => {
-  if (!visible) return null;
-
+const Toast = ({ message, visible }: ToastProps) => {
   return (
-    <div className="toast" role="status" aria-live="polite">
+    <div className={`toast${visible ? ' toast--visible' : ''}`} role="status" aria-live="polite" aria-atomic="true">
       {message}
     </div>
   );

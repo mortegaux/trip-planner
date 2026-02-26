@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useState, useCallback, useRef } from 'react';
+import type { ReactNode } from 'react';
 import Toast from '../components/Toast';
 
 interface ToastContextType {
@@ -14,14 +15,16 @@ export function useToast() {
   return ctx;
 }
 
-export function ToastProvider({ children }: { children: React.ReactNode }) {
+export function ToastProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState('');
   const [visible, setVisible] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showToast = useCallback((msg: string) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
     setMessage(msg);
     setVisible(true);
-    setTimeout(() => setVisible(false), 3000);
+    timerRef.current = setTimeout(() => setVisible(false), 3000);
   }, []);
 
   return (
