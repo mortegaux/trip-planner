@@ -13,3 +13,14 @@ describe('App', () => {
     expect(screen.getByText('My Adventures')).toBeInTheDocument();
   });
 });
+
+describe('TripDetails', () => {
+  it('shows trip not found for invalid id', () => {
+    render(
+      <MemoryRouter initialEntries={['/trip/99999']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+    expect(screen.getByText('Trip not found')).toBeInTheDocument();
+  });
+});
