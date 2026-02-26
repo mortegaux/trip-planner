@@ -7,3 +7,19 @@
   justify-content: flex-end;
   padding: var(--space-3) var(--space-6);
 }
+
+/* Page content entry animation */
+.dashboard-container {
+  animation: pageEnter var(--transition-slow);
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
