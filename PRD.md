@@ -19,6 +19,9 @@ Planning a trip often involves juggling multiple apps: maps for locations, sprea
 - [x] **Component Architecture**: Modular UI with tested components (Vitest + React Testing Library).
 - [x] **Form Validation**: Date range and budget constraints with inline error messages.
 - [x] **Mobile Responsive**: Adaptive layout that stacks on smaller screens.
+- [x] **Accessibility**: WCAG 2.1 AA compliant with semantic HTML, ARIA attributes, and keyboard navigation.
+- [x] **Toast Notifications**: App-wide feedback on all user actions via React Context.
+- [x] **Activity Edit Dialog**: Full edit modal replacing `window.prompt` with all fields pre-filled.
 
 ## 4. User Journeys
 1. **The Planner**: A user creates a "Japan 2026" trip, sets a $2000 budget, and starts adding temple visits to the itinerary.
@@ -64,6 +67,25 @@ Component decomposition, CRUD operations, testing, form validation, mobile respo
 - [x] JSON export/import with optional .zip document bundle
 - [x] Share via link (base64 URL encoding)
 - [x] Print view (@media print CSS)
+
+### Phase 6: Accessibility ✅
+- [x] WCAG 2.1 Level AA compliance across all components
+- [x] Semantic HTML landmarks (`<main>`, `<header>`, `<nav>`, `<section>`)
+- [x] Skip-to-content link for keyboard users
+- [x] Native `<dialog>` for ConfirmDialog with focus management and closingRef guard
+- [x] ARIA attributes: `aria-labelledby`, `aria-describedby`, `aria-current`, `aria-pressed`, `role="progressbar"`, `aria-live` regions
+- [x] Keyboard-navigable Export menu (`role="menu"`, arrow keys, Escape)
+- [x] Screen reader support for all interactive elements
+
+### Phase 7: UX/Visual Refresh ✅
+- [x] Toast notification system (React Context, `useToast` hook, auto-dismiss, accessible `aria-live`)
+- [x] Edit Activity Dialog (native `<dialog>` replacing `window.prompt`, all fields pre-filled)
+- [x] Collapsible Activity Form (collapsed by default, expands on click, collapses after submit)
+- [x] Enriched Trip Cards (destination, activity count, budget, colored status borders)
+- [x] Day Group Styling (date pill badges, activity counts, left border accent, category borders)
+- [x] Better Empty States (dashboard CTA, itinerary hints, document guidance)
+- [x] Toast feedback on all user actions (add/edit/delete activities, trips, documents, export)
+- [x] Visual polish: wider layout, increased spacing, taller budget bar, sentence-case labels
 
 ### Future Considerations
 - [ ] Collaborative real-time planning (requires backend integration)

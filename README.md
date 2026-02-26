@@ -7,12 +7,16 @@ Check out the latest updates at: https://github.com/mortegaux/trip-planner
 
 ## ✨ Key Features
 - **Offline-First**: Powered by IndexedDB (Dexie), your data stays in your browser.
-- **Dynamic Itinerary**: Add, edit, and delete activities by day and time, grouped for easy reading.
+- **Dynamic Itinerary**: Add, edit, and delete activities by day and time, grouped with styled date badges and category borders.
+- **Full Edit Dialog**: Edit all activity fields (title, date, time, cost, location, duration, category, notes) via a native modal dialog.
+- **Collapsible Activity Form**: Form starts collapsed to keep the itinerary front and center; expands on demand.
 - **Budget Tracking**: Set a total budget (with validation) and watch your spending in real-time.
 - **Document Vault**: Store and manage flight tickets, hotel PDFs, and more directly in the app.
 - **Map View**: Use the interactive Leaflet map to visualize your journey and pick locations.
-- **Trip Management**: Create and delete trips with cascading cleanup of all related data.
-- **Mobile Responsive**: Adaptive layout that works on desktop and mobile screens.
+- **Trip Management**: Create and delete trips with enriched cards showing destination, activity count, budget, and status.
+- **Toast Notifications**: Instant feedback on all actions (add, edit, delete, upload, export).
+- **Accessible**: WCAG 2.1 AA compliant—semantic HTML, ARIA attributes, keyboard navigation, skip links, screen reader support.
+- **Mobile Responsive**: Adaptive layout with bottom navigation bar and PWA install support.
 - **Docker Ready**: Fully containerized with SPA-aware nginx routing for deployment via Portainer.
 
 ## 🚀 Getting Started
