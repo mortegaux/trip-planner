@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents, useMap, Polyline } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import type { Activity } from './db';
@@ -66,6 +66,14 @@ const MapView: React.FC<MapViewProps> = ({ activities, onLocationSelect, selecte
             </Popup>
           </Marker>
         ))}
+        {filteredActivities.length >= 2 && (
+          <Polyline
+            positions={[...filteredActivities]
+              .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+              .map(a => [a.lat!, a.lng!] as [number, number])}
+            pathOptions={{ color: '#3b82f6', weight: 3, opacity: 0.6, dashArray: '8 4' }}
+          />
+        )}
         {onLocationSelect && <LocationPicker onSelect={onLocationSelect} />}
         <AutoCenter activities={filteredActivities} />
       </MapContainer>
