@@ -5,7 +5,7 @@ import { ThemeProvider } from '../context/ThemeContext';
 import { AppRoutes } from '../App';
 
 describe('App', () => {
-  it('renders the dashboard heading', () => {
+  it('renders the dashboard heading', async () => {
     render(
       <ThemeProvider>
         <MemoryRouter initialEntries={['/']}>
@@ -13,12 +13,12 @@ describe('App', () => {
         </MemoryRouter>
       </ThemeProvider>
     );
-    expect(screen.getByText('My Adventures')).toBeInTheDocument();
+    expect(await screen.findByText('My Adventures')).toBeInTheDocument();
   });
 });
 
 describe('TripDetails', () => {
-  it('shows trip not found for invalid id', () => {
+  it('shows trip not found for invalid id', async () => {
     render(
       <ThemeProvider>
         <MemoryRouter initialEntries={['/trip/99999']}>
@@ -26,6 +26,6 @@ describe('TripDetails', () => {
         </MemoryRouter>
       </ThemeProvider>
     );
-    expect(screen.getByText('Trip not found')).toBeInTheDocument();
+    expect(await screen.findByText('Trip not found')).toBeInTheDocument();
   });
 });
