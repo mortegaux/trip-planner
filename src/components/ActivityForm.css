@@ -17,3 +17,42 @@
   resize: vertical;
   min-height: 60px;
 }
+
+.activity-form-section {
+  margin-bottom: var(--space-4);
+}
+
+.add-activity-toggle {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 2px dashed var(--color-border);
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: background-color var(--transition-fast),
+              border-color var(--transition-fast);
+}
+
+.add-activity-toggle:hover {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary);
+}
+
+.activity-form-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.activity-form-header h2 {
+  margin: 0;
+}
+
+.activity-form-cancel {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+}

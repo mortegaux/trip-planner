@@ -24,6 +24,7 @@ interface ActivityFormProps {
 }
 
 const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate, selectedLocation, onSubmit }) => {
+  const [collapsed, setCollapsed] = useState(true);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
@@ -56,57 +57,69 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
     setNotes('');
     setDuration('60');
     setCategory('Other');
+    setCollapsed(true);
   };
 
   return (
-    <section>
-      <h2>Add Activity</h2>
-      <form onSubmit={handleSubmit} className="add-trip-form activity-form">
-        <div className="form-group">
-          <label htmlFor="activity-title">Title</label>
-          <input id="activity-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required />
-        </div>
-        <div className="form-row">
-          <div className="form-group">
-            <label htmlFor="activity-date">Date</label>
-            <input id="activity-date" type="date" min={tripStartDate} max={tripEndDate} value={date} onChange={(e) => setDate(e.target.value)} required />
+    <section className="activity-form-section">
+      {collapsed ? (
+        <button className="add-activity-toggle" onClick={() => setCollapsed(false)}>
+          + Add Activity
+        </button>
+      ) : (
+        <>
+          <div className="activity-form-header">
+            <h2>Add Activity</h2>
+            <button type="button" className="cancel-btn activity-form-cancel" onClick={() => setCollapsed(true)}>Cancel</button>
           </div>
-          <div className="form-group">
-            <label htmlFor="activity-time">Time</label>
-            <input id="activity-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-          </div>
-          <div className="form-group">
-            <label htmlFor="activity-cost">Cost ($)</label>
-            <input id="activity-cost" type="number" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" />
-          </div>
-        </div>
-        <div className="form-row">
-          <div className="form-group">
-            <label htmlFor="activity-location">Location</label>
-            <input id="activity-location" type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Senso-ji Temple" />
-          </div>
-          <div className="form-group">
-            <label htmlFor="activity-duration">Duration (min)</label>
-            <input id="activity-duration" type="number" min="1" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="60" />
-          </div>
-          <div className="form-group">
-            <label htmlFor="activity-category">Category</label>
-            <select id="activity-category" value={category} onChange={(e) => setCategory(e.target.value as ActivityCategory)}>
-              {ACTIVITY_CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
-            </select>
-          </div>
-        </div>
-        <div className="form-group">
-          <label htmlFor="activity-notes">Notes</label>
-          <textarea id="activity-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder="Optional notes..." />
-        </div>
-        {selectedLocation && (
-          <p className="location-indicator">
-            Location set: {selectedLocation.lat.toFixed(4)}, {selectedLocation.lng.toFixed(4)}
-          </p>
-        )}
-        <button type="submit" className="btn-submit">Add to Itinerary</button>
-      </form>
+          <form onSubmit={handleSubmit} className="add-trip-form activity-form">
+            <div className="form-group">
+              <label htmlFor="activity-title">Title</label>
+              <input id="activity-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required />
+            </div>
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="activity-date">Date</label>
+                <input id="activity-date" type="date" min={tripStartDate} max={tripEndDate} value={date} onChange={(e) => setDate(e.target.value)} required />
+              </div>
+              <div className="form-group">
+                <label htmlFor="activity-time">Time</label>
+                <input id="activity-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label htmlFor="activity-cost">Cost ($)</label>
+                <input id="activity-cost" type="number" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" />
+              </div>
+            </div>
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="activity-location">Location</label>
+                <input id="activity-location" type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Senso-ji Temple" />
+              </div>
+              <div className="form-group">
+                <label htmlFor="activity-duration">Duration (min)</label>
+                <input id="activity-duration" type="number" min="1" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="60" />
+              </div>
+              <div className="form-group">
+                <label htmlFor="activity-category">Category</label>
+                <select id="activity-category" value={category} onChange={(e) => setCategory(e.target.value as ActivityCategory)}>
+                  {ACTIVITY_CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                </select>
+              </div>
+            </div>
+            <div className="form-group">
+              <label htmlFor="activity-notes">Notes</label>
+              <textarea id="activity-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder="Optional notes..." />
+            </div>
+            {selectedLocation && (
+              <p className="location-indicator">
+                Location set: {selectedLocation.lat.toFixed(4)}, {selectedLocation.lng.toFixed(4)}
+              </p>
+            )}
+            <button type="submit" className="btn-submit">Add to Itinerary</button>
+          </form>
+        </>
+      )}
     </section>
   );
 };

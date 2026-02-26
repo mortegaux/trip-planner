@@ -11,8 +11,16 @@ describe('ActivityForm', () => {
     onSubmit: vi.fn(),
   };
 
-  it('renders all form fields', () => {
+  it('starts collapsed with Add Activity button', () => {
     render(<ActivityForm {...defaultProps} />);
+    expect(screen.getByRole('button', { name: /add activity/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Title')).not.toBeInTheDocument();
+  });
+
+  it('renders all form fields', async () => {
+    const user = userEvent.setup();
+    render(<ActivityForm {...defaultProps} />);
+    await user.click(screen.getByRole('button', { name: /add activity/i }));
     expect(screen.getByLabelText('Title')).toBeInTheDocument();
     expect(screen.getByLabelText('Date')).toBeInTheDocument();
     expect(screen.getByLabelText('Time')).toBeInTheDocument();
@@ -28,6 +36,7 @@ describe('ActivityForm', () => {
     const onSubmit = vi.fn();
     render(<ActivityForm {...defaultProps} onSubmit={onSubmit} />);
 
+    await user.click(screen.getByRole('button', { name: /add activity/i }));
     await user.type(screen.getByLabelText('Title'), 'Visit Temple');
     await user.type(screen.getByLabelText('Date'), '2026-03-05');
     await user.type(screen.getByLabelText('Time'), '09:00');
@@ -52,20 +61,26 @@ describe('ActivityForm', () => {
     const user = userEvent.setup();
     render(<ActivityForm {...defaultProps} onSubmit={vi.fn()} />);
 
+    await user.click(screen.getByRole('button', { name: /add activity/i }));
     await user.type(screen.getByLabelText('Title'), 'Visit Temple');
     await user.type(screen.getByLabelText('Date'), '2026-03-05');
     await user.click(screen.getByRole('button', { name: /add to itinerary/i }));
 
-    expect(screen.getByLabelText('Title')).toHaveValue('');
+    // After submission, form collapses back to the toggle button
+    expect(screen.getByRole('button', { name: /add activity/i })).toBeInTheDocument();
   });
 
-  it('displays selected location when provided', () => {
+  it('displays selected location when provided', async () => {
+    const user = userEvent.setup();
     render(<ActivityForm {...defaultProps} selectedLocation={{ lat: 35.6762, lng: 139.6503 }} />);
+    await user.click(screen.getByRole('button', { name: /add activity/i }));
     expect(screen.getByText(/35\.6762/)).toBeInTheDocument();
   });
 
-  it('enforces date range with min/max', () => {
+  it('enforces date range with min/max', async () => {
+    const user = userEvent.setup();
     render(<ActivityForm {...defaultProps} />);
+    await user.click(screen.getByRole('button', { name: /add activity/i }));
     const dateInput = screen.getByLabelText('Date');
     expect(dateInput).toHaveAttribute('min', '2026-03-01');
     expect(dateInput).toHaveAttribute('max', '2026-03-10');
