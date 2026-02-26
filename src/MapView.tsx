@@ -51,7 +51,7 @@ const MapView: React.FC<MapViewProps> = ({ activities, onLocationSelect, selecte
     : activities.filter(a => a.lat && a.lng);
 
   return (
-    <div style={{ height: '400px', width: '100%', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--border-color)', marginBottom: '1.5rem' }}>
+    <div className="map-container">
       <MapContainer center={[20, 0]} zoom={2} style={{ height: '100%', width: '100%' }}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -69,7 +69,7 @@ const MapView: React.FC<MapViewProps> = ({ activities, onLocationSelect, selecte
         {onLocationSelect && <LocationPicker onSelect={onLocationSelect} />}
         <AutoCenter activities={filteredActivities} />
       </MapContainer>
-      {onLocationSelect && <p style={{ fontSize: '0.8rem', opacity: 0.7, marginTop: '0.5rem' }}>Click on the map to set location for new activity</p>}
+      {onLocationSelect && <p className="map-hint">Click on the map to set location for new activity</p>}
     </div>
   );
 };

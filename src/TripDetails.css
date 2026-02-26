@@ -2,34 +2,79 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 2rem;
+  margin-bottom: var(--space-6);
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: var(--space-3);
+}
+
+.trip-details-header h1 {
+  margin: 0;
+}
+
+.back-btn {
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.back-btn:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
 }
 
 .view-toggle {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-1);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-1);
 }
 
 .view-toggle button {
-  transition: background-color 0.2s, color 0.2s;
+  padding: var(--space-1) var(--space-4);
+  font-size: var(--text-sm);
+  border: none;
+  border-radius: var(--radius-md);
+  transition: background-color var(--transition-fast),
+              color var(--transition-fast);
 }
 
 .view-toggle .active {
-  background: var(--primary-color);
-  color: white;
+  background: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 .view-toggle .inactive {
-  background: var(--card-bg);
-  color: var(--text-color);
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.view-toggle .inactive:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
 }
 
 .trip-details-layout {
   display: grid;
   grid-template-columns: 1.5fr 1fr;
-  gap: 2rem;
+  gap: var(--space-6);
+}
+
+.map-container {
+  height: 400px;
+  width: 100%;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  margin-bottom: var(--space-4);
+}
+
+.map-hint {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin-top: var(--space-2);
 }
 
 @media (max-width: 768px) {

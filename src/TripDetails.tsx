@@ -73,7 +73,7 @@ const TripDetails: React.FC = () => {
   return (
     <div className="dashboard-container">
       <header className="trip-details-header">
-        <button onClick={() => navigate('/')}>&larr; Back to Trips</button>
+        <button className="back-btn" onClick={() => navigate('/')}>&larr; Back to Trips</button>
         <h1>{trip.name}</h1>
         <div className="view-toggle">
           <button className={viewMode === 'list' ? 'active' : 'inactive'} onClick={() => setViewMode('list')}>List</button>
