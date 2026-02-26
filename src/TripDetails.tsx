@@ -11,6 +11,7 @@ import DocumentPanel from './components/DocumentPanel';
 import MapView from './MapView';
 import BottomNav from './components/BottomNav';
 import ExportButton from './components/ExportButton';
+import EditActivityDialog from './components/EditActivityDialog';
 import './TripDetails.css';
 
 const TripDetails: React.FC = () => {
@@ -25,6 +26,7 @@ const TripDetails: React.FC = () => {
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [activeNavTab, setActiveNavTab] = useState('itinerary');
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | undefined>();
+  const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const budgetRef = useRef<HTMLElement>(null);
   const documentsRef = useRef<HTMLElement>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -47,11 +49,13 @@ const TripDetails: React.FC = () => {
     setSelectedLocation(undefined);
   };
 
-  const handleEditActivity = async (activity: Activity) => {
-    const newTitle = window.prompt('Edit title:', activity.title);
-    if (newTitle !== null && newTitle.trim()) {
-      await db.activities.update(activity.id!, { title: newTitle.trim() });
-    }
+  const handleEditActivity = (activity: Activity) => {
+    setEditingActivity(activity);
+  };
+
+  const handleSaveActivity = async (id: number, updates: Partial<Activity>) => {
+    await db.activities.update(id, updates);
+    setEditingActivity(null);
   };
 
   const handleDeleteActivity = async (activityId: number) => {
@@ -204,6 +208,14 @@ const TripDetails: React.FC = () => {
       <BottomNav
         activeTab={activeNavTab}
         onTabChange={handleTabChange}
+      />
+
+      <EditActivityDialog
+        activity={editingActivity}
+        tripStartDate={trip.startDate}
+        tripEndDate={trip.endDate}
+        onSave={handleSaveActivity}
+        onClose={() => setEditingActivity(null)}
       />
     </div>
   );
