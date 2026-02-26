@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
-import type { Activity, Document } from './db';
+import type { Activity, Document, ActivityCategory } from './db';
 import BudgetCard from './components/BudgetCard';
 import ActivityForm from './components/ActivityForm';
 import ItineraryList from './components/ItineraryList';
@@ -33,8 +33,10 @@ const TripDetails: React.FC = () => {
     );
   }
 
-  const handleAddActivity = async (data: { title: string; date: string; time: string; cost: number; lat?: number; lng?: number }) => {
-    await db.activities.add({ tripId, ...data });
+  const handleAddActivity = async (data: { title: string; date: string; time: string; cost: number; lat?: number; lng?: number; location: string; notes: string; duration: number; category: ActivityCategory }) => {
+    const dayActivities = activities?.filter(a => a.date === data.date) || [];
+    const maxSort = dayActivities.reduce((max, a) => Math.max(max, a.sortOrder ?? 0), -1);
+    await db.activities.add({ tripId, ...data, sortOrder: maxSort + 1 });
     setSelectedLocation(undefined);
   };
 

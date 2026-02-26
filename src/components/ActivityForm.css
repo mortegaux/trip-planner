@@ -12,3 +12,8 @@
 .btn-submit {
   width: fit-content;
 }
+
+.activity-form textarea {
+  resize: vertical;
+  min-height: 60px;
+}

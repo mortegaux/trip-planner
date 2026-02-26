@@ -17,6 +17,10 @@ describe('ActivityForm', () => {
     expect(screen.getByLabelText('Date')).toBeInTheDocument();
     expect(screen.getByLabelText('Time')).toBeInTheDocument();
     expect(screen.getByLabelText('Cost ($)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Location')).toBeInTheDocument();
+    expect(screen.getByLabelText('Duration (min)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Category')).toBeInTheDocument();
+    expect(screen.getByLabelText('Notes')).toBeInTheDocument();
   });
 
   it('submits activity data', async () => {
@@ -37,6 +41,10 @@ describe('ActivityForm', () => {
       cost: 25,
       lat: undefined,
       lng: undefined,
+      location: '',
+      notes: '',
+      duration: 60,
+      category: 'Other',
     });
   });
 

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import type { ActivityCategory } from '../db';
+import { ACTIVITY_CATEGORIES } from '../db';
 import './ActivityForm.css';
 
 interface ActivityFormData {
@@ -8,6 +10,10 @@ interface ActivityFormData {
   cost: number;
   lat: number | undefined;
   lng: number | undefined;
+  location: string;
+  notes: string;
+  duration: number;
+  category: ActivityCategory;
 }
 
 interface ActivityFormProps {
@@ -22,6 +28,10 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [cost, setCost] = useState('');
+  const [location, setLocation] = useState('');
+  const [notes, setNotes] = useState('');
+  const [duration, setDuration] = useState('60');
+  const [category, setCategory] = useState<ActivityCategory>('Other');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,11 +43,19 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
       cost: Number(cost) || 0,
       lat: selectedLocation?.lat,
       lng: selectedLocation?.lng,
+      location,
+      notes,
+      duration: Number(duration) || 60,
+      category,
     });
     setTitle('');
     setDate('');
     setTime('');
     setCost('');
+    setLocation('');
+    setNotes('');
+    setDuration('60');
+    setCategory('Other');
   };
 
   return (
@@ -61,6 +79,26 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
             <label htmlFor="activity-cost">Cost ($)</label>
             <input id="activity-cost" type="number" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" />
           </div>
+        </div>
+        <div className="form-row">
+          <div className="form-group">
+            <label htmlFor="activity-location">Location</label>
+            <input id="activity-location" type="text" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Senso-ji Temple" />
+          </div>
+          <div className="form-group">
+            <label htmlFor="activity-duration">Duration (min)</label>
+            <input id="activity-duration" type="number" min="1" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="60" />
+          </div>
+          <div className="form-group">
+            <label htmlFor="activity-category">Category</label>
+            <select id="activity-category" value={category} onChange={(e) => setCategory(e.target.value as ActivityCategory)}>
+              {ACTIVITY_CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+            </select>
+          </div>
+        </div>
+        <div className="form-group">
+          <label htmlFor="activity-notes">Notes</label>
+          <textarea id="activity-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder="Optional notes..." />
         </div>
         {selectedLocation && (
           <p className="location-indicator">
