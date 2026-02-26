@@ -1,0 +1,80 @@
+.budget-card {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  cursor: default;
+}
+
+.budget-section {
+  flex: 1;
+}
+
+.budget-section--center {
+  text-align: center;
+  border-left: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+}
+
+.budget-section--right {
+  text-align: right;
+}
+
+.budget-label {
+  font-size: 0.8rem;
+  opacity: 0.7;
+  text-transform: uppercase;
+  font-weight: bold;
+}
+
+.budget-value {
+  margin: 0.2rem 0;
+}
+
+.budget-value--primary {
+  color: var(--primary-color);
+}
+
+.budget-value--positive {
+  color: #10b981;
+}
+
+.budget-value--negative {
+  color: #ef4444;
+}
+
+.budget-edit-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.budget-edit-btn {
+  margin-left: 1rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.8rem;
+  background: none;
+  border: 1px solid var(--border-color);
+  color: var(--text-color);
+}
+
+@media (max-width: 600px) {
+  .budget-card {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .budget-section--center {
+    border-left: none;
+    border-right: none;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.75rem 0;
+    text-align: left;
+  }
+
+  .budget-section--right {
+    text-align: left;
+  }
+}
