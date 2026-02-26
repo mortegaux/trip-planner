@@ -1,11 +1,15 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import TripDashboard from './TripDashboard'
 import TripDetails from './TripDetails'
+import ThemeToggle from './components/ThemeToggle'
 import './App.css'
 
 export function AppRoutes() {
   return (
     <div className="App">
+      <div className="app-topbar">
+        <ThemeToggle />
+      </div>
       <Routes>
         <Route path="/" element={<TripDashboard />} />
         <Route path="/trip/:id" element={<TripDetails />} />
