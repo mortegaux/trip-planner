@@ -5,7 +5,7 @@ import ItineraryList from '../components/ItineraryList';
 import type { Activity } from '../db';
 
 const mockActivities: Activity[] = [
-  { id: 1, tripId: 1, title: 'Visit Temple', date: '2026-03-01', time: '09:00', cost: 25, lat: 35.67, lng: 139.65 },
+  { id: 1, tripId: 1, title: 'Visit Temple', date: '2026-03-01', time: '09:00', cost: 25, lat: 35.67, lng: 139.65, location: 'Senso-ji Temple' },
   { id: 2, tripId: 1, title: 'Lunch at Sushi Bar', date: '2026-03-01', time: '12:00', cost: 40 },
   { id: 3, tripId: 1, title: 'Mount Fuji Hike', date: '2026-03-02', time: '07:00', cost: 0 },
 ];
@@ -42,8 +42,8 @@ describe('ItineraryList', () => {
     expect(onDelete).toHaveBeenCalledWith(1);
   });
 
-  it('shows location indicator for activities with coordinates', () => {
+  it('shows location name for activities with location', () => {
     render(<ItineraryList activities={mockActivities} onDelete={vi.fn()} onEdit={vi.fn()} />);
-    expect(screen.getByText(/location set/i)).toBeInTheDocument();
+    expect(screen.getByText('Senso-ji Temple')).toBeInTheDocument();
   });
 });
