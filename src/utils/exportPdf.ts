@@ -1,5 +1,4 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import type jsPDF from 'jspdf';
 import type { Trip, Activity } from '../db';
 import { formatCurrency, convertCurrency } from './currency';
 
@@ -8,6 +7,8 @@ export async function generateTripPDF(
   activities: Activity[],
   mapElement?: HTMLElement | null,
 ): Promise<jsPDF> {
+  const { default: jsPDF } = await import('jspdf');
+  const { default: autoTable } = await import('jspdf-autotable');
   const doc = new jsPDF('p', 'mm', 'a4');
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 15;
