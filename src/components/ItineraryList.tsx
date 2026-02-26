@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Activity } from '../db';
 import ConfirmDialog from './ConfirmDialog';
 import { detectConflicts } from '../utils/conflicts';
+import { optimizeRoute } from '../utils/routeOptimizer';
 import {
   DndContext,
   closestCenter,
@@ -117,6 +118,21 @@ const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onE
     return acc;
   }, {} as Record<string, Activity[]>);
 
+  const handleOptimizeDay = (_date: string, dayActivities: Activity[]) => {
+    const geoActivities = dayActivities
+      .filter(a => a.lat && a.lng)
+      .map(a => ({ id: a.id!, lat: a.lat!, lng: a.lng! }));
+    const optimizedIds = optimizeRoute(geoActivities);
+
+    // Build a new sort order: optimized geo activities first, then non-geo activities
+    const nonGeo = dayActivities.filter(a => !a.lat || !a.lng);
+    const allIds = [...optimizedIds, ...nonGeo.map(a => a.id!)];
+
+    allIds.forEach((id, index) => {
+      onReorder(id, index);
+    });
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
@@ -147,6 +163,14 @@ const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onE
           return (
             <div key={date} className="day-group">
               <h3>{new Date(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</h3>
+              {dayActivities.filter(a => a.lat && a.lng).length >= 2 && (
+                <button
+                  className="optimize-route-btn"
+                  onClick={() => handleOptimizeDay(date, dayActivities)}
+                >
+                  Optimize Route
+                </button>
+              )}
               <SortableContext items={activityIds} strategy={verticalListSortingStrategy}>
                 {dayActivities.map(activity => (
                   <SortableActivityCard
