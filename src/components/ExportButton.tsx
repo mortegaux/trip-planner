@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import type { Trip, Activity, Document } from '../db';
 import { generateTripPDF } from '../utils/exportPdf';
 import { serializeTripJSON, exportTripAsZip, downloadBlob } from '../utils/exportJson';
@@ -15,6 +15,8 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuItemsRef = useRef<HTMLButtonElement[]>([]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -26,13 +28,51 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (open && menuItemsRef.current.length > 0) {
+      menuItemsRef.current[0]?.focus();
+    }
+  }, [open]);
+
+  const closeMenu = useCallback(() => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  }, []);
+
+  const handleMenuKeyDown = (e: React.KeyboardEvent) => {
+    const items = menuItemsRef.current.filter(Boolean);
+    const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement);
+
+    switch (e.key) {
+      case 'ArrowDown': {
+        e.preventDefault();
+        const next = currentIndex < items.length - 1 ? currentIndex + 1 : 0;
+        items[next]?.focus();
+        break;
+      }
+      case 'ArrowUp': {
+        e.preventDefault();
+        const prev = currentIndex > 0 ? currentIndex - 1 : items.length - 1;
+        items[prev]?.focus();
+        break;
+      }
+      case 'Escape':
+        e.preventDefault();
+        closeMenu();
+        break;
+      case 'Tab':
+        closeMenu();
+        break;
+    }
+  };
+
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(''), 3000);
   };
 
   const handleExportPDF = async () => {
-    setOpen(false);
+    closeMenu();
     const mapEl = mapRef?.current?.querySelector('.leaflet-container') as HTMLElement | null;
     const pdf = await generateTripPDF(trip, activities, mapEl);
     const safeName = trip.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
@@ -40,7 +80,7 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
   };
 
   const handleExportJSON = () => {
-    setOpen(false);
+    closeMenu();
     const json = serializeTripJSON(trip, activities, documents);
     const blob = new Blob([json], { type: 'application/json' });
     const safeName = trip.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
@@ -48,14 +88,14 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
   };
 
   const handleExportZIP = async () => {
-    setOpen(false);
+    closeMenu();
     const safeName = trip.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
     const blob = await exportTripAsZip(trip, activities, documents);
     downloadBlob(blob, `${safeName}.zip`);
   };
 
   const handleShareLink = () => {
-    setOpen(false);
+    closeMenu();
     const shareData = {
       v: 1,
       t: {
@@ -88,28 +128,40 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
   };
 
   const handlePrint = () => {
-    setOpen(false);
+    closeMenu();
     window.print();
   };
 
+  const setMenuItemRef = (index: number) => (el: HTMLButtonElement | null) => {
+    if (el) menuItemsRef.current[index] = el;
+  };
+
+  let itemIndex = 0;
+
   return (
     <div className="export-button" ref={dropdownRef}>
-      <button className="export-trigger" onClick={() => setOpen(!open)}>
+      <button
+        ref={triggerRef}
+        className="export-trigger"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+      >
         Export
       </button>
       {open && (
-        <div className="export-dropdown">
-          <button onClick={handleExportPDF}>Export PDF</button>
-          <button onClick={handleExportJSON}>Export JSON</button>
+        <div className="export-dropdown" role="menu" aria-label="Export options" onKeyDown={handleMenuKeyDown}>
+          <button role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleExportPDF}>Export PDF</button>
+          <button role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleExportJSON}>Export JSON</button>
           {documents.length > 0 && (
-            <button onClick={handleExportZIP}>Export ZIP (with docs)</button>
+            <button role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleExportZIP}>Export ZIP (with docs)</button>
           )}
           <hr />
-          <button onClick={handleShareLink}>Share Link</button>
-          <button onClick={handlePrint}>Print</button>
+          <button role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleShareLink}>Share Link</button>
+          <button role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handlePrint}>Print</button>
         </div>
       )}
-      {toast && <div className="export-toast">{toast}</div>}
+      {toast && <div className="export-toast" role="status" aria-live="polite">{toast}</div>}
     </div>
   );
 };
