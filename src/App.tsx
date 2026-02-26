@@ -15,16 +15,18 @@ export function AppRoutes() {
     <div className="App">
       <UpdatePrompt />
       <OfflineIndicator />
-      <div className="app-topbar">
+      <header className="app-topbar">
         <ThemeToggle />
-      </div>
-      <Suspense fallback={<div className="loading">Loading...</div>}>
-        <Routes>
-          <Route path="/" element={<TripDashboard />} />
-          <Route path="/trip/:id" element={<TripDetails />} />
-          <Route path="/share/:data" element={<ShareImport />} />
-        </Routes>
-      </Suspense>
+      </header>
+      <main id="main-content">
+        <Suspense fallback={<div className="loading" role="status">Loading...</div>}>
+          <Routes>
+            <Route path="/" element={<TripDashboard />} />
+            <Route path="/trip/:id" element={<TripDetails />} />
+            <Route path="/share/:data" element={<ShareImport />} />
+          </Routes>
+        </Suspense>
+      </main>
       <InstallPrompt />
     </div>
   )

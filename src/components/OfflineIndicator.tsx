@@ -32,7 +32,7 @@ const OfflineIndicator: React.FC = () => {
   if (isOnline && !showReconnected) return null;
 
   return (
-    <div className={`offline-indicator ${isOnline ? 'offline-indicator--online' : ''}`}>
+    <div className={`offline-indicator ${isOnline ? 'offline-indicator--online' : ''}`} role="status" aria-live="polite">
       {isOnline ? 'Back online' : "You're offline — data is saved locally"}
     </div>
   );
