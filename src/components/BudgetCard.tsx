@@ -12,6 +12,8 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
   const [tempBudget, setTempBudget] = useState('');
   const [error, setError] = useState('');
   const remaining = budget - totalSpent;
+  const pct = budget > 0 ? Math.min((totalSpent / budget) * 100, 100) : 0;
+  const barClass = pct >= 100 ? 'budget-bar-fill--over' : pct >= 75 ? 'budget-bar-fill--warn' : 'budget-bar-fill--ok';
 
   const handleSave = () => {
     const value = Number(tempBudget);
@@ -41,7 +43,7 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
               <button onClick={handleSave}>Save</button>
               <button className="cancel-btn" onClick={() => setEditing(false)}>Cancel</button>
             </div>
-            {error && <p style={{ color: '#ef4444', margin: '0.25rem 0 0', fontSize: '0.8rem' }}>{error}</p>}
+            {error && <p className="budget-error">{error}</p>}
           </>
         ) : (
           <h2 className="budget-value budget-value--primary">
@@ -65,6 +67,11 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
           ${remaining}
         </h2>
       </div>
+      {budget > 0 && (
+        <div className="budget-bar">
+          <div className={`budget-bar-fill ${barClass}`} style={{ width: `${pct}%` }} />
+        </div>
+      )}
     </div>
   );
 };
