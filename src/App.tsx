@@ -2,11 +2,13 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import TripDashboard from './TripDashboard'
 import TripDetails from './TripDetails'
 import ThemeToggle from './components/ThemeToggle'
+import OfflineIndicator from './components/OfflineIndicator'
 import './App.css'
 
 export function AppRoutes() {
   return (
     <div className="App">
+      <OfflineIndicator />
       <div className="app-topbar">
         <ThemeToggle />
       </div>
