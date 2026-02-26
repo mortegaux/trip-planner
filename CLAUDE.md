@@ -25,12 +25,12 @@ Two routes via react-router-dom:
 
 ### Database (db.ts)
 
-Dexie.js wraps IndexedDB with a versioned schema (currently v5). Three tables:
-- `trips` — trip metadata (name, dates, destination, budget)
-- `activities` — itinerary items linked to a trip (title, date, time, cost, lat/lng)
+Dexie.js wraps IndexedDB with a versioned schema (currently v6). Three tables:
+- `trips` — trip metadata (name, dates, destination, budget, currency, homeCurrency, exchangeRate)
+- `activities` — itinerary items linked to a trip (title, date, time, cost, lat/lng, sortOrder, duration, category)
 - `documents` — file blobs with category (Flight, Hotel, Activity, Other)
 
-Schema migrations are handled via Dexie's version chain in `db.ts`. When adding fields, increment the version number and add upgrade logic if needed.
+Schema migrations are handled via Dexie's version chain in `db.ts`. When adding fields, increment the version number and add upgrade logic if needed. Exported types: `ActivityCategory`, `ACTIVITY_CATEGORIES` constant.
 
 ### State Management
 
@@ -42,7 +42,17 @@ No global state library. Components use:
 
 - **TripDashboard.tsx** — Grid of trip cards, new trip form
 - **TripDetails.tsx** — Main trip page with budget card, activity form, itinerary list (grouped by date), document upload/download, and list/map view toggle
-- **MapView.tsx** — Leaflet map with activity markers, click-to-pick location, auto-centering via fitBounds
+- **MapView.tsx** — Leaflet map with activity markers, route polylines, click-to-pick location, auto-centering via fitBounds
+
+### Utilities
+
+- **`src/utils/conflicts.ts`** — `detectConflicts()` pure function: finds overlapping activities by time + duration
+- **`src/utils/routeOptimizer.ts`** — `haversineDistance()` and `optimizeRoute()` (nearest-neighbor algorithm)
+- **`src/utils/currency.ts`** — `formatCurrency()` (Intl.NumberFormat), `convertCurrency()`, `fetchExchangeRate()` (open.er-api.com), `COMMON_CURRENCIES`
+
+### Drag-and-Drop
+
+`@dnd-kit/core` + `@dnd-kit/sortable` for activity reordering. `ItineraryList` wraps each day group in a `SortableContext`. Each activity card is a `SortableActivityCard` using `useSortable`. Reorder persists `sortOrder` to IndexedDB via batch transaction in `TripDetails.handleReorderActivity`.
 
 ### Styling
 
@@ -56,6 +66,7 @@ Component styles live in co-located `.css` files. Shared base styles (`.trip-car
 
 - React 19 + TypeScript (strict mode) + Vite 8 beta
 - Dexie.js 4 (IndexedDB) + dexie-react-hooks
+- @dnd-kit/core + @dnd-kit/sortable + @dnd-kit/utilities (drag-and-drop)
 - Leaflet + react-leaflet (OpenStreetMap tiles, no API key)
 - Vitest 4 + React Testing Library (test runner)
 - ESLint 9 flat config with react-hooks and react-refresh plugins

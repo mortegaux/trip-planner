@@ -46,12 +46,12 @@ Component decomposition, CRUD operations, testing, form validation, mobile respo
 - [x] Animations & micro-interactions (transitions, hover effects, form feedback)
 - [x] Responsive refinement with new design system
 
-### Phase 3: Smart Itinerary
-- [ ] Drag-and-drop reordering (dnd-kit, sortOrder schema migration)
-- [ ] Time conflict detection with visual warnings
-- [ ] Route optimization (nearest-neighbor by lat/lng, map polylines)
-- [ ] Activity enhancements (notes, location name, duration, categories)
-- [ ] Multi-currency support (per-trip currency, Intl.NumberFormat, manual exchange rate)
+### Phase 3: Smart Itinerary ✅
+- [x] Drag-and-drop reordering (dnd-kit, sortOrder schema migration)
+- [x] Time conflict detection with visual warnings
+- [x] Route optimization (nearest-neighbor by lat/lng, map polylines)
+- [x] Activity enhancements (notes, location name, duration, categories)
+- [x] Multi-currency support (per-trip currency, Intl.NumberFormat, manual exchange rate)
 
 ### Phase 4: PWA Support
 - [ ] Web app manifest & service worker (vite-plugin-pwa)
