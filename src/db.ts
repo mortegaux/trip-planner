@@ -15,17 +15,28 @@ export interface Activity {
   time?: string;
   location?: string;
   notes?: string;
-  date: string; // The specific day of the trip
+  date: string;
+}
+
+export interface Document {
+  id?: number;
+  tripId: number;
+  name: string;
+  type: string; // mime type
+  data: Blob;
+  category: 'Flight' | 'Hotel' | 'Activity' | 'Other';
 }
 
 export const db = new Dexie('TripPlannerDB') as Dexie & {
   trips: EntityTable<Trip, 'id'>;
   activities: EntityTable<Activity, 'id'>;
+  documents: EntityTable<Document, 'id'>;
 };
 
 // Schema definition:
-// Version 2 adds the activities table
-db.version(2).stores({
+// Version 3 adds the documents table
+db.version(3).stores({
   trips: '++id, name, startDate, endDate',
-  activities: '++id, tripId, date'
+  activities: '++id, tripId, date',
+  documents: '++id, tripId, category'
 });
