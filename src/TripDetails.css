@@ -102,4 +102,12 @@
     flex-direction: column;
     align-items: flex-start;
   }
+
+  .dashboard-container {
+    padding-bottom: 72px;
+  }
+
+  .view-toggle {
+    display: none;
+  }
 }

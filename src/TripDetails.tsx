@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
@@ -9,6 +9,7 @@ import ActivityForm from './components/ActivityForm';
 import ItineraryList from './components/ItineraryList';
 import DocumentPanel from './components/DocumentPanel';
 import MapView from './MapView';
+import BottomNav from './components/BottomNav';
 import './TripDetails.css';
 
 const TripDetails: React.FC = () => {
@@ -22,6 +23,8 @@ const TripDetails: React.FC = () => {
 
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | undefined>();
+  const budgetRef = useRef<HTMLDivElement>(null);
+  const documentsRef = useRef<HTMLDivElement>(null);
 
   const totalSpent = activities?.reduce((sum, act) => sum + (Number(act.cost) || 0), 0) || 0;
 
@@ -108,6 +111,20 @@ const TripDetails: React.FC = () => {
     await db.documents.delete(docId);
   };
 
+  const handleTabChange = (tab: string) => {
+    if (tab === 'map') {
+      setViewMode('map');
+      return;
+    }
+    setViewMode('list');
+    if (tab === 'budget') {
+      budgetRef.current?.scrollIntoView({ behavior: 'smooth' });
+    } else if (tab === 'documents') {
+      documentsRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+    // 'itinerary' just ensures list view is shown (scrolls to top naturally)
+  };
+
   return (
     <div className="dashboard-container">
       <header className="trip-details-header">
@@ -119,22 +136,24 @@ const TripDetails: React.FC = () => {
         </div>
       </header>
 
-      <BudgetCard
-        budget={trip.budget || 0}
-        totalSpent={totalSpent}
-        onBudgetUpdate={handleBudgetUpdate}
-        tripCurrency={trip.currency}
-        homeCurrency={trip.homeCurrency}
-        exchangeRate={trip.exchangeRate}
-      />
-      {trip?.budget && (
-        <CurrencySettings
-          homeCurrency={trip.homeCurrency || 'USD'}
-          tripCurrency={trip.currency || 'USD'}
-          exchangeRate={trip.exchangeRate || 1}
-          onUpdate={handleCurrencyUpdate}
+      <div ref={budgetRef}>
+        <BudgetCard
+          budget={trip.budget || 0}
+          totalSpent={totalSpent}
+          onBudgetUpdate={handleBudgetUpdate}
+          tripCurrency={trip.currency}
+          homeCurrency={trip.homeCurrency}
+          exchangeRate={trip.exchangeRate}
         />
-      )}
+        {trip?.budget && (
+          <CurrencySettings
+            homeCurrency={trip.homeCurrency || 'USD'}
+            tripCurrency={trip.currency || 'USD'}
+            exchangeRate={trip.exchangeRate || 1}
+            onUpdate={handleCurrencyUpdate}
+          />
+        )}
+      </div>
 
       <div className="trip-details-layout">
         <div>
@@ -159,7 +178,7 @@ const TripDetails: React.FC = () => {
             />
           )}
         </div>
-        <div>
+        <div ref={documentsRef}>
           <DocumentPanel
             documents={documents || []}
             onUpload={handleUploadDocument}
@@ -168,6 +187,11 @@ const TripDetails: React.FC = () => {
           />
         </div>
       </div>
+
+      <BottomNav
+        activeTab={viewMode === 'map' ? 'map' : 'itinerary'}
+        onTabChange={handleTabChange}
+      />
     </div>
   );
 };
