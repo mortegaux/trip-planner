@@ -1,0 +1,38 @@
+.share-import-container {
+  max-width: 480px;
+  margin: var(--space-16) auto;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.share-import-container h1 {
+  margin-bottom: var(--space-6);
+}
+
+.share-preview {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  margin-bottom: var(--space-6);
+  text-align: left;
+}
+
+.share-preview h2 {
+  margin: 0 0 var(--space-2) 0;
+}
+
+.share-preview p {
+  margin: 0 0 var(--space-1) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.share-import-container .btn-submit {
+  width: 100%;
+  margin-bottom: var(--space-3);
+}
+
+.share-import-container .back-btn {
+  width: 100%;
+}

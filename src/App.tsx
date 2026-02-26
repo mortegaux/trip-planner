@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import TripDashboard from './TripDashboard'
 import TripDetails from './TripDetails'
+import ShareImport from './components/ShareImport'
 import ThemeToggle from './components/ThemeToggle'
 import UpdatePrompt from './components/UpdatePrompt'
 import OfflineIndicator from './components/OfflineIndicator'
@@ -18,6 +19,7 @@ export function AppRoutes() {
       <Routes>
         <Route path="/" element={<TripDashboard />} />
         <Route path="/trip/:id" element={<TripDetails />} />
+        <Route path="/share/:data" element={<ShareImport />} />
       </Routes>
       <InstallPrompt />
     </div>
