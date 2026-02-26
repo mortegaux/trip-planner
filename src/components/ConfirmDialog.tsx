@@ -14,6 +14,7 @@ interface ConfirmDialogProps {
 const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ open, title, message, confirmLabel = 'Confirm', danger = false, onConfirm, onCancel }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const closingRef = useRef(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -23,12 +24,16 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ open, title, message, con
       dialog.showModal();
       cancelRef.current?.focus();
     } else if (!open && dialog.open) {
+      closingRef.current = true;
       dialog.close();
+      closingRef.current = false;
     }
   }, [open]);
 
-  const handleCancel = () => {
-    onCancel();
+  const handleClose = () => {
+    if (!closingRef.current) {
+      onCancel();
+    }
   };
 
   return (
@@ -37,12 +42,12 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ open, title, message, con
       className="confirm-dialog"
       aria-labelledby="confirm-dialog-title"
       aria-describedby="confirm-dialog-message"
-      onClose={handleCancel}
+      onClose={handleClose}
     >
       <h3 id="confirm-dialog-title">{title}</h3>
       <p id="confirm-dialog-message">{message}</p>
       <div className="confirm-actions">
-        <button ref={cancelRef} className="cancel-btn" onClick={handleCancel}>Cancel</button>
+        <button ref={cancelRef} className="cancel-btn" onClick={() => dialogRef.current?.close()}>Cancel</button>
         <button className={danger ? 'danger-btn' : ''} onClick={onConfirm}>{confirmLabel}</button>
       </div>
     </dialog>

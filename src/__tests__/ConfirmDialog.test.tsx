@@ -1,23 +1,9 @@
-import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ConfirmDialog from '../components/ConfirmDialog';
 
-// jsdom does not implement HTMLDialogElement.showModal/close natively.
-// Polyfill them for tests.
-beforeAll(() => {
-  if (!HTMLDialogElement.prototype.showModal) {
-    HTMLDialogElement.prototype.showModal = function () {
-      this.setAttribute('open', '');
-    };
-  }
-  if (!HTMLDialogElement.prototype.close) {
-    HTMLDialogElement.prototype.close = function () {
-      this.removeAttribute('open');
-      this.dispatchEvent(new Event('close'));
-    };
-  }
-});
+// HTMLDialogElement.showModal/close polyfilled globally in test-setup.ts
 
 describe('ConfirmDialog', () => {
   it('does not show dialog content when not open', () => {
