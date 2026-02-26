@@ -86,3 +86,19 @@
   color: var(--text-color);
   opacity: 0.6;
 }
+
+.trip-delete-btn {
+  align-self: flex-end;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.75rem;
+  background: none;
+  border: 1px solid var(--border-color);
+  color: var(--text-color);
+  margin-top: 0.5rem;
+}
+
+.trip-delete-btn:hover {
+  background: #ef4444;
+  color: white;
+  border-color: #ef4444;
+}

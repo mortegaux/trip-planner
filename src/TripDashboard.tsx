@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { db } from './db';
+import ConfirmDialog from './components/ConfirmDialog';
 import './TripDashboard.css';
 
 const TripDashboard: React.FC = () => {
@@ -11,6 +12,7 @@ const TripDashboard: React.FC = () => {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
 
   const addTrip = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,6 +28,13 @@ const TripDashboard: React.FC = () => {
     setStartDate('');
     setEndDate('');
     setShowAddForm(false);
+  };
+
+  const deleteTrip = async (tripId: number) => {
+    await db.activities.where({ tripId }).delete();
+    await db.documents.where({ tripId }).delete();
+    await db.trips.delete(tripId);
+    setDeleteTarget(null);
   };
 
   return (
@@ -78,8 +87,8 @@ const TripDashboard: React.FC = () => {
 
       <div className="trip-grid">
         {trips?.map((trip) => (
-          <div 
-            key={trip.id} 
+          <div
+            key={trip.id}
             className="trip-card"
             onClick={() => navigate(`/trip/${trip.id}`)}
           >
@@ -89,6 +98,12 @@ const TripDashboard: React.FC = () => {
                 {new Date(trip.startDate).toLocaleDateString()} — {new Date(trip.endDate).toLocaleDateString()}
               </p>
             </div>
+            <button
+              className="trip-delete-btn"
+              onClick={(e) => { e.stopPropagation(); setDeleteTarget(trip.id!); }}
+            >
+              Delete
+            </button>
           </div>
         ))}
         {trips?.length === 0 && (
@@ -97,6 +112,16 @@ const TripDashboard: React.FC = () => {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Delete trip?"
+        message="This will permanently delete the trip and all its activities and documents."
+        confirmLabel="Confirm"
+        danger
+        onConfirm={() => { if (deleteTarget) deleteTrip(deleteTarget); }}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 };
