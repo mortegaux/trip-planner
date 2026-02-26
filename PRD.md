@@ -7,12 +7,13 @@ Explain the problem this app solves. Why do people need this?
 Who are the primary users? (e.g., solo travelers, families, groups)
 
 ## 3. Core Features
-- [ ] User authentication (Login/Signup)
-- [ ] Trip creation (Name, Dates, Destination)
-- [ ] Itinerary management (Daily activities, time slots)
-- [ ] Budget tracking (Estimated vs. actual costs)
-- [ ] Collaborative planning (Inviting friends to a trip)
-- [ ] Offline access (Crucial for travel)
+- [ ] **Trip Dashboard & Lifecycle Management**: Central hub for upcoming, current, and past trips with a quick-create flow (name and dates).
+- [ ] **Dynamic Itinerary Builder**: Flexible, drag-and-drop interface for activities with status tracking (Confirmed, Tentative) and time-blocking.
+- [ ] **Integrated Map View**: Toggle between list and map views to visualize daily itineraries and geographic proximity.
+- [ ] **Expense & Budget Tracker**: Multi-currency support with automatic conversion and categorization (Food, Transport, Lodging) against a set budget.
+- [ ] **Document & Reservation Storage**: Centralized storage for PDFs, links, or images of flights, hotels, and tours with a "Quick Access" view for the current day.
+- [ ] **Collaboration (The "Social" Layer)**: Shared planning with "View-only" or "Editor" permissions, aiming for real-time syncing.
+- [ ] **Offline-First Capability**: Local-first data strategy (e.g., PWA, IndexedDB) ensuring itinerary access without internet connectivity.
 
 ## 4. User Journeys
 1. User creates an account.
