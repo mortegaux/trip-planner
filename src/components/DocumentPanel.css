@@ -1,0 +1,60 @@
+.document-list {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.document-item {
+  padding: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: default;
+}
+
+.document-category {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  font-weight: bold;
+  display: block;
+  color: var(--primary-color);
+}
+
+.document-name {
+  font-size: 0.9rem;
+}
+
+.document-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.document-actions button {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8rem;
+}
+
+.document-actions .delete-btn {
+  background: none;
+  border: 1px solid var(--border-color);
+  color: var(--text-color);
+}
+
+.document-actions .delete-btn:hover {
+  background: #ef4444;
+  color: white;
+  border-color: #ef4444;
+}
+
+.upload-form {
+  padding: 1.5rem;
+}
+
+.upload-form select {
+  border-radius: 8px;
+  padding: 0.6em;
+  background: var(--card-bg);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+}
