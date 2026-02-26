@@ -1,6 +1,22 @@
 import 'fake-indexeddb/auto';
 import '@testing-library/jest-dom/vitest';
 
+// jsdom does not implement HTMLDialogElement.showModal/close natively.
+// Polyfill them so tests using native <dialog> work correctly.
+if (typeof HTMLDialogElement !== 'undefined') {
+  if (!HTMLDialogElement.prototype.showModal) {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute('open', '');
+    };
+  }
+  if (!HTMLDialogElement.prototype.close) {
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
+    };
+  }
+}
+
 // Node 25+ ships a built-in localStorage that lacks the full Storage API
 // (no getItem, setItem, removeItem, clear, key, length). This clobbers
 // jsdom's proper implementation. Polyfill it so tests work correctly.
