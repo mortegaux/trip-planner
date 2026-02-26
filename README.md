@@ -1,73 +1,45 @@
-# React + TypeScript + Vite
+# Trip Planner ✈️
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A modern, **offline-first** trip planning application designed for travelers who need all their itinerary, budget, and document details in one place—no Wi-Fi required.
 
-Currently, two official plugins are available:
+## 🔗 Live Repository
+Check out the latest updates at: https://github.com/mortegaux/trip-planner
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## ✨ Key Features
+- **Offline-First**: Powered by IndexedDB (Dexie), your data stays in your browser.
+- **Dynamic Itinerary**: Add activities by day and time, grouped for easy reading.
+- **Budget Tracking**: Set a total budget and watch your spending in real-time.
+- **Document Vault**: Store flight tickets, hotel PDFs, and more directly in the app.
+- **Map View**: Use the interactive Leaflet map to visualize your journey.
+- **Docker Ready**: Fully containerized and verified for deployment via Portainer.
 
-## React Compiler
+## 🚀 Getting Started
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Option 1: Docker (Recommended)
+1. Ensure you have Docker and Docker Compose installed.
+2. Clone the repository and run:
+   ```bash
+   docker compose up -d
+   ```
+3. Open your browser to: **`http://localhost:8080`**
 
-## Expanding the ESLint configuration
+### Option 2: Development (NPM)
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Start the development server:
+   ```bash
+   npm run dev
+   ```
+3. Open the URL shown in your terminal (usually `http://localhost:5173`).
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## 🛠️ Tech Stack
+- **Frontend**: React, TypeScript, Vite
+- **Storage**: IndexedDB (via Dexie.js)
+- **Maps**: Leaflet & React-Leaflet
+- **Styling**: Modern Vanilla CSS
+- **Deployment**: Docker, Docker Compose, Portainer
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+---
+*Created with care by mortegaux*

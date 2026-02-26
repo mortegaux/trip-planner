@@ -1,39 +1,35 @@
 # Product Requirements Document (PRD): Trip Planner App
 
 ## 1. Problem Statement
-Explain the problem this app solves. Why do people need this?
+Planning a trip often involves juggling multiple apps: maps for locations, spreadsheets for budgets, and folders for documents. This app consolidates all of these into a single, offline-first interface designed for use while traveling.
 
 ## 2. Target Audience
-Who are the primary users? (e.g., solo travelers, families, groups)
+- **Solo Travelers**: Who need a reliable, all-in-one planning tool.
+- **Budget-Conscious Travelers**: Who want to track spending in real-time.
+- **Organized Planners**: Who want their documents and itinerary in one place.
 
-## 3. Core Features
-- [ ] **Trip Dashboard & Lifecycle Management**: Central hub for upcoming, current, and past trips with a quick-create flow (name and dates).
-- [ ] **Dynamic Itinerary Builder**: Flexible, drag-and-drop interface for activities with status tracking (Confirmed, Tentative) and time-blocking.
-- [ ] **Integrated Map View**: Toggle between list and map views to visualize daily itineraries and geographic proximity.
-- [ ] **Expense & Budget Tracker**: Multi-currency support with automatic conversion and categorization (Food, Transport, Lodging) against a set budget.
-- [ ] **Document & Reservation Storage**: Centralized storage for PDFs, links, or images of flights, hotels, and tours with a "Quick Access" view for the current day.
-- [ ] **Collaboration (The "Social" Layer)**: Shared planning with "View-only" or "Editor" permissions, aiming for real-time syncing.
-- [ ] **Offline-First Capability**: Local-first data strategy (e.g., PWA, IndexedDB) ensuring itinerary access without internet connectivity.
+## 3. Core Features (Implemented)
+- [x] **Trip Dashboard**: Central hub for managing upcoming and past trips.
+- [x] **Dynamic Itinerary Builder**: Group activities by date and time.
+- [x] **Integrated Map View**: Visualize activity locations using Leaflet.
+- [x] **Budget Tracking**: Set a trip budget and track spending per activity.
+- [x] **Document Storage**: Upload and view travel documents (PDFs, images) offline.
+- [x] **Offline-First Capability**: All data is stored locally using IndexedDB (Dexie).
+- [x] **Containerized Deployment**: Fully Dockerized for easy hosting via Portainer.
 
 ## 4. User Journeys
-1. User creates an account.
-2. User starts a new trip "Summer in Japan".
-3. User adds a destination and dates.
-4. User adds activities to the itinerary.
-5. User invites a friend to collaborate.
+1. **The Planner**: A user creates a "Japan 2026" trip, sets a $2000 budget, and starts adding temple visits to the itinerary.
+2. **The Navigator**: While in Tokyo, the user switches to Map View to see which planned activities are nearby.
+3. **The Administrator**: At the airport, the user quickly opens the "Documents" tab to view their boarding pass PDF, even without Wi-Fi.
 
 ## 5. Technical Stack
 - **Frontend**: React, TypeScript, Vite
-- **Styling**: Vanilla CSS (unless specified otherwise)
-- **Containerization**: Docker, Docker Compose
-- **Deployment**: Portainer on a remote server
+- **Database**: IndexedDB with Dexie.js (Offline-first)
+- **Mapping**: Leaflet & React-Leaflet
+- **Containerization**: Docker & Docker Compose
+- **Deployment**: Portainer
 
-## 6. Non-Functional Requirements
-- **Performance**: Fast loading on mobile networks.
-- **Reliability**: Data persistence for offline use.
-- **Security**: Secure authentication and data storage.
-
-## 7. Success Metrics
-- Number of active trips per user.
-- Frequency of user engagement during travel.
-- Successful deployment and uptime via Portainer.
+## 6. Future Roadmap
+- [ ] Collaborative real-time planning (Backend integration required).
+- [ ] Multi-currency automatic conversion.
+- [ ] PWA support for "Add to Home Screen" on mobile.
