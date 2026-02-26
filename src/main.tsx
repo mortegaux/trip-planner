@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { ThemeProvider } from './context/ThemeContext'
 import './index.css'
+import './print.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

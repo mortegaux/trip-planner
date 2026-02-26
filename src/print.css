@@ -1,0 +1,79 @@
+@media print {
+  /* Hide interactive elements */
+  .app-topbar,
+  .bottom-nav,
+  .view-toggle,
+  .export-button,
+  .back-btn,
+  .upload-form,
+  .budget-edit-btn,
+  .trip-delete-btn,
+  .delete-btn,
+  .optimize-route-btn,
+  .drag-handle,
+  .map-container,
+  .map-hint,
+  .offline-indicator,
+  .install-prompt,
+  .update-prompt,
+  .activity-form,
+  .add-trip-form:has(#tripName),
+  .trip-details-actions {
+    display: none !important;
+  }
+
+  /* Force light background */
+  * {
+    color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  .App {
+    background: white !important;
+  }
+
+  .dashboard-container {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+
+  .trip-card,
+  .budget-card {
+    box-shadow: none !important;
+    border: 1px solid #ddd !important;
+    break-inside: avoid;
+  }
+
+  .trip-details-layout {
+    display: block !important;
+  }
+
+  /* Day group page breaks */
+  .day-group {
+    break-before: auto;
+    break-inside: avoid;
+  }
+
+  .day-group:first-child {
+    break-before: auto;
+  }
+
+  .activity-item {
+    break-inside: avoid;
+  }
+
+  /* Remove bottom padding for nav */
+  .dashboard-container:has(.trip-details-header) {
+    padding-bottom: 0 !important;
+  }
+
+  /* Document list: names only */
+  .document-actions {
+    display: none !important;
+  }
+}
