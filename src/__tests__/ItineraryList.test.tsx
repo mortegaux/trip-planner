@@ -26,7 +26,7 @@ describe('ItineraryList', () => {
 
   it('shows empty state when no activities', () => {
     render(<ItineraryList activities={[]} onDelete={vi.fn()} onEdit={vi.fn()} onReorder={vi.fn()} />);
-    expect(screen.getByText(/no activities planned/i)).toBeInTheDocument();
+    expect(screen.getByText(/your itinerary is empty/i)).toBeInTheDocument();
   });
 
   it('calls onDelete with activity id when delete is confirmed', async () => {

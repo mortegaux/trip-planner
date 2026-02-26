@@ -168,7 +168,10 @@ const TripDashboard: React.FC = () => {
         ))}
         {trips?.length === 0 && (
           <div className="empty-state">
-            <p>No trips yet. Your next adventure is just a click away!</p>
+            <div className="empty-state-icon">🌍</div>
+            <h2>No trips yet</h2>
+            <p>Your next adventure is just a click away!</p>
+            <button onClick={() => setShowAddForm(true)}>Create Your First Trip</button>
           </div>
         )}
       </div>

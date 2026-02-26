@@ -91,8 +91,18 @@
 }
 
 .empty-activities {
+  text-align: center;
+  padding: var(--space-8) var(--space-4);
   color: var(--color-text-muted);
+}
+
+.empty-activities p {
+  margin: 0;
+}
+
+.empty-activities-hint {
   font-size: var(--text-sm);
+  margin-top: var(--space-2) !important;
 }
 
 @keyframes slideIn {

@@ -56,7 +56,12 @@ const DocumentPanel: React.FC<DocumentPanelProps> = ({ documents, onUpload, onDo
             </div>
           </div>
         ))}
-        {!documents.length && <p className="empty-documents">No documents yet.</p>}
+        {!documents.length && (
+          <div className="empty-documents">
+            <p>No documents yet</p>
+            <p className="empty-documents-hint">Upload boarding passes, hotel confirmations, or any travel documents (PDF, images).</p>
+          </div>
+        )}
       </div>
 
       <ConfirmDialog

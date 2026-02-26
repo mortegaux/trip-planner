@@ -112,7 +112,12 @@ const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onE
   );
 
   if (!activities.length) {
-    return <p className="empty-activities">No activities planned yet.</p>;
+    return (
+      <div className="empty-activities">
+        <p>Your itinerary is empty</p>
+        <p className="empty-activities-hint">Add your first activity to start planning!</p>
+      </div>
+    );
   }
 
   const grouped = activities.reduce((acc, curr) => {

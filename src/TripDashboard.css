@@ -116,6 +116,16 @@
   font-size: var(--text-lg);
 }
 
+.empty-state-icon {
+  font-size: 3rem;
+  margin-bottom: var(--space-3);
+}
+
+.empty-state h2 {
+  margin: 0 0 var(--space-2) 0;
+  color: var(--color-text);
+}
+
 /* ---- Delete Button (on trip card) ---- */
 .trip-delete-btn {
   position: absolute;
