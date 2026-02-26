@@ -61,8 +61,8 @@ const SortableActivityCard: React.FC<{
   return (
     <div ref={setNodeRef} style={style} className={`trip-card activity-item ${isConflicting ? 'activity-item--conflict' : ''}`} data-testid="activity-item">
       <div className="activity-item-content">
-        <div className="drag-handle" {...attributes} {...listeners}>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+        <div className="drag-handle" {...attributes} {...listeners} aria-label="Reorder activity" aria-roledescription="sortable">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <circle cx="5" cy="3" r="1.5" />
             <circle cx="11" cy="3" r="1.5" />
             <circle cx="5" cy="8" r="1.5" />

@@ -58,11 +58,13 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
                 onChange={(e) => setTempBudget(e.target.value)}
                 placeholder="Set budget"
                 autoFocus
+                aria-label="Trip budget amount"
+                aria-describedby={error ? 'budget-error' : undefined}
               />
               <button onClick={handleSave}>Save</button>
               <button className="cancel-btn" onClick={() => setEditing(false)}>Cancel</button>
             </div>
-            {error && <p className="budget-error">{error}</p>}
+            {error && <p className="budget-error" id="budget-error" role="alert">{error}</p>}
           </>
         ) : (
           <h2 className="budget-value budget-value--primary">
@@ -70,6 +72,7 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
             <button
               className="budget-edit-btn"
               onClick={() => { setTempBudget(String(budget || '')); setEditing(true); }}
+              aria-label="Edit budget"
             >
               Edit
             </button>
@@ -87,7 +90,7 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
         </h2>
       </div>
       {budget > 0 && (
-        <div className="budget-bar">
+        <div className="budget-bar" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Budget usage">
           <div className={`budget-bar-fill ${barClass}`} style={{ width: `${pct}%` }} />
         </div>
       )}
