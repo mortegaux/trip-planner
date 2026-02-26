@@ -9,6 +9,14 @@ import './TripDashboard.css';
 const TripDashboard: React.FC = () => {
   const navigate = useNavigate();
   const trips = useLiveQuery(() => db.trips.toArray());
+  const activityCounts = useLiveQuery(async () => {
+    if (!trips) return {};
+    const counts: Record<number, number> = {};
+    for (const trip of trips) {
+      if (trip.id) counts[trip.id] = await db.activities.where({ tripId: trip.id }).count();
+    }
+    return counts;
+  }, [trips]);
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -59,6 +67,13 @@ const TripDashboard: React.FC = () => {
     }
     // Reset the input so the same file can be selected again
     e.target.value = '';
+  };
+
+  const getTripStatus = (trip: { startDate: string; endDate: string }) => {
+    const today = new Date().toISOString().split('T')[0];
+    if (today < trip.startDate) return 'upcoming';
+    if (today > trip.endDate) return 'past';
+    return 'active';
   };
 
   return (
@@ -128,18 +143,26 @@ const TripDashboard: React.FC = () => {
 
       <div className="trip-grid">
         {trips?.map((trip) => (
-          <article key={trip.id} className="trip-card">
+          <article key={trip.id} className={`trip-card trip-card--${getTripStatus(trip)}`}>
             <Link to={`/trip/${trip.id}`} className="trip-card-link">
               <h3>{trip.name}</h3>
+              {trip.destination && <p className="trip-destination">{trip.destination}</p>}
               <p className="trip-dates">
                 {new Date(trip.startDate).toLocaleDateString()} — {new Date(trip.endDate).toLocaleDateString()}
               </p>
+              <div className="trip-card-meta">
+                {activityCounts?.[trip.id!] !== undefined && (
+                  <span className="trip-meta-item">{activityCounts[trip.id!]} activities</span>
+                )}
+                {trip.budget ? <span className="trip-meta-item">${trip.budget} budget</span> : null}
+              </div>
             </Link>
             <button
               className="trip-delete-btn"
               onClick={() => setDeleteTarget(trip.id!)}
+              aria-label={`Delete ${trip.name}`}
             >
-              Delete
+              &times;
             </button>
           </article>
         ))}
