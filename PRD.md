@@ -38,13 +38,13 @@ Planning a trip often involves juggling multiple apps: maps for locations, sprea
 ### Phase 1: Architecture & Foundation ✅
 Component decomposition, CRUD operations, testing, form validation, mobile responsiveness.
 
-### Phase 2: UI Polish & Design System
-- [ ] Design tokens & theme infrastructure (CSS custom properties, light/dark palettes)
-- [ ] Theme toggle (light / dark / system) with localStorage persistence
-- [ ] Typography & layout system (type scale, spacing scale, visual hierarchy)
-- [ ] Component visual redesign (buttons, inputs, cards, dialogs, empty states)
-- [ ] Animations & micro-interactions (transitions, hover effects, form feedback)
-- [ ] Responsive refinement with new design system
+### Phase 2: UI Polish & Design System ✅
+- [x] Design tokens & theme infrastructure (CSS custom properties, light/dark palettes)
+- [x] Theme toggle (light / dark / system) with localStorage persistence
+- [x] Typography & layout system (type scale, spacing scale, visual hierarchy)
+- [x] Component visual redesign (buttons, inputs, cards, dialogs, empty states)
+- [x] Animations & micro-interactions (transitions, hover effects, form feedback)
+- [x] Responsive refinement with new design system
 
 ### Phase 3: Smart Itinerary
 - [ ] Drag-and-drop reordering (dnd-kit, sortOrder schema migration)

@@ -1,0 +1,72 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Build & Development Commands
+
+- `npm run dev` — Start Vite dev server (http://localhost:5173)
+- `npm run build` — TypeScript compile (`tsc -b`) + Vite production build
+- `npm run lint` — ESLint across all .ts/.tsx files
+- `npm run preview` — Preview production build locally
+- `docker compose up -d` — Build and run in Docker (http://localhost:8080)
+
+- `npm run test` — Run Vitest test suite
+- `npm run test:watch` — Run Vitest in watch mode
+
+## Architecture
+
+**Offline-first SPA** — All data lives in the browser's IndexedDB via Dexie.js. There is no backend API or server-side state.
+
+### Routing (App.tsx)
+
+Two routes via react-router-dom:
+- `/` → `TripDashboard` — trip list and creation
+- `/trip/:id` → `TripDetails` — itinerary, budget, documents, map for a single trip
+
+### Database (db.ts)
+
+Dexie.js wraps IndexedDB with a versioned schema (currently v5). Three tables:
+- `trips` — trip metadata (name, dates, destination, budget)
+- `activities` — itinerary items linked to a trip (title, date, time, cost, lat/lng)
+- `documents` — file blobs with category (Flight, Hotel, Activity, Other)
+
+Schema migrations are handled via Dexie's version chain in `db.ts`. When adding fields, increment the version number and add upgrade logic if needed.
+
+### State Management
+
+No global state library. Components use:
+- `useLiveQuery()` from dexie-react-hooks for reactive IndexedDB reads
+- Standard React hooks (useState, useParams, useNavigate) for local/UI state
+
+### Key Components
+
+- **TripDashboard.tsx** — Grid of trip cards, new trip form
+- **TripDetails.tsx** — Main trip page with budget card, activity form, itinerary list (grouped by date), document upload/download, and list/map view toggle
+- **MapView.tsx** — Leaflet map with activity markers, click-to-pick location, auto-centering via fitBounds
+
+### Styling
+
+Design token system in `src/tokens.css` defines all visual properties as CSS custom properties: colors, spacing (4px grid), typography scale, shadows, border radii, and transitions. Components reference tokens via `var(--token-name)` — never hardcode color/spacing values.
+
+**Theme system:** `ThemeProvider` in `src/context/ThemeContext.tsx` manages light/dark/system modes via a `data-theme` attribute on `<html>`. Persisted to localStorage under key `theme`. `ThemeToggle` component lives in the app topbar (`App.tsx`). Dark mode tokens are defined under `[data-theme="dark"]` in tokens.css, with a `prefers-color-scheme` fallback for system mode.
+
+Component styles live in co-located `.css` files. Shared base styles (`.trip-card`, `.add-trip-form`, `.form-group`) are in `TripDashboard.css`.
+
+## Tech Stack
+
+- React 19 + TypeScript (strict mode) + Vite 8 beta
+- Dexie.js 4 (IndexedDB) + dexie-react-hooks
+- Leaflet + react-leaflet (OpenStreetMap tiles, no API key)
+- Vitest 4 + React Testing Library (test runner)
+- ESLint 9 flat config with react-hooks and react-refresh plugins
+- Docker multi-stage build: node:20-alpine → nginx:stable-alpine
+
+## TypeScript Configuration
+
+Strict mode is enabled with additional strictness flags: `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`. Module resolution is `bundler` (Vite-native).
+
+## Conventions
+
+- Commit messages follow conventional commits format (feat:, fix:, docs:, style:)
+- Type-only imports must use `import type` syntax (required for the Docker/production build)
+- All components are function components in single `.tsx` files
