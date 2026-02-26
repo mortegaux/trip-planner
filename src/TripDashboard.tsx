@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { db } from './db';
+import { importTrip } from './utils/importTrip';
 import ConfirmDialog from './components/ConfirmDialog';
 import './TripDashboard.css';
 
@@ -14,6 +15,8 @@ const TripDashboard: React.FC = () => {
   const [showAddForm, setShowAddForm] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
   const [validationError, setValidationError] = useState('');
+  const [importError, setImportError] = useState('');
+  const importRef = useRef<HTMLInputElement>(null);
 
   const addTrip = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,14 +47,42 @@ const TripDashboard: React.FC = () => {
     setDeleteTarget(null);
   };
 
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setImportError('');
+      const tripId = await importTrip(file);
+      navigate(`/trip/${tripId}`);
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : 'Failed to import trip');
+    }
+    // Reset the input so the same file can be selected again
+    e.target.value = '';
+  };
+
   return (
     <div className="dashboard-container">
       <header className="dashboard-header">
         <h1>My Adventures</h1>
-        <button onClick={() => setShowAddForm(!showAddForm)}>
-          {showAddForm ? 'Cancel' : 'New Trip'}
-        </button>
+        <div className="dashboard-header-actions">
+          <button className="btn-import" onClick={() => importRef.current?.click()}>
+            Import Trip
+          </button>
+          <input
+            ref={importRef}
+            type="file"
+            accept=".json,.zip"
+            onChange={handleImport}
+            style={{ display: 'none' }}
+          />
+          <button onClick={() => setShowAddForm(!showAddForm)}>
+            {showAddForm ? 'Cancel' : 'New Trip'}
+          </button>
+        </div>
       </header>
+
+      {importError && <p className="form-error">{importError}</p>}
 
       {showAddForm && (
         <form className="add-trip-form" onSubmit={addTrip}>

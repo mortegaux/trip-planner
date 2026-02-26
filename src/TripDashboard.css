@@ -140,6 +140,23 @@
   width: fit-content;
 }
 
+.dashboard-header-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.btn-import {
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.btn-import:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
+
 @media (max-width: 600px) {
   .dashboard-container {
     padding: var(--space-4);
