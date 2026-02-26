@@ -1,24 +1,33 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import './OfflineIndicator.css';
 
 const OfflineIndicator: React.FC = () => {
   const isOnline = useOnlineStatus();
   const [showReconnected, setShowReconnected] = useState(false);
-  const [wasOffline, setWasOffline] = useState(false);
+  const wasOfflineRef = useRef(false);
 
   useEffect(() => {
-    if (!isOnline) {
-      setWasOffline(true);
-    } else if (wasOffline) {
-      setShowReconnected(true);
-      const timer = setTimeout(() => {
-        setShowReconnected(false);
-        setWasOffline(false);
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [isOnline, wasOffline]);
+    const handleOffline = () => {
+      wasOfflineRef.current = true;
+    };
+
+    const handleOnline = () => {
+      if (wasOfflineRef.current) {
+        wasOfflineRef.current = false;
+        setShowReconnected(true);
+        setTimeout(() => setShowReconnected(false), 3000);
+      }
+    };
+
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+
+    return () => {
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, []);
 
   if (isOnline && !showReconnected) return null;
 
