@@ -33,9 +33,37 @@ Planning a trip often involves juggling multiple apps: maps for locations, sprea
 - **Containerization**: Docker & Docker Compose
 - **Deployment**: Portainer
 
-## 6. Future Roadmap
-- [ ] Smart itinerary: drag-and-drop reordering, time conflict detection, route optimization.
-- [ ] PWA support for "Add to Home Screen" on mobile.
-- [ ] Trip sharing and export: PDF generation, JSON import/export, shareable links.
-- [ ] Collaborative real-time planning (Backend integration required).
-- [ ] Multi-currency automatic conversion.
+## 6. Roadmap
+
+### Phase 1: Architecture & Foundation ✅
+Component decomposition, CRUD operations, testing, form validation, mobile responsiveness.
+
+### Phase 2: UI Polish & Design System
+- [ ] Design tokens & theme infrastructure (CSS custom properties, light/dark palettes)
+- [ ] Theme toggle (light / dark / system) with localStorage persistence
+- [ ] Typography & layout system (type scale, spacing scale, visual hierarchy)
+- [ ] Component visual redesign (buttons, inputs, cards, dialogs, empty states)
+- [ ] Animations & micro-interactions (transitions, hover effects, form feedback)
+- [ ] Responsive refinement with new design system
+
+### Phase 3: Smart Itinerary
+- [ ] Drag-and-drop reordering (dnd-kit, sortOrder schema migration)
+- [ ] Time conflict detection with visual warnings
+- [ ] Route optimization (nearest-neighbor by lat/lng, map polylines)
+- [ ] Activity enhancements (notes, location name, duration, categories)
+- [ ] Multi-currency support (per-trip currency, Intl.NumberFormat, manual exchange rate)
+
+### Phase 4: PWA Support
+- [ ] Web app manifest & service worker (vite-plugin-pwa)
+- [ ] Install experience ("Add to Home Screen" prompt)
+- [ ] Offline indicators & graceful map tile degradation
+- [ ] Mobile UX (swipe gestures, bottom navigation bar)
+
+### Phase 5: Trip Sharing & Export
+- [ ] PDF export (jsPDF, daily schedule + budget summary + map)
+- [ ] JSON export/import with optional .zip document bundle
+- [ ] Share via link (base64 URL encoding)
+- [ ] Print view (@media print CSS)
+
+### Future Considerations
+- [ ] Collaborative real-time planning (requires backend integration)
