@@ -25,8 +25,8 @@ const TripDetails: React.FC = () => {
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [activeNavTab, setActiveNavTab] = useState('itinerary');
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | undefined>();
-  const budgetRef = useRef<HTMLDivElement>(null);
-  const documentsRef = useRef<HTMLDivElement>(null);
+  const budgetRef = useRef<HTMLElement>(null);
+  const documentsRef = useRef<HTMLElement>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
   const totalSpent = activities?.reduce((sum, act) => sum + (Number(act.cost) || 0), 0) || 0;
@@ -140,14 +140,14 @@ const TripDetails: React.FC = () => {
             documents={documents || []}
             mapRef={mapContainerRef}
           />
-          <div className="view-toggle">
-            <button className={viewMode === 'list' ? 'active' : 'inactive'} onClick={() => setViewMode('list')}>List</button>
-            <button className={viewMode === 'map' ? 'active' : 'inactive'} onClick={() => setViewMode('map')}>Map</button>
+          <div className="view-toggle" role="group" aria-label="View mode">
+            <button className={viewMode === 'list' ? 'active' : 'inactive'} onClick={() => setViewMode('list')} aria-pressed={viewMode === 'list'}>List</button>
+            <button className={viewMode === 'map' ? 'active' : 'inactive'} onClick={() => setViewMode('map')} aria-pressed={viewMode === 'map'}>Map</button>
           </div>
         </div>
       </header>
 
-      <div ref={budgetRef}>
+      <section aria-label="Budget" ref={budgetRef}>
         <BudgetCard
           budget={trip.budget || 0}
           totalSpent={totalSpent}
@@ -164,10 +164,10 @@ const TripDetails: React.FC = () => {
             onUpdate={handleCurrencyUpdate}
           />
         )}
-      </div>
+      </section>
 
       <div className="trip-details-layout">
-        <div>
+        <section aria-label="Itinerary">
           <div ref={mapContainerRef}>
             {viewMode === 'map' && (
               <MapView
@@ -190,15 +190,15 @@ const TripDetails: React.FC = () => {
               onReorder={handleReorderActivity}
             />
           )}
-        </div>
-        <div ref={documentsRef}>
+        </section>
+        <section aria-label="Documents" ref={documentsRef}>
           <DocumentPanel
             documents={documents || []}
             onUpload={handleUploadDocument}
             onDownload={handleDownloadDocument}
             onDelete={handleDeleteDocument}
           />
-        </div>
+        </section>
       </div>
 
       <BottomNav
