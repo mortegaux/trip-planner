@@ -65,7 +65,7 @@
 .trip-details-layout {
   display: grid;
   grid-template-columns: 1.5fr 1fr;
-  gap: var(--space-6);
+  gap: var(--space-8);
 }
 
 .map-container {

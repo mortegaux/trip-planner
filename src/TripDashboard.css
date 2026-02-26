@@ -1,5 +1,5 @@
 .dashboard-container {
-  padding: var(--space-6) var(--space-8);
+  padding: var(--space-8) var(--space-10);
   max-width: var(--max-width);
   margin: 0 auto;
 }
@@ -63,7 +63,7 @@
 .trip-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-6);
 }
 
 /* ---- Trip Card ---- */
