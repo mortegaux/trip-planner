@@ -13,9 +13,14 @@ const TripDetails: React.FC = () => {
   const activities = useLiveQuery(() => db.activities.where({ tripId }).toArray(), [tripId]);
   const documents = useLiveQuery(() => db.documents.where({ tripId }).toArray(), [tripId]);
 
-  const [newActivity, setNewActivity] = useState({ title: '', date: '', time: '' });
+  const [newActivity, setNewActivity] = useState({ title: '', date: '', time: '', cost: '' });
   const [docFile, setDocFile] = useState<File | null>(null);
   const [docCategory, setDocCategory] = useState<'Flight' | 'Hotel' | 'Activity' | 'Other'>('Other');
+  const [editingBudget, setEditingBudget] = useState(false);
+  const [tempBudget, setTempBudget] = useState('');
+
+  const totalSpent = activities?.reduce((sum, act) => sum + (Number(act.cost) || 0), 0) || 0;
+  const budgetRemaining = (trip?.budget || 0) - totalSpent;
 
   const addActivity = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,22 +30,28 @@ const TripDetails: React.FC = () => {
       title: newActivity.title,
       date: newActivity.date,
       time: newActivity.time,
+      cost: Number(newActivity.cost) || 0,
     });
-    setNewActivity({ title: '', date: '', time: '' });
+    setNewActivity({ title: '', date: '', time: '', cost: '' });
+  };
+
+  const updateBudget = async () => {
+    if (trip) {
+      await db.trips.update(tripId, { budget: Number(tempBudget) });
+      setEditingBudget(false);
+    }
   };
 
   const uploadDocument = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!docFile) return;
-
     await db.documents.add({
       tripId,
       name: docFile.name,
       type: docFile.type,
-      data: docFile, // Dexie can store File/Blob directly
+      data: docFile,
       category: docCategory,
     });
-
     setDocFile(null);
     setDocCategory('Other');
   };
@@ -54,7 +65,7 @@ const TripDetails: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
-  if (!trip) return <div>Trip not found</div>;
+  if (!trip) return <div className="dashboard-container"><h1>Trip not found</h1><button onClick={() => navigate('/')}>Back</button></div>;
 
   const groupedActivities = activities?.reduce((acc, curr) => {
     if (!acc[curr.date]) acc[curr.date] = [];
@@ -68,6 +79,44 @@ const TripDetails: React.FC = () => {
         <button onClick={() => navigate('/')}>&larr; Back to Trips</button>
         <h1>{trip.name}</h1>
       </header>
+
+      {/* Budget Overview Card */}
+      <div className="trip-card" style={{ marginBottom: '2rem', display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', cursor: 'default' }}>
+        <div style={{ flex: 1 }}>
+          <span style={{ fontSize: '0.8rem', opacity: 0.7, textTransform: 'uppercase', fontWeight: 'bold' }}>Trip Budget</span>
+          {editingBudget ? (
+            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+              <input 
+                type="number" 
+                value={tempBudget} 
+                onChange={(e) => setTempBudget(e.target.value)} 
+                placeholder="Set budget" 
+                autoFocus 
+              />
+              <button onClick={updateBudget}>Save</button>
+              <button onClick={() => setEditingBudget(false)} style={{ background: 'var(--border-color)', color: 'var(--text-color)' }}>Cancel</button>
+            </div>
+          ) : (
+            <h2 style={{ margin: '0.2rem 0', color: 'var(--primary-color)' }}>
+              ${trip.budget || 0}
+              <button 
+                onClick={() => { setTempBudget(String(trip.budget || '')); setEditingBudget(true); }}
+                style={{ marginLeft: '1rem', padding: '0.2rem 0.5rem', fontSize: '0.8rem', background: 'none', border: '1px solid var(--border-color)', color: 'var(--text-color)' }}
+              >
+                Edit
+              </button>
+            </h2>
+          )}
+        </div>
+        <div style={{ flex: 1, textAlign: 'center', borderLeft: '1px solid var(--border-color)', borderRight: '1px solid var(--border-color)' }}>
+          <span style={{ fontSize: '0.8rem', opacity: 0.7, textTransform: 'uppercase', fontWeight: 'bold' }}>Total Spent</span>
+          <h2 style={{ margin: '0.2rem 0' }}>${totalSpent}</h2>
+        </div>
+        <div style={{ flex: 1, textAlign: 'right' }}>
+          <span style={{ fontSize: '0.8rem', opacity: 0.7, textTransform: 'uppercase', fontWeight: 'bold' }}>Remaining</span>
+          <h2 style={{ margin: '0.2rem 0', color: budgetRemaining < 0 ? '#ef4444' : '#10b981' }}>${budgetRemaining}</h2>
+        </div>
+      </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '2rem' }}>
         {/* Left Column: Itinerary */}
@@ -104,6 +153,15 @@ const TripDetails: React.FC = () => {
                     onChange={(e) => setNewActivity({ ...newActivity, time: e.target.value })}
                   />
                 </div>
+                <div className="form-group">
+                  <label>Cost ($)</label>
+                  <input
+                    type="number"
+                    value={newActivity.cost}
+                    onChange={(e) => setNewActivity({ ...newActivity, cost: e.target.value })}
+                    placeholder="0"
+                  />
+                </div>
               </div>
               <button type="submit" style={{ width: 'fit-content' }}>Add to Itinerary</button>
             </form>
@@ -118,9 +176,12 @@ const TripDetails: React.FC = () => {
                 </h3>
                 {dayActivities.sort((a, b) => (a.time || '').localeCompare(b.time || '')).map((activity) => (
                   <div key={activity.id} className="trip-card" style={{ padding: '0.75rem', marginBottom: '0.5rem', cursor: 'default' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <strong>{activity.title}</strong>
-                      <span style={{ opacity: 0.7 }}>{activity.time}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                        {activity.cost ? <span style={{ fontWeight: '600' }}>${activity.cost}</span> : null}
+                        <span style={{ opacity: 0.7 }}>{activity.time}</span>
+                      </div>
                     </div>
                   </div>
                 ))}
