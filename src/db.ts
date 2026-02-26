@@ -7,7 +7,13 @@ export interface Trip {
   endDate: string;
   destination?: string;
   budget?: number;
+  currency?: string;
+  homeCurrency?: string;
+  exchangeRate?: number;
 }
+
+export type ActivityCategory = 'Food' | 'Transport' | 'Sightseeing' | 'Shopping' | 'Accommodation' | 'Other';
+export const ACTIVITY_CATEGORIES: ActivityCategory[] = ['Food', 'Transport', 'Sightseeing', 'Shopping', 'Accommodation', 'Other'];
 
 export interface Activity {
   id?: number;
@@ -21,6 +27,9 @@ export interface Activity {
   currency?: string;
   lat?: number;
   lng?: number;
+  sortOrder?: number;
+  duration?: number;
+  category?: ActivityCategory;
 }
 
 export interface Document {
@@ -44,4 +53,18 @@ db.version(5).stores({
   trips: '++id, name, startDate, endDate',
   activities: '++id, tripId, date',
   documents: '++id, tripId, category'
+});
+
+// Version 6 adds sortOrder, duration, category to activities
+// and homeCurrency, exchangeRate to trips
+db.version(6).stores({
+  trips: '++id, name, startDate, endDate',
+  activities: '++id, tripId, date',
+  documents: '++id, tripId, category'
+}).upgrade(tx => {
+  return tx.table('activities').toCollection().modify(activity => {
+    if (activity.sortOrder === undefined) activity.sortOrder = 0;
+    if (activity.duration === undefined) activity.duration = 60;
+    if (activity.category === undefined) activity.category = 'Other';
+  });
 });
