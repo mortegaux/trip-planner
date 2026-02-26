@@ -1,0 +1,53 @@
+.currency-settings {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.currency-row {
+  display: flex;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.currency-rate-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.currency-rate-row input {
+  max-width: 120px;
+}
+
+.rate-label {
+  font-weight: var(--font-semibold);
+  color: var(--color-text-secondary);
+  padding-bottom: var(--space-2);
+}
+
+.fetch-rate-btn {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+  background: transparent;
+  border: 1px solid var(--color-primary);
+  color: var(--color-primary);
+}
+
+.fetch-rate-btn:hover {
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
+.fetch-rate-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .currency-row {
+    flex-direction: column;
+  }
+}

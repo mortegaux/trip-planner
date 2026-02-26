@@ -1,19 +1,38 @@
 import { useState } from 'react';
+import { formatCurrency, convertCurrency } from '../utils/currency';
 import './BudgetCard.css';
 
 interface BudgetCardProps {
   budget: number;
   totalSpent: number;
   onBudgetUpdate: (newBudget: number) => void;
+  tripCurrency?: string;
+  homeCurrency?: string;
+  exchangeRate?: number;
 }
 
-const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpdate }) => {
+const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpdate, tripCurrency, homeCurrency, exchangeRate }) => {
   const [editing, setEditing] = useState(false);
   const [tempBudget, setTempBudget] = useState('');
   const [error, setError] = useState('');
   const remaining = budget - totalSpent;
   const pct = budget > 0 ? Math.min((totalSpent / budget) * 100, 100) : 0;
   const barClass = pct >= 100 ? 'budget-bar-fill--over' : pct >= 75 ? 'budget-bar-fill--warn' : 'budget-bar-fill--ok';
+
+  const hasDualCurrency = tripCurrency && homeCurrency && tripCurrency !== homeCurrency && exchangeRate && exchangeRate > 0;
+
+  const displayAmount = (amount: number) => {
+    if (hasDualCurrency) {
+      const homeAmount = convertCurrency(amount, 1 / exchangeRate);
+      return (
+        <>
+          {formatCurrency(amount, tripCurrency)}{' '}
+          <span className="budget-home-equivalent">({formatCurrency(homeAmount, homeCurrency)})</span>
+        </>
+      );
+    }
+    return `$${amount}`;
+  };
 
   const handleSave = () => {
     const value = Number(tempBudget);
@@ -47,7 +66,7 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
           </>
         ) : (
           <h2 className="budget-value budget-value--primary">
-            ${budget}
+            {displayAmount(budget)}
             <button
               className="budget-edit-btn"
               onClick={() => { setTempBudget(String(budget || '')); setEditing(true); }}
@@ -59,12 +78,12 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
       </div>
       <div className="budget-section budget-section--center">
         <span className="budget-label">Total Spent</span>
-        <h2 className="budget-value">${totalSpent}</h2>
+        <h2 className="budget-value">{displayAmount(totalSpent)}</h2>
       </div>
       <div className="budget-section budget-section--right">
         <span className="budget-label">Remaining</span>
         <h2 className={`budget-value ${remaining < 0 ? 'budget-value--negative' : 'budget-value--positive'}`}>
-          ${remaining}
+          {displayAmount(remaining)}
         </h2>
       </div>
       {budget > 0 && (

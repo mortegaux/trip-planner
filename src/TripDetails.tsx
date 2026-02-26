@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
 import type { Activity, Document, ActivityCategory } from './db';
 import BudgetCard from './components/BudgetCard';
+import CurrencySettings from './components/CurrencySettings';
 import ActivityForm from './components/ActivityForm';
 import ItineraryList from './components/ItineraryList';
 import DocumentPanel from './components/DocumentPanel';
@@ -86,6 +87,10 @@ const TripDetails: React.FC = () => {
     await db.trips.update(tripId, { budget: newBudget });
   };
 
+  const handleCurrencyUpdate = async (homeCurrency: string, tripCurrency: string, exchangeRate: number) => {
+    await db.trips.update(tripId, { homeCurrency, currency: tripCurrency, exchangeRate });
+  };
+
   const handleUploadDocument = async (file: File, category: Document['category']) => {
     await db.documents.add({ tripId, name: file.name, type: file.type, data: file, category });
   };
@@ -114,7 +119,22 @@ const TripDetails: React.FC = () => {
         </div>
       </header>
 
-      <BudgetCard budget={trip.budget || 0} totalSpent={totalSpent} onBudgetUpdate={handleBudgetUpdate} />
+      <BudgetCard
+        budget={trip.budget || 0}
+        totalSpent={totalSpent}
+        onBudgetUpdate={handleBudgetUpdate}
+        tripCurrency={trip.currency}
+        homeCurrency={trip.homeCurrency}
+        exchangeRate={trip.exchangeRate}
+      />
+      {trip?.budget && (
+        <CurrencySettings
+          homeCurrency={trip.homeCurrency || 'USD'}
+          tripCurrency={trip.currency || 'USD'}
+          exchangeRate={trip.exchangeRate || 1}
+          onUpdate={handleCurrencyUpdate}
+        />
+      )}
 
       <div className="trip-details-layout">
         <div>

@@ -121,6 +121,12 @@
   background: var(--color-danger);
 }
 
+.budget-home-equivalent {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  font-weight: normal;
+}
+
 @media (max-width: 600px) {
   .budget-card {
     flex-direction: column;
