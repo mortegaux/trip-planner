@@ -50,6 +50,18 @@ No global state library. Components use:
 - **`src/utils/routeOptimizer.ts`** — `haversineDistance()` and `optimizeRoute()` (nearest-neighbor algorithm)
 - **`src/utils/currency.ts`** — `formatCurrency()` (Intl.NumberFormat), `convertCurrency()`, `fetchExchangeRate()` (open.er-api.com), `COMMON_CURRENCIES`
 
+### PWA Support
+
+`vite-plugin-pwa` with `generateSW` mode auto-generates a Workbox service worker. Precaches all build assets. Runtime caching for map tiles (`NetworkFirst`, 500 entries, 30 days) and exchange rates (`NetworkFirst`, 24 hours). Service worker registered in `main.tsx` via `virtual:pwa-register`.
+
+Key components:
+- **`src/hooks/useOnlineStatus.ts`** — `useOnlineStatus()` hook returning boolean, subscribes to `online`/`offline` events
+- **`src/components/OfflineIndicator.tsx`** — Warning banner when offline, "Back online" fadeout on reconnect
+- **`src/components/InstallPrompt.tsx`** — PWA install banner (beforeinstallprompt), localStorage dismissal
+- **`src/components/UpdatePrompt.tsx`** — New SW version banner, listens for `sw-update-available` custom event
+- **`src/components/BottomNav.tsx`** — Mobile-only (max-width: 768px) bottom nav with 4 tabs for trip details
+- **`src/MapView.tsx`** — Offline tile fallback overlay when tiles fail to load while offline
+
 ### Drag-and-Drop
 
 `@dnd-kit/core` + `@dnd-kit/sortable` for activity reordering. `ItineraryList` wraps each day group in a `SortableContext`. Each activity card is a `SortableActivityCard` using `useSortable`. Reorder persists `sortOrder` to IndexedDB via batch transaction in `TripDetails.handleReorderActivity`.
@@ -67,6 +79,7 @@ Component styles live in co-located `.css` files. Shared base styles (`.trip-car
 - React 19 + TypeScript (strict mode) + Vite 8 beta
 - Dexie.js 4 (IndexedDB) + dexie-react-hooks
 - @dnd-kit/core + @dnd-kit/sortable + @dnd-kit/utilities (drag-and-drop)
+- vite-plugin-pwa (Workbox generateSW, service worker, manifest)
 - Leaflet + react-leaflet (OpenStreetMap tiles, no API key)
 - Vitest 4 + React Testing Library (test runner)
 - ESLint 9 flat config with react-hooks and react-refresh plugins

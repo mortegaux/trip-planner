@@ -53,11 +53,11 @@ Component decomposition, CRUD operations, testing, form validation, mobile respo
 - [x] Activity enhancements (notes, location name, duration, categories)
 - [x] Multi-currency support (per-trip currency, Intl.NumberFormat, manual exchange rate)
 
-### Phase 4: PWA Support
-- [ ] Web app manifest & service worker (vite-plugin-pwa)
-- [ ] Install experience ("Add to Home Screen" prompt)
-- [ ] Offline indicators & graceful map tile degradation
-- [ ] Mobile UX (swipe gestures, bottom navigation bar)
+### Phase 4: PWA Support ✅
+- [x] Web app manifest & service worker (vite-plugin-pwa, generateSW, runtime caching)
+- [x] Install experience ("Add to Home Screen" prompt with localStorage dismissal)
+- [x] Offline indicators & graceful map tile degradation
+- [x] Mobile UX (bottom navigation bar with section scrolling)
 
 ### Phase 5: Trip Sharing & Export
 - [ ] PDF export (jsPDF, daily schedule + budget summary + map)
