@@ -49,4 +49,17 @@ describe('TripDashboard', () => {
       expect(screen.queryByText('Delete Me')).not.toBeInTheDocument();
     });
   });
+
+  it('prevents creating trip with end date before start date', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><TripDashboard /></MemoryRouter>);
+
+    await user.click(screen.getByText('New Trip'));
+    await user.type(screen.getByLabelText(/where are you going/i), 'Bad Trip');
+    await user.type(screen.getByLabelText(/start date/i), '2026-06-10');
+    await user.type(screen.getByLabelText(/end date/i), '2026-06-01');
+    await user.click(screen.getByText('Create Trip'));
+
+    expect(await screen.findByText(/end date must be after start date/i)).toBeInTheDocument();
+  });
 });

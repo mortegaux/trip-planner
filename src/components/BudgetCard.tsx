@@ -10,10 +10,17 @@ interface BudgetCardProps {
 const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpdate }) => {
   const [editing, setEditing] = useState(false);
   const [tempBudget, setTempBudget] = useState('');
+  const [error, setError] = useState('');
   const remaining = budget - totalSpent;
 
   const handleSave = () => {
-    onBudgetUpdate(Number(tempBudget));
+    const value = Number(tempBudget);
+    if (value < 0) {
+      setError('Budget cannot be negative');
+      return;
+    }
+    setError('');
+    onBudgetUpdate(value);
     setEditing(false);
   };
 
@@ -22,17 +29,20 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
       <div className="budget-section">
         <span className="budget-label">Trip Budget</span>
         {editing ? (
-          <div className="budget-edit-row">
-            <input
-              type="number"
-              value={tempBudget}
-              onChange={(e) => setTempBudget(e.target.value)}
-              placeholder="Set budget"
-              autoFocus
-            />
-            <button onClick={handleSave}>Save</button>
-            <button className="cancel-btn" onClick={() => setEditing(false)}>Cancel</button>
-          </div>
+          <>
+            <div className="budget-edit-row">
+              <input
+                type="number"
+                value={tempBudget}
+                onChange={(e) => setTempBudget(e.target.value)}
+                placeholder="Set budget"
+                autoFocus
+              />
+              <button onClick={handleSave}>Save</button>
+              <button className="cancel-btn" onClick={() => setEditing(false)}>Cancel</button>
+            </div>
+            {error && <p style={{ color: '#ef4444', margin: '0.25rem 0 0', fontSize: '0.8rem' }}>{error}</p>}
+          </>
         ) : (
           <h2 className="budget-value budget-value--primary">
             ${budget}

@@ -13,10 +13,17 @@ const TripDashboard: React.FC = () => {
   const [endDate, setEndDate] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
+  const [validationError, setValidationError] = useState('');
 
   const addTrip = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !startDate || !endDate) return;
+
+    if (endDate < startDate) {
+      setValidationError('End date must be after start date');
+      return;
+    }
+    setValidationError('');
 
     await db.trips.add({
       name,
@@ -81,6 +88,7 @@ const TripDashboard: React.FC = () => {
               />
             </div>
           </div>
+          {validationError && <p style={{ color: '#ef4444', margin: 0 }}>{validationError}</p>}
           <button type="submit" style={{ width: 'fit-content' }}>Create Trip</button>
         </form>
       )}

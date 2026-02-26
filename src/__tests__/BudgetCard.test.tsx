@@ -42,4 +42,19 @@ describe('BudgetCard', () => {
     expect(onBudgetUpdate).not.toHaveBeenCalled();
     expect(screen.getByText('$500')).toBeInTheDocument();
   });
+
+  it('prevents saving a negative budget', async () => {
+    const user = userEvent.setup();
+    const onBudgetUpdate = vi.fn();
+    render(<BudgetCard budget={500} totalSpent={100} onBudgetUpdate={onBudgetUpdate} />);
+
+    await user.click(screen.getByRole('button', { name: /edit/i }));
+    const input = screen.getByPlaceholderText('Set budget');
+    await user.clear(input);
+    await user.type(input, '-100');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(onBudgetUpdate).not.toHaveBeenCalled();
+    expect(screen.getByText(/budget cannot be negative/i)).toBeInTheDocument();
+  });
 });
