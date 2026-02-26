@@ -56,6 +56,9 @@ const SortableActivityCard: React.FC<{
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
+    borderLeft: activity.category && activity.category !== 'Other'
+      ? `3px solid ${CATEGORY_COLORS[activity.category]}`
+      : undefined,
   };
 
   return (
@@ -162,15 +165,20 @@ const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onE
           const conflictingIds = new Set(dayConflicts.flat());
           return (
             <div key={date} className="day-group">
-              <h3>{new Date(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</h3>
-              {dayActivities.filter(a => a.lat && a.lng).length >= 2 && (
-                <button
-                  className="optimize-route-btn"
-                  onClick={() => handleOptimizeDay(date, dayActivities)}
-                >
-                  Optimize Route
-                </button>
-              )}
+              <div className="day-group-header">
+                <span className="day-group-date">
+                  {new Date(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+                </span>
+                <span className="day-group-count">{dayActivities.length} {dayActivities.length === 1 ? 'activity' : 'activities'}</span>
+                {dayActivities.filter(a => a.lat && a.lng).length >= 2 && (
+                  <button
+                    className="optimize-route-btn"
+                    onClick={() => handleOptimizeDay(date, dayActivities)}
+                  >
+                    Optimize Route
+                  </button>
+                )}
+              </div>
               <SortableContext items={activityIds} strategy={verticalListSortingStrategy}>
                 {dayActivities.map(activity => (
                   <SortableActivityCard
