@@ -88,8 +88,8 @@ const TripDashboard: React.FC = () => {
               />
             </div>
           </div>
-          {validationError && <p style={{ color: '#ef4444', margin: 0 }}>{validationError}</p>}
-          <button type="submit" style={{ width: 'fit-content' }}>Create Trip</button>
+          {validationError && <p className="form-error">{validationError}</p>}
+          <button type="submit" className="btn-submit">Create Trip</button>
         </form>
       )}
 
