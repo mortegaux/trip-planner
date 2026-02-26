@@ -56,6 +56,12 @@
   color: var(--color-text);
 }
 
+.trip-details-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .trip-details-layout {
   display: grid;
   grid-template-columns: 1.5fr 1fr;

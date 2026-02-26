@@ -10,6 +10,7 @@ import ItineraryList from './components/ItineraryList';
 import DocumentPanel from './components/DocumentPanel';
 import MapView from './MapView';
 import BottomNav from './components/BottomNav';
+import ExportButton from './components/ExportButton';
 import './TripDetails.css';
 
 const TripDetails: React.FC = () => {
@@ -26,6 +27,7 @@ const TripDetails: React.FC = () => {
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | undefined>();
   const budgetRef = useRef<HTMLDivElement>(null);
   const documentsRef = useRef<HTMLDivElement>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
 
   const totalSpent = activities?.reduce((sum, act) => sum + (Number(act.cost) || 0), 0) || 0;
 
@@ -131,9 +133,17 @@ const TripDetails: React.FC = () => {
       <header className="trip-details-header">
         <button className="back-btn" onClick={() => navigate('/')}>&larr; Back to Trips</button>
         <h1>{trip.name}</h1>
-        <div className="view-toggle">
-          <button className={viewMode === 'list' ? 'active' : 'inactive'} onClick={() => setViewMode('list')}>List</button>
-          <button className={viewMode === 'map' ? 'active' : 'inactive'} onClick={() => setViewMode('map')}>Map</button>
+        <div className="trip-details-actions">
+          <ExportButton
+            trip={trip}
+            activities={activities || []}
+            documents={documents || []}
+            mapRef={mapContainerRef}
+          />
+          <div className="view-toggle">
+            <button className={viewMode === 'list' ? 'active' : 'inactive'} onClick={() => setViewMode('list')}>List</button>
+            <button className={viewMode === 'map' ? 'active' : 'inactive'} onClick={() => setViewMode('map')}>Map</button>
+          </div>
         </div>
       </header>
 
@@ -158,12 +168,14 @@ const TripDetails: React.FC = () => {
 
       <div className="trip-details-layout">
         <div>
-          {viewMode === 'map' && (
-            <MapView
-              activities={activities || []}
-              onLocationSelect={(lat, lng) => setSelectedLocation({ lat, lng })}
-            />
-          )}
+          <div ref={mapContainerRef}>
+            {viewMode === 'map' && (
+              <MapView
+                activities={activities || []}
+                onLocationSelect={(lat, lng) => setSelectedLocation({ lat, lng })}
+              />
+            )}
+          </div>
           <ActivityForm
             tripStartDate={trip.startDate}
             tripEndDate={trip.endDate}

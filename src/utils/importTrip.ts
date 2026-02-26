@@ -28,7 +28,7 @@ export async function importTripFromJSON(jsonString: string): Promise<number> {
   const data = parseTripJSON(jsonString);
   if (!data) throw new Error('Invalid trip data');
 
-  const tripId = await db.trips.add(data.trip as Trip);
+  const tripId = await db.trips.add(data.trip as Trip) as number;
 
   if (data.activities.length > 0) {
     const activitiesWithTripId = data.activities.map(a => ({ ...a, tripId }) as Activity);
@@ -48,7 +48,7 @@ export async function importTripFromZip(zipBlob: Blob): Promise<number> {
   const data = parseTripJSON(jsonString);
   if (!data) throw new Error('Invalid trip data in ZIP');
 
-  const tripId = await db.trips.add(data.trip as Trip);
+  const tripId = await db.trips.add(data.trip as Trip) as number;
 
   if (data.activities.length > 0) {
     const activitiesWithTripId = data.activities.map(a => ({ ...a, tripId }) as Activity);

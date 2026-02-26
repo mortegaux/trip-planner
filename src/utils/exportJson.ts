@@ -9,7 +9,7 @@ export interface TripExportData {
   documents: Omit<Document, 'id' | 'tripId' | 'data'>[];
 }
 
-function omitKeys<T extends Record<string, unknown>, K extends keyof T>(
+function omitKeys<T extends object, K extends keyof T>(
   obj: T,
   keys: K[],
 ): Omit<T, K> {
