@@ -137,6 +137,17 @@
   color: var(--color-text-muted);
 }
 
+.activity-item--conflict {
+  border-color: var(--color-warning);
+  border-width: 2px;
+}
+
+.conflict-warning {
+  font-size: var(--text-xs);
+  color: var(--color-warning);
+  font-weight: var(--font-semibold);
+}
+
 @media (max-width: 600px) {
   .activity-item-content {
     flex-direction: column;

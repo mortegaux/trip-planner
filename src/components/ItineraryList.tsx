@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Activity } from '../db';
 import ConfirmDialog from './ConfirmDialog';
+import { detectConflicts } from '../utils/conflicts';
 import {
   DndContext,
   closestCenter,
@@ -39,7 +40,8 @@ const SortableActivityCard: React.FC<{
   activity: Activity;
   onEdit: (activity: Activity) => void;
   onDelete: (id: number) => void;
-}> = ({ activity, onEdit, onDelete }) => {
+  isConflicting?: boolean;
+}> = ({ activity, onEdit, onDelete, isConflicting }) => {
   const {
     attributes,
     listeners,
@@ -56,7 +58,7 @@ const SortableActivityCard: React.FC<{
   };
 
   return (
-    <div ref={setNodeRef} style={style} className="trip-card activity-item" data-testid="activity-item">
+    <div ref={setNodeRef} style={style} className={`trip-card activity-item ${isConflicting ? 'activity-item--conflict' : ''}`} data-testid="activity-item">
       <div className="activity-item-content">
         <div className="drag-handle" {...attributes} {...listeners}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
@@ -75,6 +77,9 @@ const SortableActivityCard: React.FC<{
             </span>
           )}
           <strong>{activity.title}</strong>
+          {isConflicting && (
+            <span className="conflict-warning">Time conflict</span>
+          )}
           {activity.location && <span className="activity-location">{activity.location}</span>}
           {activity.notes && <p className="activity-notes">{activity.notes}</p>}
         </div>
@@ -137,6 +142,8 @@ const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onE
         {Object.entries(grouped).sort(([a], [b]) => a.localeCompare(b)).map(([date, dayActivities]) => {
           dayActivities.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || (a.time || '').localeCompare(b.time || ''));
           const activityIds = dayActivities.map(a => a.id!);
+          const dayConflicts = detectConflicts(dayActivities);
+          const conflictingIds = new Set(dayConflicts.flat());
           return (
             <div key={date} className="day-group">
               <h3>{new Date(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</h3>
@@ -147,6 +154,7 @@ const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onE
                     activity={activity}
                     onEdit={onEdit}
                     onDelete={(id) => setDeleteTarget(id)}
+                    isConflicting={conflictingIds.has(activity.id!)}
                   />
                 ))}
               </SortableContext>
