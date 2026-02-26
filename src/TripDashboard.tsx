@@ -2,12 +2,14 @@ import React, { useState, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, Link } from 'react-router-dom';
 import { db } from './db';
+import { useToast } from './context/ToastContext';
 import { importTrip } from './utils/importTrip';
 import ConfirmDialog from './components/ConfirmDialog';
 import './TripDashboard.css';
 
 const TripDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const trips = useLiveQuery(() => db.trips.toArray());
   const activityCounts = useLiveQuery(async () => {
     if (!trips) return {};
@@ -41,6 +43,7 @@ const TripDashboard: React.FC = () => {
       startDate,
       endDate,
     });
+    showToast('Trip created!');
 
     setName('');
     setStartDate('');
@@ -52,6 +55,7 @@ const TripDashboard: React.FC = () => {
     await db.activities.where({ tripId }).delete();
     await db.documents.where({ tripId }).delete();
     await db.trips.delete(tripId);
+    showToast('Trip deleted');
     setDeleteTarget(null);
   };
 

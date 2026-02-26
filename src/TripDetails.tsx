@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
 import type { Activity, Document, ActivityCategory } from './db';
+import { useToast } from './context/ToastContext';
 import BudgetCard from './components/BudgetCard';
 import CurrencySettings from './components/CurrencySettings';
 import ActivityForm from './components/ActivityForm';
@@ -27,6 +28,7 @@ const TripDetails: React.FC = () => {
   const [activeNavTab, setActiveNavTab] = useState('itinerary');
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | undefined>();
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
+  const { showToast } = useToast();
   const budgetRef = useRef<HTMLElement>(null);
   const documentsRef = useRef<HTMLElement>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -46,6 +48,7 @@ const TripDetails: React.FC = () => {
     const dayActivities = activities?.filter(a => a.date === data.date) || [];
     const maxSort = dayActivities.reduce((max, a) => Math.max(max, a.sortOrder ?? 0), -1);
     await db.activities.add({ tripId, ...data, sortOrder: maxSort + 1 });
+    showToast('Activity added');
     setSelectedLocation(undefined);
   };
 
@@ -55,11 +58,13 @@ const TripDetails: React.FC = () => {
 
   const handleSaveActivity = async (id: number, updates: Partial<Activity>) => {
     await db.activities.update(id, updates);
+    showToast('Activity updated');
     setEditingActivity(null);
   };
 
   const handleDeleteActivity = async (activityId: number) => {
     await db.activities.delete(activityId);
+    showToast('Activity deleted');
   };
 
   const handleReorderActivity = async (activityId: number, newSortOrder: number, targetDate?: string) => {
@@ -103,6 +108,7 @@ const TripDetails: React.FC = () => {
 
   const handleUploadDocument = async (file: File, category: Document['category']) => {
     await db.documents.add({ tripId, name: file.name, type: file.type, data: file, category });
+    showToast('Document uploaded');
   };
 
   const handleDownloadDocument = (doc: Document) => {
@@ -116,6 +122,7 @@ const TripDetails: React.FC = () => {
 
   const handleDeleteDocument = async (docId: number) => {
     await db.documents.delete(docId);
+    showToast('Document deleted');
   };
 
   const handleTabChange = (tab: string) => {

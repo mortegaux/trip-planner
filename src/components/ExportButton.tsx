@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import type { Trip, Activity, Document } from '../db';
+import { useToast } from '../context/ToastContext';
 import { generateTripPDF } from '../utils/exportPdf';
 import { serializeTripJSON, exportTripAsZip, downloadBlob } from '../utils/exportJson';
 import './ExportButton.css';
@@ -13,7 +14,7 @@ interface ExportButtonProps {
 
 const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents, mapRef }) => {
   const [open, setOpen] = useState(false);
-  const [toast, setToast] = useState('');
+  const { showToast } = useToast();
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuItemsRef = useRef<HTMLButtonElement[]>([]);
@@ -64,11 +65,6 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
         closeMenu();
         break;
     }
-  };
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 3000);
   };
 
   const handleExportPDF = async () => {
@@ -161,7 +157,6 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
           <button role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handlePrint}>Print</button>
         </div>
       )}
-      {toast && <div className="export-toast" role="status" aria-live="polite">{toast}</div>}
     </div>
   );
 };
