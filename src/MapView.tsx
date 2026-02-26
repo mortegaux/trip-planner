@@ -63,9 +63,9 @@ const MapView: React.FC<MapViewProps> = ({ activities, onLocationSelect, selecte
     : activities.filter(a => a.lat && a.lng);
 
   return (
-    <div className="map-container">
+    <div className="map-container" aria-label="Map showing activity locations" role="region">
       {(!isOnline && tileErrors) && (
-        <div className="map-offline-overlay">
+        <div className="map-offline-overlay" role="status" aria-live="polite">
           Some map tiles unavailable offline
         </div>
       )}
