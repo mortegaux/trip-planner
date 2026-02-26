@@ -12,27 +12,27 @@ const mockActivities: Activity[] = [
 
 describe('ItineraryList', () => {
   it('groups activities by date', () => {
-    render(<ItineraryList activities={mockActivities} onDelete={vi.fn()} onEdit={vi.fn()} />);
+    render(<ItineraryList activities={mockActivities} onDelete={vi.fn()} onEdit={vi.fn()} onReorder={vi.fn()} />);
     expect(screen.getByText('Visit Temple')).toBeInTheDocument();
     expect(screen.getByText('Mount Fuji Hike')).toBeInTheDocument();
   });
 
   it('sorts activities by time within a day', () => {
-    render(<ItineraryList activities={mockActivities} onDelete={vi.fn()} onEdit={vi.fn()} />);
+    render(<ItineraryList activities={mockActivities} onDelete={vi.fn()} onEdit={vi.fn()} onReorder={vi.fn()} />);
     const items = screen.getAllByTestId('activity-item');
     expect(items[0]).toHaveTextContent('Visit Temple');
     expect(items[1]).toHaveTextContent('Lunch at Sushi Bar');
   });
 
   it('shows empty state when no activities', () => {
-    render(<ItineraryList activities={[]} onDelete={vi.fn()} onEdit={vi.fn()} />);
+    render(<ItineraryList activities={[]} onDelete={vi.fn()} onEdit={vi.fn()} onReorder={vi.fn()} />);
     expect(screen.getByText(/no activities planned/i)).toBeInTheDocument();
   });
 
   it('calls onDelete with activity id when delete is confirmed', async () => {
     const user = userEvent.setup();
     const onDelete = vi.fn();
-    render(<ItineraryList activities={mockActivities} onDelete={onDelete} onEdit={vi.fn()} />);
+    render(<ItineraryList activities={mockActivities} onDelete={onDelete} onEdit={vi.fn()} onReorder={vi.fn()} />);
 
     const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
     await user.click(deleteButtons[0]);
@@ -43,7 +43,7 @@ describe('ItineraryList', () => {
   });
 
   it('shows location name for activities with location', () => {
-    render(<ItineraryList activities={mockActivities} onDelete={vi.fn()} onEdit={vi.fn()} />);
+    render(<ItineraryList activities={mockActivities} onDelete={vi.fn()} onEdit={vi.fn()} onReorder={vi.fn()} />);
     expect(screen.getByText('Senso-ji Temple')).toBeInTheDocument();
   });
 });

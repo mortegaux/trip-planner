@@ -23,7 +23,6 @@
 
 .activity-item-content {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
 }
@@ -32,6 +31,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  flex-shrink: 0;
 }
 
 .activity-cost {
@@ -95,6 +95,21 @@
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
+  flex: 1;
+}
+
+.drag-handle {
+  cursor: grab;
+  color: var(--color-text-muted);
+  padding: var(--space-1);
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  touch-action: none;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
 }
 
 .category-badge {

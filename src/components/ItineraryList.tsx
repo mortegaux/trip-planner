@@ -1,6 +1,22 @@
 import { useState } from 'react';
 import type { Activity } from '../db';
 import ConfirmDialog from './ConfirmDialog';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import type { DragEndEvent } from '@dnd-kit/core';
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import './ItineraryList.css';
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -16,10 +32,75 @@ interface ItineraryListProps {
   activities: Activity[];
   onDelete: (id: number) => void;
   onEdit: (activity: Activity) => void;
+  onReorder: (activityId: number, newSortOrder: number, targetDate?: string) => void;
 }
 
-const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onEdit }) => {
+const SortableActivityCard: React.FC<{
+  activity: Activity;
+  onEdit: (activity: Activity) => void;
+  onDelete: (id: number) => void;
+}> = ({ activity, onEdit, onDelete }) => {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: activity.id! });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} className="trip-card activity-item" data-testid="activity-item">
+      <div className="activity-item-content">
+        <div className="drag-handle" {...attributes} {...listeners}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <circle cx="5" cy="3" r="1.5" />
+            <circle cx="11" cy="3" r="1.5" />
+            <circle cx="5" cy="8" r="1.5" />
+            <circle cx="11" cy="8" r="1.5" />
+            <circle cx="5" cy="13" r="1.5" />
+            <circle cx="11" cy="13" r="1.5" />
+          </svg>
+        </div>
+        <div className="activity-item-left">
+          {activity.category && activity.category !== 'Other' && (
+            <span className="category-badge" style={{ background: CATEGORY_COLORS[activity.category] }}>
+              {activity.category}
+            </span>
+          )}
+          <strong>{activity.title}</strong>
+          {activity.location && <span className="activity-location">{activity.location}</span>}
+          {activity.notes && <p className="activity-notes">{activity.notes}</p>}
+        </div>
+        <div className="activity-item-info">
+          {activity.cost ? <span className="activity-cost">${activity.cost}</span> : null}
+          <span className="activity-time">
+            {activity.time}
+            {activity.duration && activity.duration !== 60 && <span className="activity-duration"> ({activity.duration}m)</span>}
+          </span>
+          <div className="activity-actions">
+            <button onClick={() => onEdit(activity)}>Edit</button>
+            <button className="delete-btn" onClick={() => onDelete(activity.id!)}>Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onEdit, onReorder }) => {
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   if (!activities.length) {
     return <p className="empty-activities">No activities planned yet.</p>;
@@ -31,43 +112,48 @@ const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onE
     return acc;
   }, {} as Record<string, Activity[]>);
 
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const activeActivity = activities.find(a => a.id === Number(active.id));
+    const overActivity = activities.find(a => a.id === Number(over.id));
+    if (!activeActivity || !overActivity) return;
+
+    const targetDate = overActivity.date;
+    const targetDayActivities = activities
+      .filter(a => a.date === targetDate && a.id !== activeActivity.id)
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+
+    const overIndex = targetDayActivities.findIndex(a => a.id === overActivity.id);
+    const newSortOrder = overIndex >= 0 ? overIndex : targetDayActivities.length;
+
+    onReorder(activeActivity.id!, newSortOrder, targetDate !== activeActivity.date ? targetDate : undefined);
+  };
+
   return (
-    <section>
-      <h2>Itinerary</h2>
-      {Object.entries(grouped).sort(([a], [b]) => a.localeCompare(b)).map(([date, dayActivities]) => (
-        <div key={date} className="itinerary-day">
-          <h3 className="itinerary-day-header">
-            {new Date(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
-          </h3>
-          {dayActivities.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || (a.time || '').localeCompare(b.time || '')).map((activity) => (
-            <div key={activity.id} className="trip-card activity-item" data-testid="activity-item">
-              <div className="activity-item-content">
-                <div className="activity-item-left">
-                  {activity.category && activity.category !== 'Other' && (
-                    <span className="category-badge" style={{ background: CATEGORY_COLORS[activity.category] }}>
-                      {activity.category}
-                    </span>
-                  )}
-                  <strong>{activity.title}</strong>
-                  {activity.location && <span className="activity-location">{activity.location}</span>}
-                  {activity.notes && <p className="activity-notes">{activity.notes}</p>}
-                </div>
-                <div className="activity-item-info">
-                  {activity.cost ? <span className="activity-cost">${activity.cost}</span> : null}
-                  <span className="activity-time">
-                    {activity.time}
-                    {activity.duration && activity.duration !== 60 && <span className="activity-duration"> ({activity.duration}m)</span>}
-                  </span>
-                  <div className="activity-actions">
-                    <button onClick={() => onEdit(activity)}>Edit</button>
-                    <button className="delete-btn" onClick={() => setDeleteTarget(activity.id!)}>Delete</button>
-                  </div>
-                </div>
-              </div>
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <div className="itinerary-list">
+        {Object.entries(grouped).sort(([a], [b]) => a.localeCompare(b)).map(([date, dayActivities]) => {
+          dayActivities.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || (a.time || '').localeCompare(b.time || ''));
+          const activityIds = dayActivities.map(a => a.id!);
+          return (
+            <div key={date} className="day-group">
+              <h3>{new Date(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</h3>
+              <SortableContext items={activityIds} strategy={verticalListSortingStrategy}>
+                {dayActivities.map(activity => (
+                  <SortableActivityCard
+                    key={activity.id}
+                    activity={activity}
+                    onEdit={onEdit}
+                    onDelete={(id) => setDeleteTarget(id)}
+                  />
+                ))}
+              </SortableContext>
             </div>
-          ))}
-        </div>
-      ))}
+          );
+        })}
+      </div>
       <ConfirmDialog
         open={deleteTarget !== null}
         title="Delete activity?"
@@ -77,7 +163,7 @@ const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onE
         onConfirm={() => { if (deleteTarget) onDelete(deleteTarget); setDeleteTarget(null); }}
         onCancel={() => setDeleteTarget(null)}
       />
-    </section>
+    </DndContext>
   );
 };
 

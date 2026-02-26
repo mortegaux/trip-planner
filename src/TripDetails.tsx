@@ -51,6 +51,37 @@ const TripDetails: React.FC = () => {
     await db.activities.delete(activityId);
   };
 
+  const handleReorderActivity = async (activityId: number, newSortOrder: number, targetDate?: string) => {
+    const activity = activities?.find(a => a.id === activityId);
+    if (!activity) return;
+
+    const date = targetDate || activity.date;
+
+    // Get activities for the target day, excluding the moved one
+    const dayActivities = (activities || [])
+      .filter(a => a.date === date && a.id !== activityId)
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+
+    // Insert at new position
+    dayActivities.splice(newSortOrder, 0, { ...activity, date, sortOrder: newSortOrder });
+
+    // Batch update all sortOrders for the day
+    await db.transaction('rw', db.activities, async () => {
+      for (let i = 0; i < dayActivities.length; i++) {
+        await db.activities.update(dayActivities[i].id!, { sortOrder: i, date: dayActivities[i].date });
+      }
+      // If cross-day, also reindex the source day
+      if (targetDate && targetDate !== activity.date) {
+        const sourceDayActivities = (activities || [])
+          .filter(a => a.date === activity.date && a.id !== activityId)
+          .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+        for (let i = 0; i < sourceDayActivities.length; i++) {
+          await db.activities.update(sourceDayActivities[i].id!, { sortOrder: i });
+        }
+      }
+    });
+  };
+
   const handleBudgetUpdate = async (newBudget: number) => {
     await db.trips.update(tripId, { budget: newBudget });
   };
@@ -104,6 +135,7 @@ const TripDetails: React.FC = () => {
               activities={activities || []}
               onDelete={handleDeleteActivity}
               onEdit={handleEditActivity}
+              onReorder={handleReorderActivity}
             />
           )}
         </div>
