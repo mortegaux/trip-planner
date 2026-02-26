@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useNavigate } from 'react-router-dom';
 import { db } from './db';
 import './TripDashboard.css';
 
 const TripDashboard: React.FC = () => {
+  const navigate = useNavigate();
   const trips = useLiveQuery(() => db.trips.toArray());
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -76,14 +78,17 @@ const TripDashboard: React.FC = () => {
 
       <div className="trip-grid">
         {trips?.map((trip) => (
-          <div key={trip.id} className="trip-card">
+          <div 
+            key={trip.id} 
+            className="trip-card"
+            onClick={() => navigate(`/trip/${trip.id}`)}
+          >
             <div>
               <h3>{trip.name}</h3>
               <p className="trip-dates">
                 {new Date(trip.startDate).toLocaleDateString()} — {new Date(trip.endDate).toLocaleDateString()}
               </p>
             </div>
-            {/* Add more info later like destination or status */}
           </div>
         ))}
         {trips?.length === 0 && (
