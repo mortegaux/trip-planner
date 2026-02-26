@@ -3,6 +3,7 @@ import TripDashboard from './TripDashboard'
 import TripDetails from './TripDetails'
 import ThemeToggle from './components/ThemeToggle'
 import OfflineIndicator from './components/OfflineIndicator'
+import InstallPrompt from './components/InstallPrompt'
 import './App.css'
 
 export function AppRoutes() {
@@ -16,6 +17,7 @@ export function AppRoutes() {
         <Route path="/" element={<TripDashboard />} />
         <Route path="/trip/:id" element={<TripDetails />} />
       </Routes>
+      <InstallPrompt />
     </div>
   )
 }
