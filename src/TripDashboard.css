@@ -157,6 +157,19 @@
   border-color: var(--color-border-strong);
 }
 
+.trip-card-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+  flex: 1;
+}
+
+.trip-card-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
 @media (max-width: 600px) {
   .dashboard-container {
     padding: var(--space-4);

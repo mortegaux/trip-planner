@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { db } from './db';
 import { importTrip } from './utils/importTrip';
 import ConfirmDialog from './components/ConfirmDialog';
@@ -82,7 +82,7 @@ const TripDashboard: React.FC = () => {
         </div>
       </header>
 
-      {importError && <p className="form-error">{importError}</p>}
+      {importError && <p className="form-error" role="alert">{importError}</p>}
 
       {showAddForm && (
         <form className="add-trip-form" onSubmit={addTrip}>
@@ -106,6 +106,7 @@ const TripDashboard: React.FC = () => {
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
                 required
+                aria-describedby={validationError ? 'date-error' : undefined}
               />
             </div>
             <div className="form-group">
@@ -116,34 +117,31 @@ const TripDashboard: React.FC = () => {
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
                 required
+                aria-describedby={validationError ? 'date-error' : undefined}
               />
             </div>
           </div>
-          {validationError && <p className="form-error">{validationError}</p>}
+          {validationError && <p className="form-error" id="date-error" role="alert">{validationError}</p>}
           <button type="submit" className="btn-submit">Create Trip</button>
         </form>
       )}
 
       <div className="trip-grid">
         {trips?.map((trip) => (
-          <div
-            key={trip.id}
-            className="trip-card"
-            onClick={() => navigate(`/trip/${trip.id}`)}
-          >
-            <div>
+          <article key={trip.id} className="trip-card">
+            <Link to={`/trip/${trip.id}`} className="trip-card-link">
               <h3>{trip.name}</h3>
               <p className="trip-dates">
                 {new Date(trip.startDate).toLocaleDateString()} — {new Date(trip.endDate).toLocaleDateString()}
               </p>
-            </div>
+            </Link>
             <button
               className="trip-delete-btn"
-              onClick={(e) => { e.stopPropagation(); setDeleteTarget(trip.id!); }}
+              onClick={() => setDeleteTarget(trip.id!)}
             >
               Delete
             </button>
-          </div>
+          </article>
         ))}
         {trips?.length === 0 && (
           <div className="empty-state">
