@@ -1,5 +1,4 @@
 import type { Trip, Activity, Document } from '../db';
-import JSZip from 'jszip';
 
 export interface TripExportData {
   version: number;
@@ -47,6 +46,7 @@ export async function exportTripAsZip(
   activities: Activity[],
   documents: Document[],
 ): Promise<Blob> {
+  const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   const jsonData = serializeTripJSON(trip, activities, documents);
   zip.file('trip.json', jsonData);
