@@ -67,7 +67,7 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
             Location set: {selectedLocation.lat.toFixed(4)}, {selectedLocation.lng.toFixed(4)}
           </p>
         )}
-        <button type="submit" style={{ width: 'fit-content' }}>Add to Itinerary</button>
+        <button type="submit" className="btn-submit">Add to Itinerary</button>
       </form>
     </section>
   );

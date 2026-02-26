@@ -40,7 +40,7 @@ const DocumentPanel: React.FC<DocumentPanelProps> = ({ documents, onUpload, onDo
             <option value="Other">Other</option>
           </select>
         </div>
-        <button type="submit" style={{ width: 'fit-content' }}>Upload</button>
+        <button type="submit" className="btn-submit">Upload</button>
       </form>
 
       <div className="document-list">
@@ -56,7 +56,7 @@ const DocumentPanel: React.FC<DocumentPanelProps> = ({ documents, onUpload, onDo
             </div>
           </div>
         ))}
-        {!documents.length && <p style={{ opacity: 0.6 }}>No documents yet.</p>}
+        {!documents.length && <p className="empty-documents">No documents yet.</p>}
       </div>
 
       <ConfirmDialog

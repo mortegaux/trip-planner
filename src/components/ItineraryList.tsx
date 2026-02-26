@@ -13,7 +13,7 @@ const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onE
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
 
   if (!activities.length) {
-    return <p style={{ opacity: 0.6 }}>No activities planned yet.</p>;
+    return <p className="empty-activities">No activities planned yet.</p>;
   }
 
   const grouped = activities.reduce((acc, curr) => {

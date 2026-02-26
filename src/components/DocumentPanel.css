@@ -1,60 +1,89 @@
 .document-list {
-  margin-top: 1.5rem;
+  margin-top: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-2);
 }
 
 .document-item {
-  padding: 1rem;
+  padding: var(--space-3) var(--space-4);
   display: flex;
   justify-content: space-between;
   align-items: center;
   cursor: default;
+  animation: slideIn var(--transition-normal);
+}
+
+.document-item:hover {
+  transform: none;
+  box-shadow: var(--shadow-sm);
 }
 
 .document-category {
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   text-transform: uppercase;
-  font-weight: bold;
+  font-weight: var(--font-bold);
   display: block;
-  color: var(--primary-color);
+  color: var(--color-primary);
+  letter-spacing: 0.05em;
 }
 
 .document-name {
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
+  color: var(--color-text);
 }
 
 .document-actions {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .document-actions button {
-  padding: 0.4rem 0.8rem;
-  font-size: 0.8rem;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
 }
 
 .document-actions .delete-btn {
-  background: none;
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
 }
 
 .document-actions .delete-btn:hover {
-  background: #ef4444;
+  background: var(--color-danger);
   color: white;
-  border-color: #ef4444;
+  border-color: var(--color-danger);
 }
 
 .upload-form {
-  padding: 1.5rem;
+  padding: var(--space-5);
 }
 
 .upload-form select {
-  border-radius: 8px;
-  padding: 0.6em;
-  background: var(--card-bg);
-  color: var(--text-color);
-  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.empty-documents {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 600px) {
+  .document-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .document-actions {
+    width: 100%;
+  }
+
+  .document-actions button {
+    flex: 1;
+  }
 }

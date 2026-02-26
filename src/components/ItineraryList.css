@@ -1,63 +1,104 @@
 .itinerary-day {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-6);
 }
 
 .itinerary-day-header {
-  border-bottom: 2px solid var(--primary-color);
-  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--color-primary);
+  padding-bottom: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--text-base);
 }
 
 .activity-item {
-  padding: 0.75rem;
-  margin-bottom: 0.5rem;
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-2);
   cursor: default;
+  animation: slideIn var(--transition-normal);
+}
+
+.activity-item:hover {
+  transform: none;
+  box-shadow: var(--shadow-sm);
 }
 
 .activity-item-content {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--space-3);
 }
 
 .activity-item-info {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-3);
 }
 
 .activity-cost {
-  font-weight: 600;
+  font-weight: var(--font-semibold);
+  color: var(--color-text);
 }
 
 .activity-time {
-  opacity: 0.7;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 .activity-location {
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   display: block;
-  opacity: 0.6;
+  color: var(--color-text-muted);
 }
 
 .activity-actions {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .activity-actions button {
-  padding: 0.2rem 0.5rem;
-  font-size: 0.75rem;
-  background: none;
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-xs);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
 }
 
 .activity-actions button:hover {
-  background: var(--border-color);
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
 }
 
 .activity-actions .delete-btn:hover {
-  background: #ef4444;
+  background: var(--color-danger);
   color: white;
-  border-color: #ef4444;
+  border-color: var(--color-danger);
+}
+
+.empty-activities {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 600px) {
+  .activity-item-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .activity-item-info {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
