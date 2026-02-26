@@ -9,13 +9,16 @@ Planning a trip often involves juggling multiple apps: maps for locations, sprea
 - **Organized Planners**: Who want their documents and itinerary in one place.
 
 ## 3. Core Features (Implemented)
-- [x] **Trip Dashboard**: Central hub for managing upcoming and past trips.
-- [x] **Dynamic Itinerary Builder**: Group activities by date and time.
+- [x] **Trip Dashboard**: Central hub for managing upcoming and past trips with delete capability.
+- [x] **Dynamic Itinerary Builder**: Group activities by date and time with edit and delete actions.
 - [x] **Integrated Map View**: Visualize activity locations using Leaflet.
-- [x] **Budget Tracking**: Set a trip budget and track spending per activity.
-- [x] **Document Storage**: Upload and view travel documents (PDFs, images) offline.
+- [x] **Budget Tracking**: Set a trip budget (with validation) and track spending per activity.
+- [x] **Document Storage**: Upload, view, and delete travel documents (PDFs, images) offline.
 - [x] **Offline-First Capability**: All data is stored locally using IndexedDB (Dexie).
-- [x] **Containerized Deployment**: Fully Dockerized for easy hosting via Portainer.
+- [x] **Containerized Deployment**: Fully Dockerized with SPA-aware nginx routing.
+- [x] **Component Architecture**: Modular UI with tested components (Vitest + React Testing Library).
+- [x] **Form Validation**: Date range and budget constraints with inline error messages.
+- [x] **Mobile Responsive**: Adaptive layout that stacks on smaller screens.
 
 ## 4. User Journeys
 1. **The Planner**: A user creates a "Japan 2026" trip, sets a $2000 budget, and starts adding temple visits to the itinerary.
@@ -26,10 +29,13 @@ Planning a trip often involves juggling multiple apps: maps for locations, sprea
 - **Frontend**: React, TypeScript, Vite
 - **Database**: IndexedDB with Dexie.js (Offline-first)
 - **Mapping**: Leaflet & React-Leaflet
+- **Testing**: Vitest, React Testing Library
 - **Containerization**: Docker & Docker Compose
 - **Deployment**: Portainer
 
 ## 6. Future Roadmap
+- [ ] Smart itinerary: drag-and-drop reordering, time conflict detection, route optimization.
+- [ ] PWA support for "Add to Home Screen" on mobile.
+- [ ] Trip sharing and export: PDF generation, JSON import/export, shareable links.
 - [ ] Collaborative real-time planning (Backend integration required).
 - [ ] Multi-currency automatic conversion.
-- [ ] PWA support for "Add to Home Screen" on mobile.
