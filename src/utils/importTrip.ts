@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import { db } from '../db';
 import type { Trip, Activity, Document } from '../db';
 import type { TripExportData } from './exportJson';
@@ -39,6 +38,7 @@ export async function importTripFromJSON(jsonString: string): Promise<number> {
 }
 
 export async function importTripFromZip(zipBlob: Blob): Promise<number> {
+  const { default: JSZip } = await import('jszip');
   const zip = await JSZip.loadAsync(zipBlob);
 
   const jsonFile = zip.file('trip.json');
