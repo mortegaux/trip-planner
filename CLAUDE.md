@@ -19,9 +19,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Routing (App.tsx)
 
-Two routes via react-router-dom:
-- `/` → `TripDashboard` — trip list and creation
+Three routes via react-router-dom:
+- `/` → `TripDashboard` — trip list, creation, and import
 - `/trip/:id` → `TripDetails` — itinerary, budget, documents, map for a single trip
+- `/share/:data` → `ShareImport` — decodes base64 trip data from URL, previews and imports shared trips
 
 ### Database (db.ts)
 
@@ -49,6 +50,9 @@ No global state library. Components use:
 - **`src/utils/conflicts.ts`** — `detectConflicts()` pure function: finds overlapping activities by time + duration
 - **`src/utils/routeOptimizer.ts`** — `haversineDistance()` and `optimizeRoute()` (nearest-neighbor algorithm)
 - **`src/utils/currency.ts`** — `formatCurrency()` (Intl.NumberFormat), `convertCurrency()`, `fetchExchangeRate()` (open.er-api.com), `COMMON_CURRENCIES`
+- **`src/utils/exportPdf.ts`** — `generateTripPDF()` creates A4 PDF with trip header, budget table (jspdf-autotable), optional map snapshot (html2canvas), and daily itinerary tables
+- **`src/utils/exportJson.ts`** — `buildExportData()` strips IDs, `serializeTripJSON()` for plain JSON, `exportTripAsZip()` for ZIP with documents (jszip), `downloadBlob()` helper
+- **`src/utils/importTrip.ts`** — `validateImportData()` type guard, `parseTripJSON()`, `importTripFromJSON()`, `importTripFromZip()`, `importTrip()` dispatcher
 
 ### PWA Support
 
@@ -61,6 +65,12 @@ Key components:
 - **`src/components/UpdatePrompt.tsx`** — New SW version banner, listens for `sw-update-available` custom event
 - **`src/components/BottomNav.tsx`** — Mobile-only (max-width: 768px) bottom nav with 4 tabs for trip details
 - **`src/MapView.tsx`** — Offline tile fallback overlay when tiles fail to load while offline
+
+### Export, Import & Sharing
+
+- **`src/components/ExportButton.tsx`** — Dropdown in TripDetails header with: Export PDF, Export JSON, Export ZIP (with docs, shown only when documents exist), Share Link (base64 URL copied to clipboard), Print (window.print())
+- **`src/components/ShareImport.tsx`** — Decodes base64 trip data from `/share/:data` URL, shows preview, imports as new trip
+- **`src/print.css`** — `@media print` stylesheet hiding interactive elements, forcing light background, avoiding page breaks inside cards
 
 ### Drag-and-Drop
 
@@ -80,6 +90,7 @@ Component styles live in co-located `.css` files. Shared base styles (`.trip-car
 - Dexie.js 4 (IndexedDB) + dexie-react-hooks
 - @dnd-kit/core + @dnd-kit/sortable + @dnd-kit/utilities (drag-and-drop)
 - vite-plugin-pwa (Workbox generateSW, service worker, manifest)
+- jspdf + jspdf-autotable (PDF generation), html2canvas (map screenshots), jszip (ZIP bundling)
 - Leaflet + react-leaflet (OpenStreetMap tiles, no API key)
 - Vitest 4 + React Testing Library (test runner)
 - ESLint 9 flat config with react-hooks and react-refresh plugins

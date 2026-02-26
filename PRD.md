@@ -59,11 +59,11 @@ Component decomposition, CRUD operations, testing, form validation, mobile respo
 - [x] Offline indicators & graceful map tile degradation
 - [x] Mobile UX (bottom navigation bar with section scrolling)
 
-### Phase 5: Trip Sharing & Export
-- [ ] PDF export (jsPDF, daily schedule + budget summary + map)
-- [ ] JSON export/import with optional .zip document bundle
-- [ ] Share via link (base64 URL encoding)
-- [ ] Print view (@media print CSS)
+### Phase 5: Trip Sharing & Export ✅
+- [x] PDF export (jsPDF, daily schedule + budget summary + map)
+- [x] JSON export/import with optional .zip document bundle
+- [x] Share via link (base64 URL encoding)
+- [x] Print view (@media print CSS)
 
 ### Future Considerations
 - [ ] Collaborative real-time planning (requires backend integration)
