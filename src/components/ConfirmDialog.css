@@ -1,0 +1,49 @@
+.confirm-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.confirm-dialog {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 2rem;
+  max-width: 400px;
+  width: 90%;
+}
+
+.confirm-dialog h3 {
+  margin: 0 0 0.5rem 0;
+}
+
+.confirm-dialog p {
+  margin: 0 0 1.5rem 0;
+  opacity: 0.8;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+}
+
+.confirm-actions .cancel-btn {
+  background: var(--border-color);
+  color: var(--text-color);
+}
+
+.confirm-actions .danger-btn {
+  background: #ef4444;
+}
+
+.confirm-actions .danger-btn:hover {
+  background: #dc2626;
+}
