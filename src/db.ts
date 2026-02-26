@@ -6,7 +6,7 @@ export interface Trip {
   startDate: string;
   endDate: string;
   destination?: string;
-  budget?: number; // Total budget for the trip
+  budget?: number;
 }
 
 export interface Activity {
@@ -19,13 +19,15 @@ export interface Activity {
   date: string;
   cost?: number;
   currency?: string;
+  lat?: number;
+  lng?: number;
 }
 
 export interface Document {
   id?: number;
   tripId: number;
   name: string;
-  type: string; // mime type
+  type: string;
   data: Blob;
   category: 'Flight' | 'Hotel' | 'Activity' | 'Other';
 }
@@ -37,8 +39,8 @@ export const db = new Dexie('TripPlannerDB') as Dexie & {
 };
 
 // Schema definition:
-// Version 4 adds budget fields to trips and activities
-db.version(4).stores({
+// Version 5 adds lat/lng to activities
+db.version(5).stores({
   trips: '++id, name, startDate, endDate',
   activities: '++id, tripId, date',
   documents: '++id, tripId, category'

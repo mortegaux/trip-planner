@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
+import MapView from './MapView';
 import './TripDashboard.css';
 
 const TripDetails: React.FC = () => {
@@ -13,11 +14,12 @@ const TripDetails: React.FC = () => {
   const activities = useLiveQuery(() => db.activities.where({ tripId }).toArray(), [tripId]);
   const documents = useLiveQuery(() => db.documents.where({ tripId }).toArray(), [tripId]);
 
-  const [newActivity, setNewActivity] = useState({ title: '', date: '', time: '', cost: '' });
+  const [newActivity, setNewActivity] = useState({ title: '', date: '', time: '', cost: '', lat: undefined as number | undefined, lng: undefined as number | undefined });
   const [docFile, setDocFile] = useState<File | null>(null);
   const [docCategory, setDocCategory] = useState<'Flight' | 'Hotel' | 'Activity' | 'Other'>('Other');
   const [editingBudget, setEditingBudget] = useState(false);
   const [tempBudget, setTempBudget] = useState('');
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
 
   const totalSpent = activities?.reduce((sum, act) => sum + (Number(act.cost) || 0), 0) || 0;
   const budgetRemaining = (trip?.budget || 0) - totalSpent;
@@ -31,8 +33,14 @@ const TripDetails: React.FC = () => {
       date: newActivity.date,
       time: newActivity.time,
       cost: Number(newActivity.cost) || 0,
+      lat: newActivity.lat,
+      lng: newActivity.lng,
     });
-    setNewActivity({ title: '', date: '', time: '', cost: '' });
+    setNewActivity({ title: '', date: '', time: '', cost: '', lat: undefined, lng: undefined });
+  };
+
+  const handleLocationSelect = (lat: number, lng: number) => {
+    setNewActivity(prev => ({ ...prev, lat, lng }));
   };
 
   const updateBudget = async () => {
@@ -78,6 +86,20 @@ const TripDetails: React.FC = () => {
       <header className="dashboard-header">
         <button onClick={() => navigate('/')}>&larr; Back to Trips</button>
         <h1>{trip.name}</h1>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button 
+            onClick={() => setViewMode('list')} 
+            style={{ background: viewMode === 'list' ? 'var(--primary-color)' : 'var(--card-bg)', color: viewMode === 'list' ? 'white' : 'var(--text-color)' }}
+          >
+            List
+          </button>
+          <button 
+            onClick={() => setViewMode('map')} 
+            style={{ background: viewMode === 'map' ? 'var(--primary-color)' : 'var(--card-bg)', color: viewMode === 'map' ? 'white' : 'var(--text-color)' }}
+          >
+            Map
+          </button>
+        </div>
       </header>
 
       {/* Budget Overview Card */}
@@ -119,8 +141,15 @@ const TripDetails: React.FC = () => {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '2rem' }}>
-        {/* Left Column: Itinerary */}
+        {/* Left Column: Itinerary / Map */}
         <div>
+          {viewMode === 'map' && (
+            <MapView 
+              activities={activities || []} 
+              onLocationSelect={handleLocationSelect}
+            />
+          )}
+
           <section style={{ marginBottom: '2rem' }}>
             <h2>Add Activity</h2>
             <form onSubmit={addActivity} className="add-trip-form" style={{ padding: '1.5rem' }}>
@@ -163,31 +192,42 @@ const TripDetails: React.FC = () => {
                   />
                 </div>
               </div>
+              {newActivity.lat !== undefined && (
+                <p style={{ fontSize: '0.8rem', color: 'var(--primary-color)' }}>
+                  Location set: {newActivity.lat.toFixed(4)}, {newActivity.lng?.toFixed(4)}
+                </p>
+              )}
               <button type="submit" style={{ width: 'fit-content' }}>Add to Itinerary</button>
             </form>
           </section>
 
-          <section>
-            <h2>Itinerary</h2>
-            {Object.entries(groupedActivities || {}).sort().map(([date, dayActivities]) => (
-              <div key={date} style={{ marginBottom: '1.5rem' }}>
-                <h3 style={{ borderBottom: '2px solid var(--primary-color)', paddingBottom: '0.5rem' }}>
-                  {new Date(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
-                </h3>
-                {dayActivities.sort((a, b) => (a.time || '').localeCompare(b.time || '')).map((activity) => (
-                  <div key={activity.id} className="trip-card" style={{ padding: '0.75rem', marginBottom: '0.5rem', cursor: 'default' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <strong>{activity.title}</strong>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                        {activity.cost ? <span style={{ fontWeight: '600' }}>${activity.cost}</span> : null}
-                        <span style={{ opacity: 0.7 }}>{activity.time}</span>
+          {viewMode === 'list' && (
+            <section>
+              <h2>Itinerary</h2>
+              {Object.entries(groupedActivities || {}).sort().map(([date, dayActivities]) => (
+                <div key={date} style={{ marginBottom: '1.5rem' }}>
+                  <h3 style={{ borderBottom: '2px solid var(--primary-color)', paddingBottom: '0.5rem' }}>
+                    {new Date(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+                  </h3>
+                  {dayActivities.sort((a, b) => (a.time || '').localeCompare(b.time || '')).map((activity) => (
+                    <div key={activity.id} className="trip-card" style={{ padding: '0.75rem', marginBottom: '0.5rem', cursor: 'default' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <strong>{activity.title}</strong>
+                          {activity.lat && <span style={{ fontSize: '0.7rem', display: 'block', opacity: 0.6 }}>📍 Location set</span>}
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                          {activity.cost ? <span style={{ fontWeight: '600' }}>${activity.cost}</span> : null}
+                          <span style={{ opacity: 0.7 }}>{activity.time}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </section>
+                  ))}
+                </div>
+              ))}
+              {!activities?.length && <p style={{ opacity: 0.6 }}>No activities planned yet.</p>}
+            </section>
+          )}
         </div>
 
         {/* Right Column: Documents */}
