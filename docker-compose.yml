@@ -1,7 +1,9 @@
 version: '3.8'
 services:
   trip-planner-server:
-    build: ./server
+    build:
+      context: .
+      dockerfile: server/Dockerfile
     ports:
       - "3001:3001"
     environment:
@@ -9,5 +11,8 @@ services:
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - PORT=3001
     volumes:
-      - ./server/data:/app/data
+      - tp_data:/app/data
     restart: always
+
+volumes:
+  tp_data:
