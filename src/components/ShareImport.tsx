@@ -48,20 +48,25 @@ const ShareImport: React.FC = () => {
     if (!shareData || !isValid) return;
     setImporting(true);
     try {
-      const tripId = await db.trips.add({
+      const tripId = crypto.randomUUID();
+      await db.trips.add({
+        id: tripId,
         name: shareData.t.name,
         startDate: shareData.t.startDate,
         endDate: shareData.t.endDate,
         destination: shareData.t.destination,
         budget: shareData.t.budget,
         currency: shareData.t.currency,
-      }) as number;
+      });
 
       if (shareData.a.length > 0) {
         const activities = shareData.a.map(a => ({
+          id: crypto.randomUUID(),
           ...a,
           tripId,
           sortOrder: 0,
+          status: 'confirmed',
+          source: 'user',
         } as Activity));
         await db.activities.bulkAdd(activities);
       }

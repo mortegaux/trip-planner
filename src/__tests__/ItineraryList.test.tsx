@@ -5,9 +5,9 @@ import ItineraryList from '../components/ItineraryList';
 import type { Activity } from '../db';
 
 const mockActivities: Activity[] = [
-  { id: 1, tripId: 1, title: 'Visit Temple', date: '2026-03-01', time: '09:00', cost: 25, lat: 35.67, lng: 139.65, location: 'Senso-ji Temple' },
-  { id: 2, tripId: 1, title: 'Lunch at Sushi Bar', date: '2026-03-01', time: '12:00', cost: 40 },
-  { id: 3, tripId: 1, title: 'Mount Fuji Hike', date: '2026-03-02', time: '07:00', cost: 0 },
+  { id: 'act-1', tripId: 'trip-1', title: 'Visit Temple', date: '2026-03-01', time: '09:00', cost: 25, lat: 35.67, lng: 139.65, location: 'Senso-ji Temple', status: 'confirmed', source: 'user' },
+  { id: 'act-2', tripId: 'trip-1', title: 'Lunch at Sushi Bar', date: '2026-03-01', time: '12:00', cost: 40, status: 'confirmed', source: 'user' },
+  { id: 'act-3', tripId: 'trip-1', title: 'Mount Fuji Hike', date: '2026-03-02', time: '07:00', cost: 0, status: 'confirmed', source: 'user' },
 ];
 
 describe('ItineraryList', () => {
@@ -39,7 +39,7 @@ describe('ItineraryList', () => {
     // Confirm in the dialog
     await user.click(screen.getByRole('button', { name: /confirm/i }));
 
-    expect(onDelete).toHaveBeenCalledWith(1);
+    expect(onDelete).toHaveBeenCalledWith('act-1');
   });
 
   it('shows location name for activities with location', () => {

@@ -5,8 +5,8 @@ import DocumentPanel from '../components/DocumentPanel';
 import type { Document } from '../db';
 
 const mockDocuments: Document[] = [
-  { id: 1, tripId: 1, name: 'boarding-pass.pdf', type: 'application/pdf', data: new Blob(), category: 'Flight' },
-  { id: 2, tripId: 1, name: 'hotel-booking.pdf', type: 'application/pdf', data: new Blob(), category: 'Hotel' },
+  { id: 'doc-1', tripId: 'trip-1', name: 'boarding-pass.pdf', type: 'application/pdf', data: new Blob(), category: 'Flight' },
+  { id: 'doc-2', tripId: 'trip-1', name: 'hotel-booking.pdf', type: 'application/pdf', data: new Blob(), category: 'Hotel' },
 ];
 
 describe('DocumentPanel', () => {
@@ -45,7 +45,7 @@ describe('DocumentPanel', () => {
     const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
     await user.click(deleteButtons[0]);
     await user.click(screen.getByRole('button', { name: /confirm/i }));
-    expect(onDelete).toHaveBeenCalledWith(1);
+    expect(onDelete).toHaveBeenCalledWith('doc-1');
   });
 
   it('renders upload form with category select', () => {

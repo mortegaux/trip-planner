@@ -7,13 +7,13 @@ interface DocumentPanelProps {
   documents: Document[];
   onUpload: (file: File, category: Document['category']) => void;
   onDownload: (doc: Document) => void;
-  onDelete: (id: number) => void;
+  onDelete: (id: string) => void;
 }
 
 const DocumentPanel: React.FC<DocumentPanelProps> = ({ documents, onUpload, onDownload, onDelete }) => {
   const [docFile, setDocFile] = useState<File | null>(null);
   const [docCategory, setDocCategory] = useState<Document['category']>('Other');
-  const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
   const handleUpload = (e: React.FormEvent) => {
     e.preventDefault();

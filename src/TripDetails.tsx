@@ -20,11 +20,11 @@ import './TripDetails.css';
 const TripDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const tripId = Number(id);
+  const tripId = id;
 
-  const trip = useLiveQuery(() => db.trips.get(tripId), [tripId]);
-  const activities = useLiveQuery(() => db.activities.where({ tripId }).toArray(), [tripId]);
-  const documents = useLiveQuery(() => db.documents.where({ tripId }).toArray(), [tripId]);
+  const trip = useLiveQuery(() => db.trips.get(tripId!), [tripId]);
+  const activities = useLiveQuery(() => db.activities.where({ tripId: tripId! }).toArray(), [tripId]);
+  const documents = useLiveQuery(() => db.documents.where({ tripId: tripId! }).toArray(), [tripId]);
 
   const [activeNavTab, setActiveNavTab] = useState('itinerary');
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | undefined>();
@@ -48,7 +48,8 @@ const TripDetails: React.FC = () => {
     const dayActivities = activities?.filter(a => a.date === data.date) || [];
     const maxSort = dayActivities.reduce((max, a) => Math.max(max, a.sortOrder ?? 0), -1);
     await db.activities.add({ 
-      tripId, 
+      id: crypto.randomUUID(),
+      tripId: tripId!, 
       ...data, 
       sortOrder: maxSort + 1, 
       status: 'confirmed', 
@@ -62,18 +63,18 @@ const TripDetails: React.FC = () => {
     setEditingActivity(activity);
   };
 
-  const handleSaveActivity = async (id: number, updates: Partial<Activity>) => {
+  const handleSaveActivity = async (id: string, updates: Partial<Activity>) => {
     await db.activities.update(id, updates);
     showToast('Activity updated');
     setEditingActivity(null);
   };
 
-  const handleDeleteActivity = async (activityId: number) => {
+  const handleDeleteActivity = async (activityId: string) => {
     await db.activities.delete(activityId);
     showToast('Activity deleted');
   };
 
-  const handleReorderActivity = async (activityId: number, newSortOrder: number, targetDate?: string) => {
+  const handleReorderActivity = async (activityId: string, newSortOrder: number, targetDate?: string) => {
     const activity = activities?.find(a => a.id === activityId);
     if (!activity) return;
 
@@ -100,15 +101,22 @@ const TripDetails: React.FC = () => {
   };
 
   const handleBudgetUpdate = async (newBudget: number) => {
-    await db.trips.update(tripId, { budget: newBudget });
+    await db.trips.update(tripId!, { budget: newBudget });
   };
 
   const handleCurrencyUpdate = async (homeCurrency: string, tripCurrency: string, exchangeRate: number) => {
-    await db.trips.update(tripId, { homeCurrency, currency: tripCurrency, exchangeRate });
+    await db.trips.update(tripId!, { homeCurrency, currency: tripCurrency, exchangeRate });
   };
 
   const handleUploadDocument = async (file: File, category: Document['category']) => {
-    await db.documents.add({ tripId, name: file.name, type: file.type, data: file, category });
+    await db.documents.add({ 
+      id: crypto.randomUUID(),
+      tripId: tripId!, 
+      name: file.name, 
+      type: file.type, 
+      data: file, 
+      category 
+    });
     showToast('Document uploaded');
   };
 
@@ -121,7 +129,7 @@ const TripDetails: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
-  const handleDeleteDocument = async (docId: number) => {
+  const handleDeleteDocument = async (docId: string) => {
     await db.documents.delete(docId);
     showToast('Document deleted');
   };
@@ -226,7 +234,7 @@ const TripDetails: React.FC = () => {
 
       {isMagicWandOpen && (
         <MagicWandModal 
-          tripId={tripId} 
+          tripId={tripId!} 
           onClose={() => setIsMagicWandOpen(false)} 
           onComplete={() => {
             setIsMagicWandOpen(false);

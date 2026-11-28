@@ -7,7 +7,7 @@ interface EditActivityDialogProps {
   activity: Activity | null;
   tripStartDate: string;
   tripEndDate: string;
-  onSave: (id: number, updates: Partial<Activity>) => void;
+  onSave: (id: string, updates: Partial<Activity>) => void;
   onClose: () => void;
 }
 
@@ -15,7 +15,7 @@ interface EditActivityFormProps {
   activity: Activity;
   tripStartDate: string;
   tripEndDate: string;
-  onSave: (id: number, updates: Partial<Activity>) => void;
+  onSave: (id: string, updates: Partial<Activity>) => void;
   onCancel: () => void;
 }
 

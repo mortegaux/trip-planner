@@ -5,7 +5,7 @@ import type { AIPlanningResponse } from '../utils/aiBridge';
 
 
 interface MagicWandModalProps {
-  tripId: number;
+  tripId: string;
   onClose: () => void;
   onComplete: () => void;
 }

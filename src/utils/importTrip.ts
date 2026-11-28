@@ -23,15 +23,19 @@ export function parseTripJSON(jsonString: string): TripExportData | null {
   }
 }
 
-export async function importTripFromJSON(jsonString: string): Promise<number> {
+export async function importTripFromJSON(jsonString: string): Promise<string> {
   const data = parseTripJSON(jsonString);
   if (!data) throw new Error('Invalid trip data');
 
-  const tripId = await db.trips.add(data.trip as Trip) as number;
+  const tripId = await db.trips.add({ 
+    ...data.trip as Trip, 
+    id: crypto.randomUUID() 
+  }) as string;
 
   if (data.activities.length > 0) {
     const activitiesWithTripId = data.activities.map(a => ({ 
       ...a, 
+      id: crypto.randomUUID(),
       tripId, 
       status: a.status || 'confirmed', 
       source: a.source || 'user' 
@@ -42,7 +46,7 @@ export async function importTripFromJSON(jsonString: string): Promise<number> {
   return tripId;
 }
 
-export async function importTripFromZip(zipBlob: Blob): Promise<number> {
+export async function importTripFromZip(zipBlob: Blob): Promise<string> {
   const { default: JSZip } = await import('jszip');
   const zip = await JSZip.loadAsync(zipBlob);
 
@@ -53,11 +57,15 @@ export async function importTripFromZip(zipBlob: Blob): Promise<number> {
   const data = parseTripJSON(jsonString);
   if (!data) throw new Error('Invalid trip data in ZIP');
 
-  const tripId = await db.trips.add(data.trip as Trip) as number;
+  const tripId = await db.trips.add({ 
+    ...data.trip as Trip, 
+    id: crypto.randomUUID() 
+  }) as string;
 
   if (data.activities.length > 0) {
     const activitiesWithTripId = data.activities.map(a => ({ 
       ...a, 
+      id: crypto.randomUUID(),
       tripId, 
       status: a.status || 'confirmed', 
       source: a.source || 'user' 
@@ -71,6 +79,7 @@ export async function importTripFromZip(zipBlob: Blob): Promise<number> {
     if (docFile) {
       const blob = await docFile.async('blob');
       await db.documents.add({
+        id: crypto.randomUUID(),
         tripId,
         name: docMeta.name,
         type: docMeta.type,
@@ -83,7 +92,7 @@ export async function importTripFromZip(zipBlob: Blob): Promise<number> {
   return tripId;
 }
 
-export async function importTrip(file: File): Promise<number> {
+export async function importTrip(file: File): Promise<string> {
   if (file.name.endsWith('.zip')) {
     return importTripFromZip(file);
   }

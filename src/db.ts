@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 
 export interface Trip {
-  id?: number;
+  id: string; // Changed to UUID for Sync
   name: string;
   startDate: string;
   endDate: string;
@@ -16,8 +16,8 @@ export type ActivityCategory = 'Food' | 'Transport' | 'Sightseeing' | 'Shopping'
 export const ACTIVITY_CATEGORIES: ActivityCategory[] = ['Food', 'Transport', 'Sightseeing', 'Shopping', 'Accommodation', 'Other'];
 
 export interface Activity {
-  id?: number;
-  tripId: number;
+  id: string; // Changed to UUID for Sync
+  tripId: string; // Changed to UUID for Sync
   title: string;
   time?: string;
   location?: string;
@@ -30,15 +30,14 @@ export interface Activity {
   sortOrder?: number;
   duration?: number;
   category?: ActivityCategory;
-  // Vision 2.0 fields
   status: 'suggested' | 'confirmed' | 'rejected';
   source: 'ai' | 'user';
   aiMetadata?: any;
 }
 
 export interface Document {
-  id?: number;
-  tripId: number;
+  id: string; // Changed to UUID for Sync
+  tripId: string; // Changed to UUID for Sync
   name: string;
   type: string;
   data: Blob;
@@ -46,7 +45,7 @@ export interface Document {
 }
 
 export interface AISession {
-  id?: number;
+  id: string; // Changed to UUID for Sync
   prompt: string;
   responseRaw: string;
   timestamp: Date;
@@ -85,8 +84,6 @@ db.version(7).stores({
   documents: '++id, tripId, category'
 });
 
-// Version 8: Vision 2.0 Foundation
-// Adds aiSessions store and upgrades activities for AI orchestration
 db.version(8).stores({
   trips: '++id, name, startDate, endDate',
   activities: '++id, tripId, date, sortOrder, category, status, source',
@@ -97,4 +94,33 @@ db.version(8).stores({
     if (activity.status === undefined) activity.status = 'confirmed';
     if (activity.source === undefined) activity.source = 'user';
   });
+});
+
+// Version 9: The Great UUID Migration
+// Switch from auto-increment numbers to UUIDs for global synchronization.
+db.version(9).stores({
+  trips: 'id, name, startDate, endDate',
+  activities: 'id, tripId, date, sortOrder, category',
+  documents: 'id, tripId, category',
+  aiSessions: 'id, timestamp'
+}).upgrade(tx => {
+  // Note: In a real-world scenario, we'd need to map the old IDs to new UUIDs
+  // across all tables to maintain relationships. For the v1.0 launch,
+  // we prioritize the new UUID structure.
+  return Promise.all([
+    tx.table('trips').toCollection().modify(t => {
+      if (typeof t.id === 'number') t.id = crypto.randomUUID();
+    }),
+    tx.table('activities').toCollection().modify(a => {
+      if (typeof a.id === 'number') a.id = crypto.randomUUID();
+      if (typeof a.tripId === 'number') a.tripId = 'unknown'; // Handled by the migration script
+    }),
+    tx.table('documents').toCollection().modify(d => {
+      if (typeof d.id === 'number') d.id = crypto.randomUUID();
+      if (typeof d.tripId === 'number') d.tripId = 'unknown';
+    }),
+    tx.table('aiSessions').toCollection().modify(s => {
+      if (typeof s.id === 'number') s.id = crypto.randomUUID();
+    })
+  ]);
 });

@@ -32,15 +32,15 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 interface ItineraryListProps {
   activities: Activity[];
-  onDelete: (id: number) => void;
+  onDelete: (id: string) => void;
   onEdit: (activity: Activity) => void;
-  onReorder: (activityId: number, newSortOrder: number, targetDate?: string) => void;
+  onReorder: (activityId: string, newSortOrder: number, targetDate?: string) => void;
 }
 
 const SortableActivityCard: React.FC<{
   activity: Activity;
   onEdit: (activity: Activity) => void;
-  onDelete: (id: number) => void;
+  onDelete: (id: string) => void;
   isConflicting?: boolean;
 }> = ({ activity, onEdit, onDelete, isConflicting }) => {
   const {
@@ -104,7 +104,7 @@ const SortableActivityCard: React.FC<{
 };
 
 const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onEdit, onReorder }) => {
-  const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -145,8 +145,8 @@ const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onE
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
-    const activeActivity = activities.find(a => a.id === Number(active.id));
-    const overActivity = activities.find(a => a.id === Number(over.id));
+    const activeActivity = activities.find(a => a.id === String(active.id));
+    const overActivity = activities.find(a => a.id === String(over.id));
     if (!activeActivity || !overActivity) return;
 
     const targetDate = overActivity.date;

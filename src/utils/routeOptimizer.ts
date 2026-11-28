@@ -11,16 +11,16 @@ export function haversineDistance(lat1: number, lng1: number, lat2: number, lng2
 }
 
 interface GeoActivity {
-  id: number;
+  id: string;
   lat: number;
   lng: number;
 }
 
-export function optimizeRoute(activities: GeoActivity[]): number[] {
+export function optimizeRoute(activities: GeoActivity[]): string[] {
   if (activities.length <= 1) return activities.map(a => a.id);
 
-  const visited = new Set<number>();
-  const order: number[] = [];
+  const visited = new Set<string>();
+  const order: string[] = [];
   let current = activities[0];
   visited.add(current.id);
   order.push(current.id);

@@ -4,7 +4,7 @@ import type { Trip, Activity } from '../db';
 
 describe('generateTripPDF', () => {
   const mockTrip: Trip = {
-    id: 1,
+    id: 'trip-1',
     name: 'Japan 2026',
     startDate: '2026-03-15',
     endDate: '2026-03-20',
@@ -17,19 +17,19 @@ describe('generateTripPDF', () => {
 
   const mockActivities: Activity[] = [
     {
-      id: 1, tripId: 1, title: 'Visit Senso-ji', date: '2026-03-15',
+      id: 'act-1', tripId: 'trip-1', title: 'Visit Senso-ji', date: '2026-03-15',
       time: '09:00', cost: 0, location: 'Asakusa', duration: 120,
-      category: 'Sightseeing', sortOrder: 0,
+      category: 'Sightseeing', sortOrder: 0, status: 'confirmed', source: 'user',
     },
     {
-      id: 2, tripId: 1, title: 'Ramen Lunch', date: '2026-03-15',
+      id: 'act-2', tripId: 'trip-1', title: 'Ramen Lunch', date: '2026-03-15',
       time: '12:00', cost: 1500, location: 'Shibuya', duration: 60,
-      category: 'Food', sortOrder: 1,
+      category: 'Food', sortOrder: 1, status: 'confirmed', source: 'user',
     },
     {
-      id: 3, tripId: 1, title: 'Fushimi Inari', date: '2026-03-16',
+      id: 'act-3', tripId: 'trip-1', title: 'Fushimi Inari', date: '2026-03-16',
       time: '08:00', cost: 0, location: 'Kyoto', duration: 180,
-      category: 'Sightseeing', sortOrder: 0,
+      category: 'Sightseeing', sortOrder: 0, status: 'confirmed', source: 'user',
     },
   ];
 

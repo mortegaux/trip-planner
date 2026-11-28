@@ -5,7 +5,7 @@ function timeToMinutes(time: string): number {
   return h * 60 + m;
 }
 
-export function detectConflicts(activities: Activity[]): [number, number][] {
+export function detectConflicts(activities: Activity[]): [string, string][] {
   const withTime = activities
     .filter(a => a.time && a.id != null)
     .map(a => ({
@@ -15,7 +15,7 @@ export function detectConflicts(activities: Activity[]): [number, number][] {
     }))
     .sort((a, b) => a.start - b.start);
 
-  const conflicts: [number, number][] = [];
+  const conflicts: [string, string][] = [];
 
   for (let i = 0; i < withTime.length; i++) {
     for (let j = i + 1; j < withTime.length; j++) {

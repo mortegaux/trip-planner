@@ -84,7 +84,7 @@ export async function generateItineraryAI(prompt: AIPlanningPrompt): Promise<AIP
 /**
  * Imports AI suggestions into the local database as 'suggested' status.
  */
-export async function importAISuggestions(tripId: number, aiResponse: AIPlanningResponse) {
+export async function importAISuggestions(tripId: string, aiResponse: AIPlanningResponse) {
   const activitiesWithMeta = aiResponse.activities.map(act => ({
     ...act,
     tripId,

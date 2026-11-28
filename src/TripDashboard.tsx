@@ -14,7 +14,7 @@ const TripDashboard: React.FC = () => {
   const trips = useLiveQuery(() => db.trips.toArray());
   const activityCounts = useLiveQuery(async () => {
     if (!trips) return {};
-    const counts: Record<number, number> = {};
+    const counts: Record<string, number> = {};
     for (const trip of trips) {
       if (trip.id) counts[trip.id] = await db.activities.where({ tripId: trip.id }).count();
     }
@@ -24,7 +24,7 @@ const TripDashboard: React.FC = () => {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [validationError, setValidationError] = useState('');
   const [importError, setImportError] = useState('');
   const importRef = useRef<HTMLInputElement>(null);
@@ -40,6 +40,7 @@ const TripDashboard: React.FC = () => {
     setValidationError('');
 
     await db.trips.add({
+      id: crypto.randomUUID(),
       name,
       startDate,
       endDate,
@@ -52,7 +53,7 @@ const TripDashboard: React.FC = () => {
     setShowAddForm(false);
   };
 
-  const deleteTrip = async (tripId: number) => {
+  const deleteTrip = async (tripId: string) => {
     await db.activities.where({ tripId }).delete();
     await db.documents.where({ tripId }).delete();
     await db.trips.delete(tripId);

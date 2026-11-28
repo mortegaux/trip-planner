@@ -20,18 +20,18 @@ describe('optimizeRoute', () => {
   });
 
   it('returns single activity unchanged', () => {
-    const result = optimizeRoute([{ id: 1, lat: 35.6, lng: 139.6 }]);
-    expect(result).toEqual([1]);
+    const result = optimizeRoute([{ id: 'act-1', lat: 35.6, lng: 139.6 }]);
+    expect(result).toEqual(['act-1']);
   });
 
   it('reorders by nearest neighbor', () => {
     // Three points: A(0,0), B(10,10), C(1,1)
     // Starting at A, nearest is C, then B
     const result = optimizeRoute([
-      { id: 1, lat: 0, lng: 0 },
-      { id: 2, lat: 10, lng: 10 },
-      { id: 3, lat: 1, lng: 1 },
+      { id: 'act-1', lat: 0, lng: 0 },
+      { id: 'act-2', lat: 10, lng: 10 },
+      { id: 'act-3', lat: 1, lng: 1 },
     ]);
-    expect(result).toEqual([1, 3, 2]);
+    expect(result).toEqual(['act-1', 'act-3', 'act-2']);
   });
 });
