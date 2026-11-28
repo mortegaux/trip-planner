@@ -24,13 +24,10 @@ const TripDetails: React.FC = () => {
   const activities = useLiveQuery(() => db.activities.where({ tripId }).toArray(), [tripId]);
   const documents = useLiveQuery(() => db.documents.where({ tripId }).toArray(), [tripId]);
 
-  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [activeNavTab, setActiveNavTab] = useState('itinerary');
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | undefined>();
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const { showToast } = useToast();
-  const budgetRef = useRef<HTMLElement>(null);
-  const documentsRef = useRef<HTMLElement>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
   const totalSpent = activities?.reduce((sum, act) => sum + (Number(act.cost) || 0), 0) || 0;
@@ -78,21 +75,16 @@ const TripDetails: React.FC = () => {
     if (!activity) return;
 
     const date = targetDate || activity.date;
-
-    // Get activities for the target day, excluding the moved one
     const dayActivities = (activities || [])
       .filter(a => a.date === date && a.id !== activityId)
       .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
-    // Insert at new position
     dayActivities.splice(newSortOrder, 0, { ...activity, date, sortOrder: newSortOrder });
 
-    // Batch update all sortOrders for the day
     await db.transaction('rw', db.activities, async () => {
       for (let i = 0; i < dayActivities.length; i++) {
         await db.activities.update(dayActivities[i].id!, { sortOrder: i, date: dayActivities[i].date });
       }
-      // If cross-day, also reindex the source day
       if (targetDate && targetDate !== activity.date) {
         const sourceDayActivities = (activities || [])
           .filter(a => a.date === activity.date && a.id !== activityId)
@@ -133,23 +125,13 @@ const TripDetails: React.FC = () => {
 
   const handleTabChange = (tab: string) => {
     setActiveNavTab(tab);
-    if (tab === 'map') {
-      setViewMode('map');
-      return;
-    }
-    setViewMode('list');
-    if (tab === 'budget') {
-      budgetRef.current?.scrollIntoView({ behavior: 'smooth' });
-    } else if (tab === 'documents') {
-      documentsRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
   };
 
   return (
-    <div className="dashboard-container">
+    <div className="vision-2-container">
       <header className="trip-details-header">
         <button className="back-btn" onClick={() => navigate('/')}>&larr; Back to Trips</button>
-        <h1>{trip.name}</h1>
+        <h1 className="trip-title">{trip.name}</h1>
         <div className="trip-details-actions">
           <ExportButton
             trip={trip}
@@ -157,65 +139,66 @@ const TripDetails: React.FC = () => {
             documents={documents || []}
             mapRef={mapContainerRef}
           />
-          <div className="view-toggle" role="group" aria-label="View mode">
-            <button className={viewMode === 'list' ? 'active' : 'inactive'} onClick={() => setViewMode('list')} aria-pressed={viewMode === 'list'}>List</button>
-            <button className={viewMode === 'map' ? 'active' : 'inactive'} onClick={() => setViewMode('map')} aria-pressed={viewMode === 'map'}>Map</button>
-          </div>
         </div>
       </header>
 
-      <section aria-label="Budget" ref={budgetRef}>
-        <BudgetCard
-          budget={trip.budget || 0}
-          totalSpent={totalSpent}
-          onBudgetUpdate={handleBudgetUpdate}
-          tripCurrency={trip.currency}
-          homeCurrency={trip.homeCurrency}
-          exchangeRate={trip.exchangeRate}
-        />
-        {trip?.budget && (
-          <CurrencySettings
-            homeCurrency={trip.homeCurrency || 'USD'}
-            tripCurrency={trip.currency || 'USD'}
-            exchangeRate={trip.exchangeRate || 1}
-            onUpdate={handleCurrencyUpdate}
-          />
-        )}
-      </section>
+      <div className="vision-2-layout">
+        <aside className="left-pane">
+          <div className="pane-scroll-area">
+            {activeNavTab === 'itinerary' && (
+              <div className="pane-content fade-in">
+                <BudgetCard
+                  budget={trip.budget || 0}
+                  totalSpent={totalSpent}
+                  onBudgetUpdate={handleBudgetUpdate}
+                  tripCurrency={trip.currency}
+                  homeCurrency={trip.homeCurrency}
+                  exchangeRate={trip.exchangeRate}
+                />
+                {trip?.budget && (
+                  <CurrencySettings
+                    homeCurrency={trip.homeCurrency || 'USD'}
+                    tripCurrency={trip.currency || 'USD'}
+                    exchangeRate={trip.exchangeRate || 1}
+                    onUpdate={handleCurrencyUpdate}
+                  />
+                )}
+                <div className="itinerary-section">
+                  <ActivityForm
+                    tripStartDate={trip.startDate}
+                    tripEndDate={trip.endDate}
+                    selectedLocation={selectedLocation}
+                    onSubmit={handleAddActivity}
+                  />
+                  <ItineraryList
+                    activities={activities || []}
+                    onDelete={handleDeleteActivity}
+                    onEdit={handleEditActivity}
+                    onReorder={handleReorderActivity}
+                  />
+                </div>
+              </div>
+            )}
 
-      <div className="trip-details-layout">
-        <section aria-label="Itinerary">
-          <div ref={mapContainerRef}>
-            {viewMode === 'map' && (
-              <MapView
-                activities={activities || []}
-                onLocationSelect={(lat, lng) => setSelectedLocation({ lat, lng })}
-              />
+            {activeNavTab === 'documents' && (
+              <div className="pane-content fade-in">
+                <DocumentPanel
+                  documents={documents || []}
+                  onUpload={handleUploadDocument}
+                  onDownload={handleDownloadDocument}
+                  onDelete={handleDeleteDocument}
+                />
+              </div>
             )}
           </div>
-          <ActivityForm
-            tripStartDate={trip.startDate}
-            tripEndDate={trip.endDate}
-            selectedLocation={selectedLocation}
-            onSubmit={handleAddActivity}
+        </aside>
+
+        <main className="right-pane" ref={mapContainerRef}>
+          <MapView
+            activities={activities || []}
+            onLocationSelect={(lat, lng) => setSelectedLocation({ lat, lng })}
           />
-          {viewMode === 'list' && (
-            <ItineraryList
-              activities={activities || []}
-              onDelete={handleDeleteActivity}
-              onEdit={handleEditActivity}
-              onReorder={handleReorderActivity}
-            />
-          )}
-        </section>
-        <section aria-label="Documents" ref={documentsRef}>
-          <DocumentPanel
-            documents={documents || []}
-            onUpload={handleUploadDocument}
-            onDownload={handleDownloadDocument}
-            onDelete={handleDeleteDocument}
-          />
-        </section>
+        </main>
       </div>
 
       <BottomNav

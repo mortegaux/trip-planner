@@ -5,10 +5,14 @@
   margin-bottom: var(--space-6);
   flex-wrap: wrap;
   gap: var(--space-3);
+  padding: var(--space-4) 0;
 }
 
-.trip-details-header h1 {
+.trip-title {
   margin: 0;
+  font-size: var(--text-3xl);
+  font-weight: var(--font-bold);
+  color: var(--color-text);
 }
 
 .back-btn {
@@ -23,97 +27,87 @@
   border-color: var(--color-border-strong);
 }
 
-.view-toggle {
-  display: flex;
-  gap: var(--space-1);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-1);
-}
-
-.view-toggle button {
-  padding: var(--space-1) var(--space-4);
-  font-size: var(--text-sm);
-  border: none;
-  border-radius: var(--radius-md);
-  transition: background-color var(--transition-fast),
-              color var(--transition-fast);
-}
-
-.view-toggle .active {
-  background: var(--color-primary);
-  color: var(--color-primary-text);
-}
-
-.view-toggle .inactive {
-  background: transparent;
-  color: var(--color-text-secondary);
-}
-
-.view-toggle .inactive:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text);
-}
-
 .trip-details-actions {
   display: flex;
   align-items: center;
   gap: var(--space-3);
 }
 
-.trip-details-layout {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: var(--space-8);
+/* Vision 2.0 Layout */
+.vision-2-container {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--space-16));
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 var(--space-4);
 }
 
-.map-container {
+.vision-2-layout {
+  display: flex;
+  flex: 1;
+  gap: var(--space-6);
+  overflow: hidden;
+  margin-bottom: var(--space-6);
+}
+
+.left-pane {
+  width: 40%;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.pane-scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: var(--space-2);
+}
+
+.pane-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.right-pane {
+  width: 60%;
+  height: 100%;
   position: relative;
-  height: 400px;
-  width: 100%;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   overflow: hidden;
   border: 1px solid var(--color-border);
-  margin-bottom: var(--space-4);
+  box-shadow: var(--shadow-lg);
 }
 
-.map-offline-overlay {
-  position: absolute;
-  top: var(--space-3);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1000;
-  padding: var(--space-2) var(--space-4);
-  background: rgba(0, 0, 0, 0.7);
-  color: white;
-  border-radius: var(--radius-lg);
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
-  pointer-events: none;
+.itinerary-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
 }
 
-.map-hint {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  margin-top: var(--space-2);
+.fade-in {
+  animation: fadeIn 0.3s ease-out;
 }
 
-@media (max-width: 768px) {
-  .trip-details-layout {
-    grid-template-columns: 1fr;
-  }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
-  .trip-details-header {
+@media (max-width: 1024px) {
+  .vision-2-layout {
     flex-direction: column;
-    align-items: flex-start;
+    overflow: visible;
   }
-
-  .dashboard-container:has(.trip-details-header) {
-    padding-bottom: 72px;
+  
+  .left-pane, .right-pane {
+    width: 100%;
+    height: auto;
   }
-
-  .view-toggle {
-    display: none;
+  
+  .right-pane {
+    height: 400px;
+    order: -1; /* Map on top for mobile */
   }
 }
