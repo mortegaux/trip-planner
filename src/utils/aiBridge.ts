@@ -16,18 +16,9 @@ export interface AIPlanningResponse {
 
 /**
  * AI Bridge for Trip Planner
- * Handles communication with the LLM for itinerary generation.
+ * Handles communication with the self-hosted AI Proxy.
  */
 export async function generateItineraryAI(prompt: AIPlanningPrompt): Promise<AIPlanningResponse> {
-  // In a production environment, this would call a Vercel Edge Function or Cloudflare Worker
-  // to hide the API key and handle prompt templating.
-  
-  const API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
-  
-  if (!API_KEY) {
-    throw new Error('AI API Key not configured. Please add VITE_GEMINI_API_KEY to your environment.');
-  }
-
   const systemInstruction = `
     You are a professional travel architect. Your goal is to generate a detailed, high-quality itinerary in JSON format.
     
@@ -64,26 +55,24 @@ export async function generateItineraryAI(prompt: AIPlanningPrompt): Promise<AIP
   `;
 
   try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent?key=${API_KEY}`, {
+    // We now call our internal proxy which handles the API Key securely on the server
+    const response = await fetch('/api/generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [{
-          role: 'user',
-          parts: [{ text: `${systemInstruction}\n\nUser Request:\n${userPrompt}` }]
-        }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-        }
+        prompt: userPrompt,
+        systemInstruction: systemInstruction
       })
     });
 
     if (!response.ok) {
       const err = await response.text();
-      throw new Error(`AI API Error: ${err}`);
+      throw new Error(`AI Proxy Error: ${err}`);
     }
 
     const result = await response.json();
+    
+    // The proxy forwards the Gemini response structure
     const text = result.candidates[0].content.parts[0].text;
     return JSON.parse(text) as AIPlanningResponse;
   } catch (error) {

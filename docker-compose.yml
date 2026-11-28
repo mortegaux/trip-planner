@@ -1,6 +1,20 @@
 services:
-  trip-planner:
-    build: .
+  frontend:
+    build: 
+      context: .
+      dockerfile: Dockerfile
     ports:
       - "8080:80"
+    restart: always
+    depends_on:
+      - ai-proxy
+
+  ai-proxy:
+    build:
+      context: ./server
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - PORT=3001
+    ports:
+      - "3001:3001"
     restart: always
