@@ -39,8 +39,8 @@ const requireAuth = async (req, res, next) => {
   }
 };
 
-// Sync Engine routes
-const syncRouter = createSyncRouter({ pool: auth.pool, auth });
+// Sync Engine routes - using the SQLite DB from auth
+const syncRouter = createSyncRouter({ db: auth.db, auth });
 app.use('/api/sync', syncRouter);
 app.use('/sync', syncRouter);
 
@@ -53,7 +53,7 @@ app.post(['/api/generate', '/generate'], requireAuth, async (req, res) => {
       {
         contents: [{
           role: 'user',
-          parts: [{ text: `${systemInstruction}\\n\\nUser Request:\\n${prompt}` }]
+          parts: [{ text: `${systemInstruction}\n\nUser Request:\n${prompt}` }]
         }],
         generationConfig: {
           responseMimeType: 'application/json',
