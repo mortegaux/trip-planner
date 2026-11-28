@@ -34,7 +34,7 @@ export function AppRoutes() {
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/trip-planner">
       <AppRoutes />
     </BrowserRouter>
   )
