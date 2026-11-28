@@ -47,7 +47,13 @@ const TripDetails: React.FC = () => {
   const handleAddActivity = async (data: { title: string; date: string; time: string; cost: number; lat?: number; lng?: number; location: string; notes: string; duration: number; category: ActivityCategory }) => {
     const dayActivities = activities?.filter(a => a.date === data.date) || [];
     const maxSort = dayActivities.reduce((max, a) => Math.max(max, a.sortOrder ?? 0), -1);
-    await db.activities.add({ tripId, ...data, sortOrder: maxSort + 1 });
+    await db.activities.add({ 
+      tripId, 
+      ...data, 
+      sortOrder: maxSort + 1, 
+      status: 'confirmed', 
+      source: 'user' 
+    });
     showToast('Activity added');
     setSelectedLocation(undefined);
   };

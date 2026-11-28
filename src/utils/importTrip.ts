@@ -30,7 +30,12 @@ export async function importTripFromJSON(jsonString: string): Promise<number> {
   const tripId = await db.trips.add(data.trip as Trip) as number;
 
   if (data.activities.length > 0) {
-    const activitiesWithTripId = data.activities.map(a => ({ ...a, tripId }) as Activity);
+    const activitiesWithTripId = data.activities.map(a => ({ 
+      ...a, 
+      tripId, 
+      status: a.status || 'confirmed', 
+      source: a.source || 'user' 
+    }) as Activity);
     await db.activities.bulkAdd(activitiesWithTripId);
   }
 
@@ -51,7 +56,12 @@ export async function importTripFromZip(zipBlob: Blob): Promise<number> {
   const tripId = await db.trips.add(data.trip as Trip) as number;
 
   if (data.activities.length > 0) {
-    const activitiesWithTripId = data.activities.map(a => ({ ...a, tripId }) as Activity);
+    const activitiesWithTripId = data.activities.map(a => ({ 
+      ...a, 
+      tripId, 
+      status: a.status || 'confirmed', 
+      source: a.source || 'user' 
+    }) as Activity);
     await db.activities.bulkAdd(activitiesWithTripId);
   }
 
