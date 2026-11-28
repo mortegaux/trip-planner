@@ -1,5 +1,4 @@
 const { betterAuth } = require('better-auth');
-const { pgAdapter } = require('better-auth/adapters/pg');
 const pg = require('pg');
 
 const pool = new pg.Pool({
@@ -7,14 +6,14 @@ const pool = new pg.Pool({
 });
 
 const auth = betterAuth({
-  database: pgAdapter(pool, {
-    type: 'postgres',
-  }),
+  database: pool,
   emailAndPassword: {
     enabled: true,
   },
   // Secret should be provided via environment variable
-  secret: process.env.BETTER_AUTH_SECRET,
+  secret: process.env.BETTER_AUTH_SECRET || 'trip-planner-default-secret-key-32-chars-min',
 });
+
+auth.pool = pool;
 
 module.exports = auth;

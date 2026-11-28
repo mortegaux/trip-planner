@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import ThemeToggle from './components/ThemeToggle'
+import SyncIndicator from './components/SyncIndicator'
 import UpdatePrompt from './components/UpdatePrompt'
 import OfflineIndicator from './components/OfflineIndicator'
 import InstallPrompt from './components/InstallPrompt'
@@ -16,6 +17,7 @@ export function AppRoutes() {
       <UpdatePrompt />
       <OfflineIndicator />
       <header className="app-topbar">
+        <SyncIndicator />
         <ThemeToggle />
       </header>
       <main id="main-content">

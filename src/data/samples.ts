@@ -1,9 +1,29 @@
+export interface SampleActivity {
+  name: string;
+  category: string;
+  cost: number;
+  notes: string;
+}
+
+export interface SampleTripExportData {
+  version: number;
+  trip: {
+    name: string;
+    startDate: string;
+    endDate: string;
+    destination: string;
+    budget: number;
+  };
+  activities: SampleActivity[];
+  documents: unknown[];
+}
+
 export interface SampleTrip {
   id: string;
   title: string;
   description: string;
   emoji: string;
-  data: any; // Matches TripExportData schema
+  data: SampleTripExportData;
 }
 
 export const SAMPLE_TRIPS: SampleTrip[] = [

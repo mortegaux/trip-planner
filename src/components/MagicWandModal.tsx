@@ -42,8 +42,9 @@ export const MagicWandModal: React.FC<MagicWandModalProps> = ({ tripId, onClose,
 
       setAiResult(aiResponse);
       setStep('review');
-    } catch (e: any) {
-      setError(e.message || 'An error occurred while generating the itinerary.');
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'An error occurred while generating the itinerary.';
+      setError(message);
       setStep('prompt');
     }
   };
@@ -55,8 +56,9 @@ export const MagicWandModal: React.FC<MagicWandModalProps> = ({ tripId, onClose,
       await importAISuggestions(tripId, aiResult);
       onComplete();
       onClose();
-    } catch (e: any) {
-      setError('Failed to import suggestions: ' + e.message);
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Unknown error';
+      setError('Failed to import suggestions: ' + message);
     }
   };
 

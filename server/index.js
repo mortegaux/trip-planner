@@ -2,12 +2,14 @@ const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
 const auth = require('./auth');
+const { toNodeHandler, fromNodeHeaders } = require('better-auth/node');
+const { createSyncRouter } = require('./sync');
 
 const app = express();
 const port = process.env.PORT || 3001;
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
@@ -15,18 +17,34 @@ if (!GEMINI_API_KEY) {
   console.error('ERROR: GEMINI_API_KEY environment variable is not set!');
 }
 
-// better-auth handler
-app.all('/api/auth/*', async (req, res) => {
-  try {
-    const response = await auth.handler(req);
-    return res.send(response);
-  } catch (error) {
-    console.error('Auth Error:', error);
-    res.status(500).json({ error: 'Internal Auth Error' });
-  }
-});
+// better-auth handler using toNodeHandler(auth)
+app.all(['/api/auth/*', '/auth/*'], toNodeHandler(auth));
 
-app.post('/api/generate', async (req, res) => {
+// Better-Auth middleware to protect endpoints
+const requireAuth = async (req, res, next) => {
+  try {
+    const headers = fromNodeHeaders ? fromNodeHeaders(req.headers) : req.headers;
+    const session = await auth.api.getSession({
+      headers,
+    });
+    if (!session || !session.user) {
+      return res.status(401).json({ error: 'Unauthorized: Authentication required' });
+    }
+    req.user = session.user;
+    req.session = session.session;
+    next();
+  } catch (error) {
+    console.error('Auth middleware error:', error.message);
+    return res.status(401).json({ error: 'Unauthorized: Invalid or missing session' });
+  }
+};
+
+// Sync Engine routes
+const syncRouter = createSyncRouter({ pool: auth.pool, auth });
+app.use('/api/sync', syncRouter);
+app.use('/sync', syncRouter);
+
+app.post(['/api/generate', '/generate'], requireAuth, async (req, res) => {
   try {
     const { prompt, systemInstruction } = req.body;
 
@@ -57,6 +75,10 @@ app.post('/api/generate', async (req, res) => {
 
 app.get('/health', (req, res) => res.send('AI Proxy is healthy'));
 
-app.listen(port, () => {
-  console.log(`AI Proxy running on port ${port}`);
-});
+if (require.main === module) {
+  app.listen(port, () => {
+    console.log(`AI Proxy running on port ${port}`);
+  });
+}
+
+module.exports = { app, requireAuth };

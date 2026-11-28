@@ -17,19 +17,66 @@ if (typeof HTMLDialogElement !== 'undefined') {
   }
 }
 
-// Node 25+ ships a built-in localStorage that lacks the full Storage API
-// (no getItem, setItem, removeItem, clear, key, length). This clobbers
-// jsdom's proper implementation. Polyfill it so tests work correctly.
-if (typeof globalThis.localStorage !== 'undefined' && typeof globalThis.localStorage.getItem !== 'function') {
-  const store = new Map<string, string>();
-  const storage = {
-    getItem(key: string) { return store.get(key) ?? null; },
-    setItem(key: string, value: string) { store.set(key, String(value)); },
-    removeItem(key: string) { store.delete(key); },
-    clear() { store.clear(); },
-    key(index: number) { return [...store.keys()][index] ?? null; },
-    get length() { return store.size; },
-  };
-  Object.defineProperty(globalThis, 'localStorage', { value: storage, writable: true, configurable: true });
-  Object.defineProperty(window, 'localStorage', { value: storage, writable: true, configurable: true });
+// Polyfill full Storage interface for Node 22+ and jsdom
+class MemoryStorage implements Storage {
+  private store = new Map<string, string>();
+
+  getItem(key: string): string | null {
+    return this.store.get(String(key)) ?? null;
+  }
+
+  setItem(key: string, value: string): void {
+    this.store.set(String(key), String(value));
+  }
+
+  removeItem(key: string): void {
+    this.store.delete(String(key));
+  }
+
+  clear(): void {
+    this.store.clear();
+  }
+
+  key(index: number): string | null {
+    const keys = Array.from(this.store.keys());
+    return keys[index] ?? null;
+  }
+
+  get length(): number {
+    return this.store.size;
+  }
+
+  [name: string]: unknown;
+}
+
+const memoryStorage = new MemoryStorage();
+
+try {
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: memoryStorage,
+    writable: true,
+    configurable: true,
+  });
+} catch {
+  try {
+    (globalThis as unknown as Record<string, unknown>).localStorage = memoryStorage;
+  } catch {
+    // ignore
+  }
+}
+
+if (typeof window !== 'undefined') {
+  try {
+    Object.defineProperty(window, 'localStorage', {
+      value: memoryStorage,
+      writable: true,
+      configurable: true,
+    });
+  } catch {
+    try {
+      (window as unknown as Record<string, unknown>).localStorage = memoryStorage;
+    } catch {
+      // ignore
+    }
+  }
 }

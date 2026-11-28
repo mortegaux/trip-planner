@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Wand2 } from 'lucide-react';
-import { db } from './db';
+import { db, deleteActivityWithTombstone, deleteDocumentWithTombstone, getCurrentUserId, getScopedActivities, getScopedDocuments } from './db';
 import type { Activity, Document, ActivityCategory } from './db';
 import { useToast } from './context/ToastContext';
 import BudgetCard from './components/BudgetCard';
@@ -21,10 +21,25 @@ const TripDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const tripId = id;
+  const currentUserId = getCurrentUserId();
 
-  const trip = useLiveQuery(() => db.trips.get(tripId!), [tripId]);
-  const activities = useLiveQuery(() => db.activities.where({ tripId: tripId! }).toArray(), [tripId]);
-  const documents = useLiveQuery(() => db.documents.where({ tripId: tripId! }).toArray(), [tripId]);
+  const trip = useLiveQuery(async () => {
+    if (!tripId) return undefined;
+    const t = await db.trips.get(tripId);
+    if (t && t.userId && t.userId !== currentUserId && currentUserId !== 'default-user') {
+      return undefined;
+    }
+    return t;
+  }, [tripId, currentUserId]);
+
+  const activities = useLiveQuery(
+    () => (tripId ? getScopedActivities(tripId, currentUserId) : Promise.resolve([])),
+    [tripId, currentUserId]
+  );
+  const documents = useLiveQuery(
+    () => (tripId ? getScopedDocuments(tripId, currentUserId) : Promise.resolve([])),
+    [tripId, currentUserId]
+  );
 
   const [activeNavTab, setActiveNavTab] = useState('itinerary');
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | undefined>();
@@ -50,6 +65,7 @@ const TripDetails: React.FC = () => {
     await db.activities.add({ 
       id: crypto.randomUUID(),
       tripId: tripId!, 
+      userId: currentUserId,
       ...data, 
       sortOrder: maxSort + 1, 
       status: 'confirmed', 
@@ -70,7 +86,7 @@ const TripDetails: React.FC = () => {
   };
 
   const handleDeleteActivity = async (activityId: string) => {
-    await db.activities.delete(activityId);
+    await deleteActivityWithTombstone(activityId, currentUserId);
     showToast('Activity deleted');
   };
 
@@ -112,6 +128,7 @@ const TripDetails: React.FC = () => {
     await db.documents.add({ 
       id: crypto.randomUUID(),
       tripId: tripId!, 
+      userId: currentUserId,
       name: file.name, 
       type: file.type, 
       data: file, 
@@ -130,7 +147,7 @@ const TripDetails: React.FC = () => {
   };
 
   const handleDeleteDocument = async (docId: string) => {
-    await db.documents.delete(docId);
+    await deleteDocumentWithTombstone(docId, currentUserId);
     showToast('Document deleted');
   };
 

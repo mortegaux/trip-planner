@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, Link } from 'react-router-dom';
-import { db } from './db';
+import { db, deleteTripWithTombstone, getCurrentUserId, getScopedTrips } from './db';
 import { useToast } from './context/ToastContext';
 import { importTrip } from './utils/importTrip';
 import ConfirmDialog from './components/ConfirmDialog';
@@ -11,15 +11,19 @@ import './TripDashboard.css';
 const TripDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const trips = useLiveQuery(() => db.trips.toArray());
+  const currentUserId = getCurrentUserId();
+  const trips = useLiveQuery(() => getScopedTrips(currentUserId), [currentUserId]);
   const activityCounts = useLiveQuery(async () => {
     if (!trips) return {};
     const counts: Record<string, number> = {};
     for (const trip of trips) {
-      if (trip.id) counts[trip.id] = await db.activities.where({ tripId: trip.id }).count();
+      if (trip.id) {
+        const acts = await db.activities.where({ tripId: trip.id }).toArray();
+        counts[trip.id] = acts.filter(a => !a.userId || a.userId === currentUserId).length;
+      }
     }
     return counts;
-  }, [trips]);
+  }, [trips, currentUserId]);
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -41,6 +45,7 @@ const TripDashboard: React.FC = () => {
 
     await db.trips.add({
       id: crypto.randomUUID(),
+      userId: currentUserId,
       name,
       startDate,
       endDate,
@@ -54,9 +59,7 @@ const TripDashboard: React.FC = () => {
   };
 
   const deleteTrip = async (tripId: string) => {
-    await db.activities.where({ tripId }).delete();
-    await db.documents.where({ tripId }).delete();
-    await db.trips.delete(tripId);
+    await deleteTripWithTombstone(tripId, currentUserId);
     showToast('Trip deleted');
     setDeleteTarget(null);
   };

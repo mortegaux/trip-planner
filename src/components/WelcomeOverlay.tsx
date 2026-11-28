@@ -1,20 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { SAMPLE_TRIPS } from '../data/samples';
+import { SAMPLE_TRIPS, type SampleTrip } from '../data/samples';
 import { SampleTripCard } from './SampleTripCard';
 import { importTrip } from '../utils/importTrip';
 
 export const WelcomeOverlay: React.FC = () => {
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(() => {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        return !localStorage.getItem('fre_completed');
+      }
+    } catch {
+      // Fallback
+    }
+    return false;
+  });
   const [view, setView] = useState<'intro' | 'samples'>('intro');
   const navigate = useNavigate();
-
-  useEffect(() => {
-    const completed = localStorage.getItem('fre_completed');
-    if (!completed) {
-      setIsVisible(true);
-    }
-  }, []);
 
   if (!isVisible) return null;
 
@@ -23,7 +25,7 @@ export const WelcomeOverlay: React.FC = () => {
     setIsVisible(false);
   };
 
-  const handleImportSample = async (sample: any) => {
+  const handleImportSample = async (sample: SampleTrip) => {
     try {
       const tripId = await importTrip(sample.data);
       localStorage.setItem('fre_completed', 'true');

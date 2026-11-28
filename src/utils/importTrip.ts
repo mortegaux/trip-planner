@@ -2,14 +2,15 @@ import { db } from '../db';
 import type { Trip, Activity, Document } from '../db';
 import type { TripExportData } from './exportJson';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function validateImportData(data: any): data is TripExportData {
+export function validateImportData(data: unknown): data is TripExportData {
   if (!data || typeof data !== 'object') return false;
-  if (data.version !== 1) return false;
-  if (!data.trip || typeof data.trip !== 'object') return false;
-  if (!data.trip.name || !data.trip.startDate || !data.trip.endDate) return false;
-  if (!Array.isArray(data.activities)) return false;
-  if (!Array.isArray(data.documents)) return false;
+  const d = data as Record<string, unknown>;
+  if (d.version !== 1) return false;
+  if (!d.trip || typeof d.trip !== 'object') return false;
+  const trip = d.trip as Record<string, unknown>;
+  if (!trip.name || !trip.startDate || !trip.endDate) return false;
+  if (!Array.isArray(d.activities)) return false;
+  if (!Array.isArray(d.documents)) return false;
   return true;
 }
 
@@ -92,10 +93,16 @@ export async function importTripFromZip(zipBlob: Blob): Promise<string> {
   return tripId;
 }
 
-export async function importTrip(file: File): Promise<string> {
-  if (file.name.endsWith('.zip')) {
-    return importTripFromZip(file);
+export async function importTrip(input: File | string | object): Promise<string> {
+  if (typeof input === 'string') {
+    return importTripFromJSON(input);
   }
-  const text = await file.text();
-  return importTripFromJSON(text);
+  if (typeof File !== 'undefined' && input instanceof File) {
+    if (input.name.endsWith('.zip')) {
+      return importTripFromZip(input);
+    }
+    const text = await input.text();
+    return importTripFromJSON(text);
+  }
+  return importTripFromJSON(JSON.stringify(input));
 }

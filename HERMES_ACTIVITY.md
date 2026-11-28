@@ -20,3 +20,19 @@ To prevent this file from running away, I follow these rotation rules:
 [2026-11-27 22:30] [DONE] Phase A: Auth foundation (Postgres + better-auth) implemented.
 [2026-11-27 22:35] [DONE] UUID Migration: Converted all local IDs from numbers to UUIDs for cloud compatibility.
 [2026-11-27 22:40] [START] Phase B: Implementation of the Sync API on the server.
+[2026-11-27 22:50] [BUG] Portainer deployment failed (exit code 2) due to TS type mismatches after UUID migration.
+[2026-11-27 22:55] [FIX] Emergency Type-Safety Sweep: Updated all IDs to string across 23 files.
+[2026-11-27 23:00] [VERIFY] local `npm run build` successful. Production build verified.
+[2026-11-28 07:00] [FEAT] Dexie Version 10 Migration: Added `updatedAt` tracking, `deletedRecords` tombstone store, and `syncMeta` configuration.
+[2026-11-28 07:10] [FEAT] Server Sync Engine: Implemented `server/sync.js` supporting unified sync (`/api/sync`), `/push`, `/pull`, and `/cleanup` with LWW conflict resolution and multi-user data isolation.
+[2026-11-28 07:15] [FEAT] Schema Polish: Added `deleted_records` and `user` tables to `server/init.sql` with foreign keys and performance indexes.
+[2026-11-28 07:20] [FEAT] Client Sync Engine: Created `src/utils/syncEngine.ts` with bidirectional mirroring, LWW conflict resolution, Base64 document encoding/decoding, and auto-sync on reconnect.
+[2026-11-28 07:25] [FEAT] Sync UI: Implemented `SyncIndicator` component in the app topbar with real-time status and manual sync trigger.
+[2026-11-28 07:30] [TEST] Comprehensive Sync Testing: Added unit tests for client sync engine (12 tests), sync indicator (2 tests), and server router (4 tests).
+[2026-11-28 07:35] [VERIFY] All 17 test suites (89 tests) and server tests passing. Clean production build verified. Phase B Complete.
+[2026-11-28 07:40] [EMERGENCY RECOVERY] Security, Multi-Tenancy & Type-Safety Sweep:
+- Fixed Better-Auth Express routing with `toNodeHandler(auth)` and created `requireAuth` middleware protecting `/api/generate`.
+- Migrated Dexie schema to Version 11 adding `userId` to all models (`Trip`, `Activity`, `Document`, `AISession`, `DeletedRecord`) with scoped queries and isolation tests.
+- Replaced `localStorage` polyfill in `src/test-setup.ts` with a full Web Storage API implementation and auto-UUID generation in creating hooks to prevent UUID errors.
+- Eliminated all `any` types in `src/db.ts`, `src/data/samples.ts`, `src/components/MagicWandModal.tsx`, and `src/components/WelcomeOverlay.tsx`. Clean ESLint run (0 errors).
+- All 18 Vitest suites (94 tests) and server test suites passing; `npm run build` verified.

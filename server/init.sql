@@ -1,6 +1,15 @@
 -- Trip Planner Vision 2.0 Database Schema
 
--- User accounts are handled by better-auth (created automatically)
+-- User accounts (aligned with better-auth schema)
+CREATE TABLE IF NOT EXISTS "user" (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    "emailVerified" BOOLEAN NOT NULL DEFAULT false,
+    image TEXT,
+    "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 
 CREATE TABLE IF NOT EXISTS trips (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -54,8 +63,18 @@ CREATE TABLE IF NOT EXISTS documents (
     CONSTRAINT fk_user_doc FOREIGN KEY (user_id) REFERENCES "user" (id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS deleted_records (
+    id UUID PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    entity_type TEXT NOT NULL, -- 'trip' | 'activity' | 'document'
+    deleted_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user_del FOREIGN KEY (user_id) REFERENCES "user" (id) ON DELETE CASCADE
+);
+
 CREATE INDEX IF NOT EXISTS idx_trips_user ON trips (user_id);
 CREATE INDEX IF NOT EXISTS idx_activities_trip ON activities (trip_id);
 CREATE INDEX IF NOT EXISTS idx_activities_user ON activities (user_id);
 CREATE INDEX IF NOT EXISTS idx_docs_trip ON documents (trip_id);
 CREATE INDEX IF NOT EXISTS idx_docs_user ON documents (user_id);
+CREATE INDEX IF NOT EXISTS idx_deleted_records_user ON deleted_records (user_id);
+CREATE INDEX IF NOT EXISTS idx_deleted_records_time ON deleted_records (deleted_at);

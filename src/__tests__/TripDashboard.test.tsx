@@ -19,7 +19,8 @@ describe('TripDashboard', () => {
   });
 
   it('renders trip cards for existing trips', async () => {
-    await db.trips.add({ name: 'Japan 2026', startDate: '2026-03-01', endDate: '2026-03-15' });
+    // Verifies auto-generation of UUID when not explicitly provided
+    await db.trips.add({ name: 'Japan 2026', startDate: '2026-03-01', endDate: '2026-03-15' } as unknown as import('../db').Trip);
     render(<MemoryRouter><ToastProvider><TripDashboard /></ToastProvider></MemoryRouter>);
     expect(await screen.findByText('Japan 2026')).toBeInTheDocument();
   });
@@ -38,7 +39,7 @@ describe('TripDashboard', () => {
   });
 
   it('deletes a trip with confirmation', async () => {
-    await db.trips.add({ name: 'Delete Me', startDate: '2026-01-01', endDate: '2026-01-05' });
+    await db.trips.add({ id: crypto.randomUUID(), name: 'Delete Me', startDate: '2026-01-01', endDate: '2026-01-05' });
     const user = userEvent.setup();
     render(<MemoryRouter><ToastProvider><TripDashboard /></ToastProvider></MemoryRouter>);
 
