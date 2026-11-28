@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { Wand2 } from 'lucide-react';
 import { db } from './db';
 import type { Activity, Document, ActivityCategory } from './db';
 import { useToast } from './context/ToastContext';
@@ -13,6 +14,7 @@ import MapView from './MapView';
 import BottomNav from './components/BottomNav';
 import ExportButton from './components/ExportButton';
 import EditActivityDialog from './components/EditActivityDialog';
+import { MagicWandModal } from './components/MagicWandModal';
 import './TripDetails.css';
 
 const TripDetails: React.FC = () => {
@@ -27,6 +29,7 @@ const TripDetails: React.FC = () => {
   const [activeNavTab, setActiveNavTab] = useState('itinerary');
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | undefined>();
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
+  const [isMagicWandOpen, setIsMagicWandOpen] = useState(false);
   const { showToast } = useToast();
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
@@ -133,6 +136,13 @@ const TripDetails: React.FC = () => {
         <button className="back-btn" onClick={() => navigate('/')}>&larr; Back to Trips</button>
         <h1 className="trip-title">{trip.name}</h1>
         <div className="trip-details-actions">
+          <button 
+            className="magic-wand-btn"
+            onClick={() => setIsMagicWandOpen(true)}
+            title="Generate with AI"
+          >
+            <Wand2 size={20} />
+          </button>
           <ExportButton
             trip={trip}
             activities={activities || []}
@@ -213,6 +223,17 @@ const TripDetails: React.FC = () => {
         onSave={handleSaveActivity}
         onClose={() => setEditingActivity(null)}
       />
+
+      {isMagicWandOpen && (
+        <MagicWandModal 
+          tripId={tripId} 
+          onClose={() => setIsMagicWandOpen(false)} 
+          onComplete={() => {
+            setIsMagicWandOpen(false);
+            showToast('AI suggestions imported!');
+          }}
+        />
+      )}
     </div>
   );
 };
