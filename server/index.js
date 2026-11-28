@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
+const auth = require('./auth');
 
 const app = express();
 const port = process.env.PORT || 3001;
@@ -14,6 +15,17 @@ if (!GEMINI_API_KEY) {
   console.error('ERROR: GEMINI_API_KEY environment variable is not set!');
 }
 
+// better-auth handler
+app.all('/api/auth/*', async (req, res) => {
+  try {
+    const response = await auth.handler(req);
+    return res.send(response);
+  } catch (error) {
+    console.error('Auth Error:', error);
+    res.status(500).json({ error: 'Internal Auth Error' });
+  }
+});
+
 app.post('/api/generate', async (req, res) => {
   try {
     const { prompt, systemInstruction } = req.body;
@@ -23,7 +35,7 @@ app.post('/api/generate', async (req, res) => {
       {
         contents: [{
           role: 'user',
-          parts: [{ text: `${systemInstruction}\n\nUser Request:\n${prompt}` }]
+          parts: [{ text: `${systemInstruction}\\n\\nUser Request:\\n${prompt}` }]
         }],
         generationConfig: {
           responseMimeType: 'application/json',
