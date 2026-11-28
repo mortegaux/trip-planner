@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8080:80"
+      - "${FRONTEND_PORT:-8080}:80"
     restart: always
     depends_on:
       - ai-proxy
@@ -14,7 +14,7 @@ services:
       context: ./server
     environment:
       - GEMINI_API_KEY=${GEMINI_API_KEY}
-      - PORT=3001
+      - PORT=${PROXY_PORT:-3001}
     ports:
-      - "3001:3001"
+      - "${PROXY_PORT:-3001}:3001"
     restart: always
