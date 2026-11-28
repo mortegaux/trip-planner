@@ -235,3 +235,123 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- First Run Experience (FRE) ---- */
+.fre-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+}
+
+.fre-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(var(--color-bg-rgb), 0.6);
+  backdrop-filter: blur(8px);
+  z-index: -1;
+}
+
+.fre-content {
+  background: var(--color-surface);
+  padding: var(--space-10);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  max-width: 600px;
+  width: 100%;
+  box-shadow: var(--shadow-xl);
+  text-align: center;
+}
+
+.fre-intro h1 {
+  font-size: var(--text-3xl);
+  margin-bottom: var(--space-4);
+  color: var(--color-text);
+}
+
+.fre-intro p {
+  font-size: var(--text-lg);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-8);
+  line-height: 1.6;
+}
+
+.fre-actions {
+  display: flex;
+  gap: var(--space-4);
+  justify-content: center;
+}
+
+.fre-samples h2 {
+  font-size: var(--text-2xl);
+  margin-bottom: var(--space-2);
+}
+
+.fre-samples p {
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-6);
+}
+
+.sample-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.sample-trip-card {
+  background: var(--color-bg);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: border-color var(--transition-fast);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+}
+
+.sample-trip-card:hover {
+  border-color: var(--color-primary);
+}
+
+.sample-trip-emoji {
+  font-size: 2.5rem;
+  margin-bottom: var(--space-2);
+}
+
+.sample-trip-info h3 {
+  font-size: var(--text-sm);
+  margin: 0;
+  color: var(--color-text);
+}
+
+.sample-trip-info p {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.btn-text {
+  background: transparent;
+  border: none;
+  color: var(--color-primary);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  padding: 0;
+  margin-top: var(--space-4);
+}

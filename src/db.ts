@@ -68,3 +68,10 @@ db.version(6).stores({
     if (activity.category === undefined) activity.category = 'Other';
   });
 });
+
+// Version 7: Add indices for sorting and filtering
+db.version(7).stores({
+  trips: '++id, name, startDate, endDate',
+  activities: '++id, tripId, date, sortOrder, category',
+  documents: '++id, tripId, category'
+});

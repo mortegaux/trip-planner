@@ -5,6 +5,7 @@ import { db } from './db';
 import { useToast } from './context/ToastContext';
 import { importTrip } from './utils/importTrip';
 import ConfirmDialog from './components/ConfirmDialog';
+import { WelcomeOverlay } from './components/WelcomeOverlay';
 import './TripDashboard.css';
 
 const TripDashboard: React.FC = () => {
@@ -82,6 +83,7 @@ const TripDashboard: React.FC = () => {
 
   return (
     <div className="dashboard-container">
+      <WelcomeOverlay />
       <header className="dashboard-header">
         <h1>My Adventures</h1>
         <div className="dashboard-header-actions">
