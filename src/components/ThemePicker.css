@@ -1,0 +1,51 @@
+.theme-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.theme-picker-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: transform var(--transition-fast), border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.theme-picker-btn:hover {
+  transform: scale(1.08);
+}
+
+.theme-picker-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.theme-picker-btn.active {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-light);
+}
+
+.theme-picker-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+}
+
+.theme-picker-btn--horizon .theme-picker-swatch {
+  background: linear-gradient(135deg, var(--swatch-horizon-bg) 50%, var(--swatch-horizon-accent) 50%);
+}
+
+.theme-picker-btn--fieldnotes .theme-picker-swatch {
+  background: linear-gradient(135deg, var(--swatch-fieldnotes-bg) 50%, var(--swatch-fieldnotes-accent) 50%);
+}
+
+.theme-picker-btn--signal .theme-picker-swatch {
+  background: linear-gradient(135deg, var(--swatch-signal-bg) 50%, var(--swatch-signal-accent) 50%);
+}

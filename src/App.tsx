@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import ThemeToggle from './components/ThemeToggle'
+import ThemePicker from './components/ThemePicker'
 import SyncIndicator from './components/SyncIndicator'
 import AccountDialog from './components/AccountDialog'
 import UpdatePrompt from './components/UpdatePrompt'
@@ -41,7 +41,7 @@ export function AppRoutes() {
       <OfflineIndicator />
       <header className="app-topbar">
         <SyncIndicator onOpenAccount={() => setAccountOpen(true)} />
-        <ThemeToggle />
+        <ThemePicker />
       </header>
       <main id="main-content">
         <Suspense fallback={<div className="loading" role="status">Loading...</div>}>

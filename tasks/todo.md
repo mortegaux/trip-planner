@@ -3,7 +3,7 @@
 Spec: `spec/SPEC-design-system.md` | Plan: `tasks/plan.md`
 Rule: one task = one commit = green gate (vitest + tsc + lint + build).
 
-- [ ] T1 Theme architecture: tokens.css base + 3 theme blocks, ThemeContext three themes,
+- [x] T1 Theme architecture: tokens.css base + 3 theme blocks, ThemeContext three themes,
       persistence, data-theme attr, ThemePicker component + tests
 - [ ] T2 Typography: Fontsource self-hosted fonts, per-theme font tokens, verify built CSS
 - [ ] T3 Token adoption: component CSS to tokens only, raw-hex gate test
