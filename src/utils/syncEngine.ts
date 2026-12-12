@@ -1,5 +1,19 @@
+/**
+ * Client sync engine.
+ *
+ * Mirrors local IndexedDB state with the self-hosted server
+ * (server/sync.js is the frozen contract). Identity comes ONLY from the
+ * authenticated session cookie: no identity headers are ever sent, and the
+ * server derives the user from the session alone.
+ *
+ * Opt-in: with no server URL configured the engine never touches the network
+ * (local-only mode). A 401 flips the shared signed-out flag once instead of
+ * retrying in a loop.
+ */
 import { db, cleanupOrphanedRecords, getCurrentUserId } from '../db';
 import type { Trip, Activity, Document, DeletedRecord } from '../db';
+import { getServerUrl, isCloudEnabled } from './cloudConfig';
+import { markSignedOut, isSignedOut } from './authClient';
 
 export interface SyncPushPayload {
   trips: Trip[];
@@ -12,13 +26,18 @@ export interface SyncPullPayload {
   trips: Trip[];
   activities: Activity[];
   documents: Array<Omit<Document, 'data'> & { data: string }>;
-  deleted: Array<{ id: string; entityType: 'trip' | 'activity' | 'document'; deletedAt: string }>;
+  /** Server returns deletedAt as epoch milliseconds. */
+  deleted: Array<{ id: string; entityType: 'trip' | 'activity' | 'document'; deletedAt: string | number }>;
 }
 
+/**
+ * Response shape of POST /api/sync (see server/sync.js).
+ * serverTimestamp is epoch milliseconds, not an ISO string.
+ */
 export interface SyncResponse {
   success: boolean;
-  serverTimestamp: string;
-  userId?: string;
+  serverTimestamp: number;
+  userId: string;
   pushed: {
     applied: {
       trips: number;
@@ -26,12 +45,6 @@ export interface SyncResponse {
       documents: number;
       deleted: number;
     };
-    conflicts: Array<{
-      id: string;
-      entityType: 'trip' | 'activity' | 'document';
-      reason: string;
-      serverUpdatedAt?: string;
-    }>;
   };
   pull: SyncPullPayload;
 }
@@ -43,6 +56,8 @@ export interface SyncResult {
   pulledCount: number;
   conflictsResolved: number;
   error?: string;
+  /** Set when no network call was made, with the reason. */
+  skipped?: 'local-only' | 'signed-out';
 }
 
 export type SyncStateListener = (status: {
@@ -103,7 +118,7 @@ export function base64ToBlob(base64: string, mimeType: string = 'application/oct
 }
 
 /**
- * Retrieve the timestamp of the last successful sync.
+ * Retrieve the timestamp of the last successful sync (ISO string).
  */
 export async function getLastSyncTime(): Promise<string | null> {
   const meta = await db.syncMeta.get('lastSyncTime');
@@ -248,41 +263,22 @@ export async function mergePulledChanges(
     // 4. Merge Remote Deletions
     if (Array.isArray(pull.deleted)) {
       for (const del of pull.deleted) {
-        if (del.entityType === 'trip') {
-          const local = await db.trips.get(del.id);
-          if (local) {
-            const localTime = new Date(local.updatedAt || 0).getTime();
-            const delTime = new Date(del.deletedAt).getTime();
-            if (delTime >= localTime) {
-              await db.trips.delete(del.id);
-              pulledCount++;
-            } else {
-              conflictsResolved++;
-            }
-          }
-        } else if (del.entityType === 'activity') {
-          const local = await db.activities.get(del.id);
-          if (local) {
-            const localTime = new Date(local.updatedAt || 0).getTime();
-            const delTime = new Date(del.deletedAt).getTime();
-            if (delTime >= localTime) {
-              await db.activities.delete(del.id);
-              pulledCount++;
-            } else {
-              conflictsResolved++;
-            }
-          }
-        } else if (del.entityType === 'document') {
-          const local = await db.documents.get(del.id);
-          if (local) {
-            const localTime = new Date(local.updatedAt || 0).getTime();
-            const delTime = new Date(del.deletedAt).getTime();
-            if (delTime >= localTime) {
-              await db.documents.delete(del.id);
-              pulledCount++;
-            } else {
-              conflictsResolved++;
-            }
+        const table =
+          del.entityType === 'trip' ? db.trips
+          : del.entityType === 'activity' ? db.activities
+          : del.entityType === 'document' ? db.documents
+          : null;
+        if (!table) continue;
+
+        const local = await table.get(del.id);
+        if (local) {
+          const localTime = new Date(local.updatedAt || 0).getTime();
+          const delTime = new Date(del.deletedAt).getTime();
+          if (delTime >= localTime) {
+            await table.delete(del.id);
+            pulledCount++;
+          } else {
+            conflictsResolved++;
           }
         }
       }
@@ -293,11 +289,11 @@ export async function mergePulledChanges(
 }
 
 /**
- * Main Sync Function: Mirror local IndexedDB state with remote PostgreSQL database.
+ * Main sync: mirror local IndexedDB state with the configured server in one
+ * round trip. Never makes a network call in local-only mode or while signed
+ * out; a 401 marks the shared signed-out state exactly once.
  */
 export async function runSync(options?: {
-  apiBaseUrl?: string;
-  userId?: string;
   signal?: AbortSignal;
 }): Promise<SyncResult> {
   if (isSyncing) {
@@ -310,22 +306,48 @@ export async function runSync(options?: {
     };
   }
 
+  // Local-only mode: no server configured, so no network call, ever.
+  if (!isCloudEnabled()) {
+    return {
+      success: true,
+      pushedCount: 0,
+      pulledCount: 0,
+      conflictsResolved: 0,
+      skipped: 'local-only',
+    };
+  }
+
+  // Signed out (including after a 401): wait for sign-in instead of retrying.
+  if (isSignedOut()) {
+    return {
+      success: false,
+      pushedCount: 0,
+      pulledCount: 0,
+      conflictsResolved: 0,
+      skipped: 'signed-out',
+      error: 'Signed out - sign in again to sync',
+    };
+  }
+
   isSyncing = true;
   lastSyncError = null;
   const currentLastSync = await getLastSyncTime();
   notifySyncState(currentLastSync);
 
-  const syncUserId = options?.userId || getCurrentUserId();
+  const serverUrl = getServerUrl();
+  // Strict scoping: only records owned by the current identity are pushed,
+  // so records belonging to another account on this device never upload.
+  const syncUserId = getCurrentUserId();
 
   try {
     // 1. Clean up local orphaned child records before syncing
     await cleanupOrphanedRecords(syncUserId);
 
-    // 2. Fetch local dirty records and tombstones scoped to user
-    const allTrips = (await db.trips.toArray()).filter(t => !t.userId || t.userId === syncUserId);
-    const allActivities = (await db.activities.toArray()).filter(a => !a.userId || a.userId === syncUserId);
-    const allDocuments = (await db.documents.toArray()).filter(d => !d.userId || d.userId === syncUserId);
-    const allTombstones = (await db.deletedRecords.toArray()).filter(r => !r.userId || r.userId === syncUserId);
+    // 2. Fetch local records scoped to the current user
+    const allTrips = (await db.trips.toArray()).filter(t => t.userId === syncUserId);
+    const allActivities = (await db.activities.toArray()).filter(a => a.userId === syncUserId);
+    const allDocuments = (await db.documents.toArray()).filter(d => d.userId === syncUserId);
+    const allTombstones = (await db.deletedRecords.toArray()).filter(r => r.userId === syncUserId);
 
     const localTombstoneMap = new Map<string, DeletedRecord>(
       allTombstones.map(t => [t.id, t])
@@ -366,25 +388,36 @@ export async function runSync(options?: {
       deleted: allTombstones,
     };
 
-    const apiBase = options?.apiBaseUrl || '';
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-
-    if (options?.userId) {
-      headers['x-user-id'] = options.userId;
-    }
-
-    // 3. Execute Unified Sync Request with Node.js proxy
-    const response = await fetch(`${apiBase}/api/sync`, {
+    // 3. Unified sync request. Identity rides on the session cookie only;
+    // no user id is ever sent as a header or body field.
+    const response = await fetch(`${serverUrl}/api/sync`, {
       method: 'POST',
-      headers,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
       body: JSON.stringify({
         lastSyncTime: currentLastSync,
         push: pushPayload,
       }),
       signal: options?.signal,
     });
+
+    // 4. Expired session: flip the signed-out flag once; the UI surfaces it
+    // and no further sync attempts are made until the user signs in again.
+    if (response.status === 401) {
+      markSignedOut();
+      lastSyncError = 'Signed out';
+      notifySyncState(currentLastSync);
+      return {
+        success: false,
+        pushedCount: 0,
+        pulledCount: 0,
+        conflictsResolved: 0,
+        skipped: 'signed-out',
+        error: 'Session expired - sign in again to sync',
+      };
+    }
 
     if (!response.ok) {
       const errText = await response.text();
@@ -393,21 +426,24 @@ export async function runSync(options?: {
 
     const data: SyncResponse = await response.json();
 
-    // 4. Merge pulled changes & resolve conflicts (LWW)
+    // 5. Merge pulled changes & resolve conflicts (LWW)
     const { pulledCount, conflictsResolved } = await mergePulledChanges(
       data.pull,
       localTombstoneMap
     );
 
-    // 5. Clear tombstones that were successfully pushed
+    // 6. Clear tombstones that were successfully pushed
     const pushedTombstoneIds = allTombstones.map(t => t.id);
     if (pushedTombstoneIds.length > 0) {
       await db.deletedRecords.bulkDelete(pushedTombstoneIds);
     }
 
-    // 6. Update last sync time
-    if (data.serverTimestamp) {
-      await setLastSyncTime(data.serverTimestamp);
+    // 7. Update last sync time (server sends epoch ms; store as ISO)
+    const serverTimestamp = data.serverTimestamp
+      ? new Date(data.serverTimestamp).toISOString()
+      : undefined;
+    if (serverTimestamp) {
+      await setLastSyncTime(serverTimestamp);
     }
 
     const totalPushed =
@@ -418,13 +454,13 @@ export async function runSync(options?: {
 
     const result: SyncResult = {
       success: true,
-      serverTimestamp: data.serverTimestamp,
+      serverTimestamp,
       pushedCount: totalPushed,
       pulledCount,
-      conflictsResolved: conflictsResolved + (data.pushed?.conflicts?.length || 0),
+      conflictsResolved,
     };
 
-    notifySyncState(data.serverTimestamp);
+    notifySyncState(serverTimestamp || currentLastSync);
     return result;
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown sync error';
@@ -444,6 +480,7 @@ export async function runSync(options?: {
 
 /**
  * Initialize background sync handlers (auto-sync when device comes online).
+ * No-ops in local-only mode and while signed out.
  */
 export function initBackgroundSync(options?: { onSyncComplete?: (result: SyncResult) => void }): () => void {
   const handleOnline = async () => {

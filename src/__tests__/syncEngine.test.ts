@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { db, deleteTripWithTombstone, deleteActivityWithTombstone, cleanupOrphanedRecords } from '../db';
+import { db, deleteTripWithTombstone, deleteActivityWithTombstone, cleanupOrphanedRecords, setCurrentUserId } from '../db';
 import {
   blobToBase64,
   base64ToBlob,
@@ -7,6 +7,8 @@ import {
   mergePulledChanges,
   getLastSyncTime,
 } from '../utils/syncEngine';
+import { setServerUrl, clearServerUrl } from '../utils/cloudConfig';
+import { resetSignedOut, isSignedOut } from '../utils/authClient';
 import type { Trip, Activity } from '../db';
 
 describe('Sync Engine - Mirroring & Conflict Resolution', () => {
@@ -305,101 +307,165 @@ describe('Sync Engine - Mirroring & Conflict Resolution', () => {
     });
   });
 
-  describe('runSync Execution with Mocked HTTP Proxy', () => {
-    it('pushes local dirty records and merges remote updates', async () => {
-      const tripId = crypto.randomUUID();
+  describe('runSync Execution against the Frozen Server Contract', () => {
+    const SERVER = 'https://trip.example.com';
+
+    beforeEach(() => {
+      clearServerUrl();
+      resetSignedOut();
+      localStorage.clear();
+    });
+
+    function jsonResponse(body: unknown, status = 200): Response {
+      return {
+        ok: status >= 200 && status < 300,
+        status,
+        json: async () => body,
+        text: async () => JSON.stringify(body),
+      } as Response;
+    }
+
+    it('pushes only records owned by the current user, with session credentials', async () => {
+      setServerUrl(SERVER);
+      setCurrentUserId('user-123');
+
       await db.trips.put({
-        id: tripId,
+        id: 't-mine',
+        userId: 'user-123',
         name: 'Tokyo 2026',
         startDate: '2026-10-01',
         endDate: '2026-10-15',
         updatedAt: '2026-09-20T10:00:00.000Z',
       });
+      // Another account's record on the same device must never upload.
+      await db.trips.put({
+        id: 't-theirs',
+        userId: 'other-user',
+        name: 'Not Mine',
+        startDate: '2026-11-01',
+        endDate: '2026-11-05',
+        updatedAt: '2026-09-20T10:00:00.000Z',
+      });
 
-      const remoteTripId = crypto.randomUUID();
-      const fakeServerResponse = {
-        success: true,
-        serverTimestamp: '2026-09-20T12:00:00.000Z',
-        pushed: {
-          applied: { trips: 1, activities: 0, documents: 0, deleted: 0 },
-          conflicts: [],
-        },
-        pull: {
-          trips: [
-            {
-              id: remoteTripId,
-              name: 'Kyoto Extension',
-              startDate: '2026-10-16',
-              endDate: '2026-10-20',
-              updatedAt: '2026-09-20T11:00:00.000Z',
-            },
-          ],
-          activities: [],
-          documents: [],
-          deleted: [],
-        },
-      };
+      const calls: Array<{ url: string; init: RequestInit }> = [];
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        calls.push({ url: String(input), init: init ?? {} });
+        return jsonResponse({
+          success: true,
+          serverTimestamp: 1758369600000,
+          userId: 'user-123',
+          pushed: { applied: { trips: 1, activities: 0, documents: 0, deleted: 0 } },
+          pull: {
+            trips: [
+              {
+                id: 't-remote',
+                userId: 'user-123',
+                name: 'Kyoto Extension',
+                startDate: '2026-10-16',
+                endDate: '2026-10-20',
+                updatedAt: '2026-09-20T11:00:00.000Z',
+              },
+            ],
+            activities: [],
+            documents: [],
+            deleted: [],
+          },
+        });
+      });
 
-      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-        ok: true,
-        json: async () => fakeServerResponse,
-      } as Response);
-
-      const result = await runSync({ userId: 'test-user-123' });
+      const result = await runSync();
 
       expect(result.success).toBe(true);
       expect(result.pushedCount).toBe(1);
       expect(result.pulledCount).toBe(1);
 
-      // Verify remote trip merged into Dexie
-      const pulledTrip = await db.trips.get(remoteTripId);
-      expect(pulledTrip).toBeDefined();
+      // One request to the configured server, with cookie credentials.
+      expect(calls).toHaveLength(1);
+      expect(calls[0].url).toBe(`${SERVER}/api/sync`);
+      expect(calls[0].init.credentials).toBe('include');
+
+      // No identity headers are ever sent; the server reads the session.
+      const headers = (calls[0].init.headers || {}) as Record<string, string>;
+      expect(headers['x-user-id']).toBeUndefined();
+
+      // Only the current user's record was pushed.
+      const sentBody = JSON.parse(String(calls[0].init.body));
+      expect(sentBody.push.trips).toHaveLength(1);
+      expect(sentBody.push.trips[0].id).toBe('t-mine');
+
+      // Remote trip merged into Dexie.
+      const pulledTrip = await db.trips.get('t-remote');
       expect(pulledTrip?.name).toBe('Kyoto Extension');
 
-      // Verify lastSyncTime updated in syncMeta
+      // Server sends epoch ms; lastSyncTime is stored as ISO.
       const lastSync = await getLastSyncTime();
-      expect(lastSync).toBe('2026-09-20T12:00:00.000Z');
+      expect(lastSync).toBe(new Date(1758369600000).toISOString());
+    });
+
+    it('makes no network call in local-only mode', async () => {
+      const spy = vi.spyOn(globalThis, 'fetch');
+
+      const result = await runSync();
+
+      expect(result.success).toBe(true);
+      expect(result.skipped).toBe('local-only');
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('marks signed out on 401 and stops retrying', async () => {
+      setServerUrl(SERVER);
+      const spy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(jsonResponse({ error: 'Unauthorized' }, 401));
+
+      const result = await runSync();
+
+      expect(result.success).toBe(false);
+      expect(result.skipped).toBe('signed-out');
+      expect(isSignedOut()).toBe(true);
+
+      // A second attempt must not hit the network again.
+      const second = await runSync();
+      expect(second.skipped).toBe('signed-out');
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns an error when the server fails', async () => {
+      setServerUrl(SERVER);
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        jsonResponse({ error: 'Internal sync error' }, 500)
+      );
+
+      const result = await runSync();
+
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('Sync Server Error (500)');
     });
 
     it('clears pushed tombstones upon successful sync', async () => {
-      const tripId = crypto.randomUUID();
+      setServerUrl(SERVER);
+      setCurrentUserId('user-123');
       await db.deletedRecords.put({
-        id: tripId,
+        id: 'gone-1',
+        userId: 'user-123',
         entityType: 'trip',
         deletedAt: new Date().toISOString(),
       });
 
-      const fakeServerResponse = {
-        success: true,
-        serverTimestamp: new Date().toISOString(),
-        pushed: {
-          applied: { trips: 0, activities: 0, documents: 0, deleted: 1 },
-          conflicts: [],
-        },
-        pull: { trips: [], activities: [], documents: [], deleted: [] },
-      };
-
-      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-        ok: true,
-        json: async () => fakeServerResponse,
-      } as Response);
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        jsonResponse({
+          success: true,
+          serverTimestamp: Date.now(),
+          userId: 'user-123',
+          pushed: { applied: { trips: 0, activities: 0, documents: 0, deleted: 1 } },
+          pull: { trips: [], activities: [], documents: [], deleted: [] },
+        })
+      );
 
       await runSync();
 
       const remainingTombstones = await db.deletedRecords.toArray();
       expect(remainingTombstones).toHaveLength(0);
-    });
-
-    it('returns error when server returns HTTP error status', async () => {
-      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-        ok: false,
-        status: 500,
-        text: async () => 'Internal Database Error',
-      } as Response);
-
-      const result = await runSync();
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('Sync Server Error (500)');
     });
   });
 });
