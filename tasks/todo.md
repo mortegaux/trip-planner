@@ -9,5 +9,5 @@ One task = one commit = green gate. Check off as completed.
 - [x] T4 `syncEngine.ts` rewrite to frozen server contract + rewrite old tests
 - [x] T5 `AccountDialog.tsx` + render tests
 - [x] T6 `SyncIndicator.tsx` local-only / signed-out states + tests
-- [ ] T7 App boot hydration, basename `/`, aiBridge friendly errors
+- [x] T7 App boot hydration, basename `/`, aiBridge friendly errors
 - [ ] T8 Full gate (test + lint + build), HERMES_ACTIVITY, commit, push
