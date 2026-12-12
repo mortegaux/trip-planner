@@ -4,7 +4,7 @@ Plan: `tasks/plan.md`. Spec: `spec/SPEC-client-identity.md`.
 One task = one commit = green gate. Check off as completed.
 
 - [x] T1 `cloudConfig.ts` + unit tests
-- [ ] T2 `authClient.ts` (better-auth client wrappers, 401 state) + tests
+- [x] T2 `authClient.ts` (better-auth client wrappers, 401 state) + tests
 - [ ] T3 `db.ts` `migrateLocalIdentity` + Dexie tests
 - [ ] T4 `syncEngine.ts` rewrite to frozen server contract + rewrite old tests
 - [ ] T5 `AccountDialog.tsx` + render tests
