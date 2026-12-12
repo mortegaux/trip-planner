@@ -8,12 +8,14 @@ To prevent this file from running away, I follow these rotation rules:
 2. **Summarization**: When a Phase (e.g., Phase B) is completed, I condense the detailed logs for that phase into a single summary entry.
 3. **Active Window**: Only the current phase and recent high-priority events are kept in the main ledger.
 
-## Current Objective: Phase B - The Sync Layer
-**Goal:** Implement the mirroring logic between local IndexedDB and the remote PostgreSQL database.
+## Current Objective: v2 Rearchitecture (cloud layer rebuild)
+**Goal:** Replace the broken Vision 2.0 cloud layer (auth/sync/AI) with a working, server-optional architecture per docs/plans/2026-12-12-rearchitecture-v2.md.
 
 ---
 
 ## 📝 Activity Log
+[2026-12-12 12:30] [AUDIT] Full codebase audit found cloud layer broken at every seam: server cannot boot (better-auth/adapters/sqlite does not exist in 1.7.x), sync router expects postgres pool but project is better-sqlite3 (wrong wiring key, always 503), no login UI (generate always 401s), client/server identity disconnected, gemini-1.5-pro retired, compose stack missing frontend service.
+[2026-12-12 12:35] [PLAN] Blueprint written: docs/plans/2026-12-12-rearchitecture-v2.md. Principles: server-optional, local-owned, zero-config, vetted OSS, zero-failure gates. Branch rearchitect-v2.
 [2026-11-27 22:15] [INIT] Ledger created.
 [2026-11-27 22:15] [STATUS] Phase 1 & 2 Complete. Phase 3 (AI Bridge) Complete.
 [2026-11-27 22:15] [PLAN] Moving to Phase B: Sync Layer implementation.
