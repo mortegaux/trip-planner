@@ -6,7 +6,7 @@ One task = one commit = green gate. Check off as completed.
 - [x] T1 `cloudConfig.ts` + unit tests
 - [x] T2 `authClient.ts` (better-auth client wrappers, 401 state) + tests
 - [x] T3 `db.ts` `migrateLocalIdentity` + Dexie tests
-- [ ] T4 `syncEngine.ts` rewrite to frozen server contract + rewrite old tests
+- [x] T4 `syncEngine.ts` rewrite to frozen server contract + rewrite old tests
 - [ ] T5 `AccountDialog.tsx` + render tests
 - [ ] T6 `SyncIndicator.tsx` local-only / signed-out states + tests
 - [ ] T7 App boot hydration, basename `/`, aiBridge friendly errors
