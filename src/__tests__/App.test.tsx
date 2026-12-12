@@ -59,4 +59,16 @@ describe('App wiring', () => {
     await user.click(await screen.findByRole('button', { name: /signed out/i }));
     await waitFor(() => expect(accountDialog()?.open).toBe(true));
   });
+
+  it('opens the settings dialog from the topbar and switches theme from it', async () => {
+    const user = userEvent.setup();
+    renderApp();
+
+    await user.click(await screen.findByRole('button', { name: /^settings$/i }));
+    await waitFor(() =>
+      expect(document.querySelector('dialog.settings-dialog')?.hasAttribute('open')).toBe(true)
+    );
+    await user.click(screen.getByRole('button', { name: /field notes/i }));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('fieldnotes');
+  });
 });

@@ -12,7 +12,9 @@ Prior module plans archived in `tasks/archive/`.
 2. **ThemeContext keeps its provider/consumer API.** Theme values become
    `'horizon' | 'fieldnotes' | 'signal'`; persisted at `localStorage['tp-theme']`; applied as
    `data-theme` on `document.documentElement`. The old light/dark ThemeToggle becomes a
-   ThemePicker (three swatches). Tests wrapping `AppRoutes` in `ThemeProvider` keep working.
+   ThemePicker (three swatches). Placement (Mike, 2026-12-12): the picker lives in a
+   **Settings dialog** opened from a gear button in the topbar, not inline in the topbar.
+   Tests wrapping `AppRoutes` in `ThemeProvider` keep working.
 3. **Fonts self-hosted via Fontsource** (ask-first boundary cleared by spec approval):
    `@fontsource-variable/inter`, `@fontsource-variable/fraunces`,
    `@fontsource/atkinson-hyperlegible`, `@fontsource-variable/outfit`,
