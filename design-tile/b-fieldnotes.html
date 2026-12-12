@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Direction B - Field Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f6f1e6; --card: #fdfaf3; --ink: #2a2620; --muted: #6f675a;
+    --navy: #1e3a5f; --rust: #b45309; --sage: #4d7251; --line: #d8cfbc;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--paper); color: var(--ink); font-family: 'Atkinson Hyperlegible', sans-serif; padding: 28px 32px; background-image: radial-gradient(rgba(42,38,32,0.045) 1px, transparent 1px); background-size: 22px 22px; }
+  .label { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--rust); border: 1.5px solid var(--rust); padding: 4px 12px; margin-bottom: 14px; }
+  h1 { font-family: 'Fraunces', serif; font-size: 28px; font-weight: 700; }
+  .sub { color: var(--muted); font-size: 14px; margin-top: 4px; max-width: 640px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin: 22px 0 18px; border-bottom: 2px solid var(--ink); padding-bottom: 10px; }
+  .brand { font-family: 'Fraunces', serif; font-weight: 700; font-size: 18px; }
+  .chip { font-size: 12px; font-weight: 700; color: var(--sage); border: 1.5px dashed var(--sage); padding: 4px 10px; }
+  .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+  .card { background: var(--card); border: 1.5px solid var(--ink); border-radius: 4px; padding: 18px; box-shadow: 4px 4px 0 rgba(42,38,32,0.12); }
+  .card h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 14px; }
+  .trip { display: flex; align-items: center; gap: 14px; padding: 11px 12px; border: 1.5px dashed var(--line); border-radius: 4px; margin-bottom: 10px; background: #fffdf8; }
+  .trip:last-child { margin-bottom: 0; }
+  .trip .cover { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--ink); display: flex; align-items: center; justify-content: center; font-size: 19px; background: var(--paper); }
+  .trip .name { font-family: 'Fraunces', serif; font-weight: 600; font-size: 15.5px; }
+  .trip .dates { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .avatars { margin-left: auto; display: flex; }
+  .av { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--card); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; margin-left: -8px; color: #fffdf8; }
+  .av:nth-child(1) { background: var(--navy); }
+  .av:nth-child(2) { background: var(--rust); }
+  .av:nth-child(3) { background: var(--sage); }
+  .timeline { list-style: none; }
+  .timeline li { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px dotted var(--line); font-size: 13.5px; }
+  .timeline li:last-child { border-bottom: none; }
+  .timeline .time { font-weight: 700; color: var(--navy); min-width: 52px; font-variant-numeric: tabular-nums; }
+  .timeline .done { color: var(--muted); text-decoration: line-through; }
+  .activity .title { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 700; }
+  .activity .meta { color: var(--muted); font-size: 12.5px; margin: 6px 0 10px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px; border: 1.5px solid var(--navy); color: var(--navy); margin-right: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .tag.stamp { border-color: var(--rust); color: var(--rust); transform: rotate(-2deg); }
+  .note { font-size: 13px; color: var(--ink); background: #f3ecd9; border-left: 3px solid var(--rust); padding: 8px 12px; margin-top: 10px; }
+  .budget .total { font-family: 'Fraunces', serif; font-size: 32px; font-weight: 700; }
+  .budget .per { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+  .bar-row { margin-bottom: 10px; font-size: 12.5px; }
+  .bar-row .lbl { display: flex; justify-content: space-between; color: var(--muted); margin-bottom: 4px; }
+  .bar { height: 9px; background: #ece5d3; border: 1px solid var(--line); }
+  .bar i { display: block; height: 100%; }
+  .b1 i { width: 45%; background: var(--navy); }
+  .b2 i { width: 25%; background: var(--rust); }
+  .b3 i { width: 20%; background: var(--sage); }
+  .b4 i { width: 10%; background: #8a6d3b; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+</style>
+</head>
+<body>
+  <span class="label">Direction B</span>
+  <h1>Field Notes</h1>
+  <div class="sub">Warm paper, cartographic navy, trail-marker rust. Editorial serif headlines over a hyperlegible body face. Reads like a trip journal, not a dashboard.</div>
+
+  <div class="topbar">
+    <div class="brand">Trip Planner</div>
+    <span class="chip">synced 2 min ago</span>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Your trips</h2>
+      <div class="trip">
+        <div class="cover" style="color:var(--navy);"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 20 L10 6 L14 13 L17 8 L21 20 Z"/></svg></div>
+        <div><div class="name">Big Bend Camping</div><div class="dates">Mar 14 - 17 &middot; 3 nights</div></div>
+        <div class="avatars"><span class="av">M</span><span class="av">G</span><span class="av">D</span></div>
+      </div>
+      <div class="trip">
+        <div class="cover" style="color:var(--rust);"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 10 c2.5 -3.5 5 -3.5 7.5 0 s5 3.5 7.5 0 M2 16 c2.5 -3.5 5 -3.5 7.5 0 s5 3.5 7.5 0"/></svg></div>
+        <div><div class="name">Port A Long Weekend</div><div class="dates">Apr 4 - 7 &middot; 2 nights</div></div>
+        <div class="avatars"><span class="av">M</span><span class="av">G</span></div>
+      </div>
+      <div class="trip">
+        <div class="cover" style="color:var(--sage);"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 L7 10 h3 L6 16 h5 v4 h2 v-4 h5 L14 10 h3 Z"/></svg></div>
+        <div><div class="name">Hill Country Loop</div><div class="dates">May 2 - 4 &middot; 2 nights</div></div>
+        <div class="avatars"><span class="av">M</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Day 2 &middot; Saturday</h2>
+      <ul class="timeline">
+        <li><span class="time done">7:30</span><span class="done">Breakfast tacos, Lupe Tortilla</span></li>
+        <li><span class="time done">8:15</span><span class="done">Santa Elena Canyon trail</span></li>
+        <li><span class="time">12:30</span><span>Riverside picnic, bring the good bread</span></li>
+        <li><span class="time">15:00</span><span>Float the lower river</span></li>
+        <li><span class="time">19:30</span><span>Camp dinner, fire permits checked</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="row2">
+    <div class="card activity">
+      <h2>Activity</h2>
+      <div class="title">Santa Elena Canyon Trail</div>
+      <div class="meta">Sat 8:15 AM &middot; 1.7 mi round trip &middot; Big Bend Ranch</div>
+      <span class="tag">Hike</span><span class="tag stamp">Confirmed</span>
+      <div class="note">Note to self: start early, the creek crossing gets loud by noon.</div>
+    </div>
+    <div class="card budget">
+      <h2>Budget</h2>
+      <div class="total">$482</div>
+      <div class="per">of $900 planned &middot; $120 per person</div>
+      <div class="bar-row b1"><div class="lbl"><span>Campgrounds</span><span>$217</span></div><div class="bar"><i></i></div></div>
+      <div class="bar-row b2"><div class="lbl"><span>Gas</span><span>$120</span></div><div class="bar"><i></i></div></div>
+      <div class="bar-row b3"><div class="lbl"><span>Food</span><span>$96</span></div><div class="bar"><i></i></div></div>
+      <div class="bar-row b4"><div class="lbl"><span>River permit</span><span>$48</span></div><div class="bar"><i></i></div></div>
+    </div>
+  </div>
+</body>
+</html>
