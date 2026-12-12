@@ -1,16 +1,27 @@
 {
-  "name": "trip-planner-ai-proxy",
-  "version": "1.0.0",
-  "description": "AI Proxy for Trip Planner to hide API keys",
+  "name": "trip-planner-server",
+  "version": "2.0.0",
+  "description": "Trip Planner sync + AI server: better-auth accounts, SQLite sync mirror, Gemini proxy",
   "main": "index.js",
-  "dependencies": {
-    "axios": "^1.6.0",
-    "better-auth": "^1.7.28",
-    "better-sqlite3": "^9.4.3",
-    "cors": "^2.8.5",
-    "express": "^4.18.2"
-  },
+  "private": true,
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test __tests__/"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "^4.0.139",
+    "ai": "^7.1.5",
+    "axios": "^1.7.9",
+    "better-auth": "^1.7.30",
+    "better-sqlite3": "^12.2.0",
+    "cors": "^2.8.5",
+    "drizzle-orm": "^0.45.2",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true
   }
 }

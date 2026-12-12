@@ -72,8 +72,8 @@ export async function generateItineraryAI(prompt: AIPlanningPrompt): Promise<AIP
 
     const result = await response.json();
     
-    // The proxy forwards the Gemini response structure
-    const text = result.candidates[0].content.parts[0].text;
+    // The proxy returns normalized AI SDK output: { text, model }
+    const text = result.text;
     return JSON.parse(text) as AIPlanningResponse;
   } catch (error) {
     console.error('AI Bridge Error:', error);

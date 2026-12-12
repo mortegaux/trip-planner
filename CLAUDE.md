@@ -105,3 +105,16 @@ Strict mode is enabled with additional strictness flags: `noUnusedLocals`, `noUn
 - Commit messages follow conventional commits format (feat:, fix:, docs:, style:)
 - Type-only imports must use `import type` syntax (required for the Docker/production build)
 - All components are function components in single `.tsx` files
+
+## AI Configuration (standing rule, all future work)
+
+- Never hand-roll provider HTTP code for AI/model configuration. Use a vetted
+  OSS SDK layer. Standard for this stack: **Vercel AI SDK** (`ai` plus a
+  provider package such as `@ai-sdk/google`).
+- Configure the provider package directly with our own key, kept server-side.
+  Do NOT route model calls through Vercel AI Gateway (keeps a third party out
+  of the request path and on our own infra).
+- API keys never reach the client; the browser only talks to our proxy.
+- Rationale: same "vetted OSS over custom code" rule already applied to auth
+  (better-auth) and storage (better-sqlite3/drizzle). AI config is not
+  exempt.

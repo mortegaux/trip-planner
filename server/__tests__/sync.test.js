@@ -1,207 +1,155 @@
-const { describe, it } = require('node:test');
-const assert = require('node:assert');
-const { createSyncRouter } = require('../sync');
+/**
+ * Integration tests for the sync engine: REAL session-derived identity and
+ * REAL SQLite mirror, driven over HTTP. The legacy x-user-id trust-fall is
+ * explicitly regression-tested, as is cross-user isolation with colliding ids.
+ */
+'use strict';
 
-// Mock PG Client to test sync SQL statements and conflict resolution
-function createMockClient() {
-  const executedQueries = [];
-  const queryHandlers = [];
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { createTestApp, signUpUser, request, TEST_ORIGIN } = require('./helpers');
 
-  return {
-    executedQueries,
-    onQuery(matcher, result) {
-      queryHandlers.push({ matcher, result });
-    },
-    async query(sql, params) {
-      executedQueries.push({ sql, params });
+const T0 = 1700000000000; // fixed epoch-ms base for deterministic timestamps
 
-      for (const handler of queryHandlers) {
-        if (typeof handler.matcher === 'function' && handler.matcher(sql, params)) {
-          return typeof handler.result === 'function' ? handler.result(sql, params) : handler.result;
-        }
-        if (typeof handler.matcher === 'string' && sql.includes(handler.matcher)) {
-          return typeof handler.result === 'function' ? handler.result(sql, params) : handler.result;
-        }
-      }
-
-      return { rows: [], rowCount: 0 };
-    },
-    release() {},
-  };
+function post(app, cookie) {
+  return request(app).post('/api/sync/push').set('Cookie', cookie).set('Origin', TEST_ORIGIN);
 }
 
-describe('Server Sync Router', () => {
-  it('creates express router with expected routes', () => {
-    const mockPool = { connect: async () => createMockClient() };
-    const router = createSyncRouter({ pool: mockPool });
-    assert.ok(router);
-    assert.strictEqual(typeof router, 'function');
-  });
+function get(app, cookie, query = '') {
+  return request(app).get(`/api/sync/pull${query}`).set('Cookie', cookie).set('Origin', TEST_ORIGIN);
+}
 
-  it('enforces Last-Write-Wins (LWW) conflict resolution for trips', async () => {
-    const mockClient = createMockClient();
-    const mockPool = { connect: async () => mockClient };
-    const router = createSyncRouter({ pool: mockPool });
+test('push and pull are rejected without a session', async (t) => {
+  const { app, cleanup } = createTestApp();
+  t.after(cleanup);
 
-    // Mock existing trip that is OLDER than incoming
-    mockClient.onQuery(
-      sql => sql.includes('SELECT id, updated_at FROM trips'),
-      () => ({
-        rows: [{ id: 'trip-1', updated_at: '2026-06-01T10:00:00.000Z' }],
-      })
-    );
+  await request(app).post('/api/sync/push').set('Origin', TEST_ORIGIN).send({}).expect(401);
+  await request(app).get('/api/sync/pull').set('Origin', TEST_ORIGIN).expect(401);
+  await request(app).post('/api/sync').set('Origin', TEST_ORIGIN).send({}).expect(401);
+});
 
-    const req = {
-      headers: { 'x-user-id': 'user-1' },
-      body: {
-        lastSyncTime: null,
-        push: {
-          trips: [
-            {
-              id: 'trip-1',
-              name: 'Updated Newer Trip',
-              startDate: '2026-06-01',
-              endDate: '2026-06-10',
-              updatedAt: '2026-06-01T12:00:00.000Z', // 2 hours newer
-            },
-          ],
-        },
-      },
-    };
+test('push then pull round-trips records', async (t) => {
+  const { app, cleanup } = createTestApp();
+  t.after(cleanup);
+  const { cookie, userId } = await signUpUser(app);
 
-    let responseData = null;
-    const res = {
-      json(data) {
-        responseData = data;
-      },
-      status(code) {
-        return this;
-      },
-    };
+  const res = await post(app, cookie)
+    .send({
+      trips: [{ id: 'trip-1', updatedAt: T0, name: 'Paris' }],
+      activities: [{ id: 'act-1', tripId: 'trip-1', updatedAt: T0, title: 'Louvre' }],
+      documents: [],
+      deleted: [],
+    })
+    .expect(200);
+  assert.equal(res.body.userId, userId);
+  assert.equal(res.body.pushed.applied.trips, 1);
+  assert.equal(res.body.pushed.applied.activities, 1);
 
-    // Find the unified sync handler on router
-    const syncRoute = router.stack.find(
-      layer => layer.route && (layer.route.path === '/' || layer.route.path.includes('/sync'))
-    );
-    assert.ok(syncRoute, 'Unified sync route should be registered');
+  const pull = await get(app, cookie).expect(200);
+  assert.equal(pull.body.pull.trips.length, 1);
+  assert.equal(pull.body.pull.trips[0].name, 'Paris');
+  assert.equal(pull.body.pull.activities.length, 1);
+});
 
-    await syncRoute.route.stack[0].handle(req, res);
+test('records are isolated per user even with colliding ids', async (t) => {
+  const { app, cleanup } = createTestApp();
+  t.after(cleanup);
+  const a = await signUpUser(app);
+  const b = await signUpUser(app);
 
-    assert.ok(responseData, 'Response data should be returned');
-    assert.strictEqual(responseData.success, true);
-    assert.strictEqual(responseData.userId, 'user-1');
-    assert.strictEqual(responseData.pushed.applied.trips, 1);
-    assert.strictEqual(responseData.pushed.conflicts.length, 0);
+  await post(app, a.cookie)
+    .send({ trips: [{ id: 'shared-id', updatedAt: T0 + 1000, name: 'Alice' }] })
+    .expect(200);
 
-    // Verify UPDATE query was executed with user_id parameter for isolation
-    const updateQuery = mockClient.executedQueries.find(q => q.sql.includes('UPDATE trips SET'));
-    assert.ok(updateQuery, 'UPDATE query should be executed when incoming is newer');
-    assert.strictEqual(updateQuery.params[1], 'user-1');
-  });
+  const bPush = await post(app, b.cookie)
+    .send({ trips: [{ id: 'shared-id', updatedAt: T0 + 2000, name: 'Bob' }] })
+    .expect(200);
+  // With the composite (id, user_id) key this is B's own row, not a collision.
+  assert.equal(bPush.body.pushed.applied.trips, 1);
 
-  it('rejects push and reports conflict when server record is newer', async () => {
-    const mockClient = createMockClient();
-    const mockPool = { connect: async () => mockClient };
-    const router = createSyncRouter({ pool: mockPool });
+  const pullA = await get(app, a.cookie).expect(200);
+  const pullB = await get(app, b.cookie).expect(200);
+  assert.equal(pullA.body.pull.trips.length, 1);
+  assert.equal(pullA.body.pull.trips[0].name, 'Alice');
+  assert.equal(pullB.body.pull.trips.length, 1);
+  assert.equal(pullB.body.pull.trips[0].name, 'Bob');
+});
 
-    // Mock existing trip that is NEWER than incoming
-    mockClient.onQuery(
-      sql => sql.includes('SELECT id, updated_at FROM trips'),
-      () => ({
-        rows: [{ id: 'trip-1', updated_at: '2026-06-01T14:00:00.000Z' }],
-      })
-    );
+test('client-supplied x-user-id header is ignored', async (t) => {
+  const { app, cleanup } = createTestApp();
+  t.after(cleanup);
+  const a = await signUpUser(app);
+  const b = await signUpUser(app);
 
-    const req = {
-      headers: { 'x-user-id': 'user-1' },
-      body: {
-        lastSyncTime: null,
-        push: {
-          trips: [
-            {
-              id: 'trip-1',
-              name: 'Stale Trip Edit',
-              startDate: '2026-06-01',
-              endDate: '2026-06-10',
-              updatedAt: '2026-06-01T12:00:00.000Z', // Older
-            },
-          ],
-        },
-      },
-    };
+  // A pushes while claiming (via the legacy header) to be B.
+  await request(app)
+    .post('/api/sync/push')
+    .set('Cookie', a.cookie)
+    .set('Origin', TEST_ORIGIN)
+    .set('x-user-id', b.userId)
+    .send({ trips: [{ id: 'spoof-1', updatedAt: T0, name: 'Spoofed' }] })
+    .expect(200);
 
-    let responseData = null;
-    const res = {
-      json(data) {
-        responseData = data;
-      },
-      status(code) {
-        return this;
-      },
-    };
+  const pullA = await get(app, a.cookie).expect(200);
+  const pullB = await get(app, b.cookie).expect(200);
+  assert.equal(pullA.body.pull.trips.length, 1, 'record must land under the session user');
+  assert.equal(pullA.body.pull.trips[0].name, 'Spoofed');
+  assert.equal(pullB.body.pull.trips.length, 0, 'the claimed user must get nothing');
+});
 
-    const syncRoute = router.stack.find(
-      layer => layer.route && (layer.route.path === '/' || layer.route.path.includes('/sync'))
-    );
-    await syncRoute.route.stack[0].handle(req, res);
+test('stale updates do not overwrite newer ones (LWW)', async (t) => {
+  const { app, cleanup } = createTestApp();
+  t.after(cleanup);
+  const { cookie } = await signUpUser(app);
 
-    assert.ok(responseData);
-    assert.strictEqual(responseData.pushed.applied.trips, 0);
-    assert.strictEqual(responseData.pushed.conflicts.length, 1);
-    assert.strictEqual(responseData.pushed.conflicts[0].id, 'trip-1');
-    assert.strictEqual(responseData.pushed.conflicts[0].reason, 'server_newer');
-  });
+  await post(app, cookie)
+    .send({ trips: [{ id: 't1', updatedAt: T0 + 5000, name: 'new' }] })
+    .expect(200);
 
-  it('handles deletions by recording tombstones and deleting records', async () => {
-    const mockClient = createMockClient();
-    const mockPool = { connect: async () => mockClient };
-    const router = createSyncRouter({ pool: mockPool });
+  const stale = await post(app, cookie)
+    .send({ trips: [{ id: 't1', updatedAt: T0 + 1000, name: 'stale' }] })
+    .expect(200);
+  assert.equal(stale.body.pushed.applied.trips, 0, 'stale write must be rejected');
 
-    const req = {
-      headers: { 'x-user-id': 'user-1' },
-      body: {
-        lastSyncTime: null,
-        push: {
-          deleted: [
-            {
-              id: 'trip-99',
-              entityType: 'trip',
-              deletedAt: '2026-06-01T15:00:00.000Z',
-            },
-          ],
-        },
-      },
-    };
+  const pull = await get(app, cookie).expect(200);
+  assert.equal(pull.body.pull.trips[0].name, 'new');
+});
 
-    let responseData = null;
-    const res = {
-      json(data) {
-        responseData = data;
-      },
-      status(code) {
-        return this;
-      },
-    };
+test('tombstones delete live records and surface in pull', async (t) => {
+  const { app, cleanup } = createTestApp();
+  t.after(cleanup);
+  const { cookie } = await signUpUser(app);
 
-    const syncRoute = router.stack.find(
-      layer => layer.route && (layer.route.path === '/' || layer.route.path.includes('/sync'))
-    );
-    await syncRoute.route.stack[0].handle(req, res);
+  await post(app, cookie)
+    .send({ trips: [{ id: 'doomed', updatedAt: T0, name: 'Doomed' }] })
+    .expect(200);
 
-    assert.strictEqual(responseData.pushed.applied.deleted, 1);
+  await post(app, cookie)
+    .send({ deleted: [{ id: 'doomed', entityType: 'trip', deletedAt: T0 + 1000 }] })
+    .expect(200);
 
-    const tombstoneInsert = mockClient.executedQueries.find(q =>
-      q.sql.includes('INSERT INTO deleted_records')
-    );
-    assert.ok(tombstoneInsert);
-    assert.strictEqual(tombstoneInsert.params[0], 'trip-99');
-    assert.strictEqual(tombstoneInsert.params[1], 'user-1');
+  const pull = await get(app, cookie).expect(200);
+  assert.equal(pull.body.pull.trips.length, 0, 'live record must be gone');
+  assert.equal(pull.body.pull.deleted.length, 1);
+  assert.equal(pull.body.pull.deleted[0].id, 'doomed');
+  assert.equal(pull.body.pull.deleted[0].entityType, 'trip');
+});
 
-    const deleteQuery = mockClient.executedQueries.find(q =>
-      q.sql.includes('DELETE FROM trips WHERE id = $1 AND user_id = $2')
-    );
-    assert.ok(deleteQuery);
-    assert.strictEqual(deleteQuery.params[0], 'trip-99');
-    assert.strictEqual(deleteQuery.params[1], 'user-1');
-  });
+test('unified /api/sync pushes and pulls in one round trip', async (t) => {
+  const { app, cleanup } = createTestApp();
+  t.after(cleanup);
+  const { cookie } = await signUpUser(app);
+
+  const res = await request(app)
+    .post('/api/sync')
+    .set('Cookie', cookie)
+    .set('Origin', TEST_ORIGIN)
+    .send({
+      lastSyncTime: 0,
+      push: { trips: [{ id: 'uni-1', updatedAt: T0, name: 'Unified' }] },
+    })
+    .expect(200);
+  assert.equal(res.body.pushed.applied.trips, 1);
+  assert.equal(res.body.pull.trips.length, 1);
+  assert.equal(res.body.pull.trips[0].name, 'Unified');
 });
