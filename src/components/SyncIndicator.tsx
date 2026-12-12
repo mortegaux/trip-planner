@@ -27,6 +27,10 @@ export const SyncIndicator: React.FC<SyncIndicatorProps> = ({ onOpenAccount }) =
     // Initial fetch of last sync time
     getLastSyncTime().then(time => setLastSyncTimeState(time));
 
+    // Re-read server config when it is changed elsewhere (account dialog).
+    const refreshServerConfig = () => setCloudEnabled(isCloudEnabled());
+    window.addEventListener('tp:server-changed', refreshServerConfig);
+
     // Subscribe to sync state updates
     const unsubscribeState = subscribeSyncState(status => {
       setIsSyncing(status.isSyncing);
@@ -48,6 +52,7 @@ export const SyncIndicator: React.FC<SyncIndicatorProps> = ({ onOpenAccount }) =
     return () => {
       unsubscribeState();
       cleanupBg();
+      window.removeEventListener('tp:server-changed', refreshServerConfig);
     };
   }, [showToast]);
 

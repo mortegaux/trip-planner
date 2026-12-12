@@ -114,6 +114,8 @@ const AccountDialog: React.FC<AccountDialogProps> = ({
       clearServerUrl();
       setUrlError(null);
       showToast('Server disconnected. Local-only mode.');
+      // Let other components (e.g. the sync indicator) refresh their mode.
+      window.dispatchEvent(new Event('tp:server-changed'));
       onServerChanged?.();
       void loadSession();
       return;
@@ -135,6 +137,7 @@ const AccountDialog: React.FC<AccountDialogProps> = ({
     resetSignedOut();
     resetAuthClient();
     showToast('Server saved.');
+    window.dispatchEvent(new Event('tp:server-changed'));
     onServerChanged?.();
     void loadSession();
   };

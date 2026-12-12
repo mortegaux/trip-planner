@@ -1,5 +1,6 @@
 import { db } from '../db';
 import type { Activity } from '../db';
+import { getServerUrl } from './cloudConfig';
 
 export interface AIPlanningPrompt {
   destination: string;
@@ -12,6 +13,34 @@ export interface AIPlanningPrompt {
 export interface AIPlanningResponse {
   activities: (Omit<Activity, 'id' | 'tripId' | 'status' | 'source'>)[];
   reasoning: string;
+}
+
+/**
+ * Turn a failed AI response into one friendly sentence. The server reports
+ * `{ error: string }` for every failure mode (401, 400, 503, provider errors).
+ */
+async function friendlyAIError(response: Response): Promise<string> {
+  let serverMessage = '';
+  try {
+    const body = (await response.json()) as { error?: unknown };
+    if (typeof body.error === 'string') serverMessage = body.error;
+  } catch {
+    // Non-JSON body (proxy error page, empty response).
+  }
+
+  if (response.status === 401) {
+    return 'Your session expired. Sign in again to use AI features.';
+  }
+  if (response.status === 429) {
+    return 'The AI service is busy right now. Please try again in a moment.';
+  }
+  if (serverMessage.includes('not configured')) {
+    return 'AI features are not configured on this server yet.';
+  }
+  if (response.status >= 500) {
+    return 'The AI service ran into a problem. Please try again.';
+  }
+  return serverMessage || `AI request failed (${response.status}).`;
 }
 
 /**
@@ -55,10 +84,14 @@ export async function generateItineraryAI(prompt: AIPlanningPrompt): Promise<AIP
   `;
 
   try {
-    // We now call our internal proxy which handles the API Key securely on the server
-    const response = await fetch('/api/generate', {
+    // The AI proxy lives on the configured sync server; identity rides on the
+    // session cookie. Without a configured server, fall back to same-origin.
+    const serverUrl = getServerUrl();
+    const endpoint = serverUrl ? `${serverUrl}/api/generate` : '/api/generate';
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({
         prompt: userPrompt,
         systemInstruction: systemInstruction
@@ -66,8 +99,7 @@ export async function generateItineraryAI(prompt: AIPlanningPrompt): Promise<AIP
     });
 
     if (!response.ok) {
-      const err = await response.text();
-      throw new Error(`AI Proxy Error: ${err}`);
+      throw new Error(await friendlyAIError(response));
     }
 
     const result = await response.json();
