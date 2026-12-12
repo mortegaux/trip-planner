@@ -44,8 +44,8 @@
   --color-overlay:       rgba(0, 0, 0, 0.6);
 
   /* Horizon type: Inter carries everything */
-  --font-heading: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-body:    'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-body:    'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   /* Horizon geometry: soft, rounded, low-contrast elevation */
   --radius-sm: 8px;
@@ -91,8 +91,8 @@
   --color-overlay:       rgba(42, 38, 32, 0.45);
 
   /* Field Notes type: Fraunces display over Atkinson Hyperlegible body */
-  --font-heading: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --font-body:    'Atkinson Hyperlegible', 'Inter', system-ui, sans-serif;
+  --font-heading: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-body:    'Atkinson Hyperlegible', 'Inter Variable', 'Inter', system-ui, sans-serif;
 
   /* Field Notes geometry: gentle radii, warm subtle elevation */
   --radius-sm: 6px;
@@ -138,8 +138,8 @@
   --color-overlay:       rgba(17, 17, 16, 0.5);
 
   /* Signal type: Outfit display over Space Grotesk body */
-  --font-heading: 'Outfit', 'Inter', system-ui, sans-serif;
-  --font-body:    'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font-heading: 'Outfit Variable', 'Outfit', 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-body:    'Space Grotesk Variable', 'Space Grotesk', 'Inter Variable', 'Inter', system-ui, sans-serif;
 
   /* Signal geometry: hard edges, offset shadows, zero decoration */
   --radius-sm: 0px;

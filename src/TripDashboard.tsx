@@ -178,7 +178,22 @@ const TripDashboard: React.FC = () => {
         ))}
         {trips?.length === 0 && (
           <div className="empty-state">
-            <div className="empty-state-icon">🌍</div>
+            <div className="empty-state-icon" aria-hidden="true">
+              <svg
+                width="48"
+                height="48"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                <path d="M2 12h20" />
+              </svg>
+            </div>
             <h2>No trips yet</h2>
             <p>Your next adventure is just a click away!</p>
             <button onClick={() => setShowAddForm(true)}>Create Your First Trip</button>
