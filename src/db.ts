@@ -272,6 +272,61 @@ db.deletedRecords.hook('creating', function (primKey, obj: DeletedRecord) {
 });
 
 /**
+ * Re-attribute local records to a signed-in account.
+ *
+ * Only records with no userId or the DEFAULT_USER_ID are touched; records
+ * owned by any other user are never modified. Idempotent: once everything
+ * belongs to `userId`, a second run migrates nothing. The Dexie v11 backfill
+ * makes undefined-userId records rare in practice, but the guard is kept so
+ * legacy stores migrate completely.
+ */
+export async function migrateLocalIdentity(userId: string): Promise<{ migrated: number }> {
+  const needsMigration = (record: { userId?: string }): boolean =>
+    !record.userId || record.userId === DEFAULT_USER_ID;
+
+  let migrated = 0;
+
+  await db.transaction(
+    'rw',
+    [db.trips, db.activities, db.documents, db.aiSessions, db.deletedRecords],
+    async () => {
+      for (const trip of await db.trips.toArray()) {
+        if (needsMigration(trip)) {
+          await db.trips.update(trip.id, { userId });
+          migrated++;
+        }
+      }
+      for (const activity of await db.activities.toArray()) {
+        if (needsMigration(activity)) {
+          await db.activities.update(activity.id, { userId });
+          migrated++;
+        }
+      }
+      for (const doc of await db.documents.toArray()) {
+        if (needsMigration(doc)) {
+          await db.documents.update(doc.id, { userId });
+          migrated++;
+        }
+      }
+      for (const session of await db.aiSessions.toArray()) {
+        if (needsMigration(session)) {
+          await db.aiSessions.update(session.id, { userId });
+          migrated++;
+        }
+      }
+      for (const tombstone of await db.deletedRecords.toArray()) {
+        if (needsMigration(tombstone)) {
+          await db.deletedRecords.update(tombstone.id, { userId });
+          migrated++;
+        }
+      }
+    },
+  );
+
+  return { migrated };
+}
+
+/**
  * Scoped query helpers for multi-tenancy.
  */
 export async function getScopedTrips(userId: string = getCurrentUserId()): Promise<Trip[]> {
