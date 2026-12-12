@@ -1,14 +1,16 @@
 # Spec: Design System — V1
 
 Module: `design-system` (see `spec/capability-map.md`, approved)
-Status: proposed (SPECIFY gate)
+Status: APPROVED - SPECIFY gate passed 2026-12-12. Direction ruling in `design-tile/DECISION.md`:
+Horizon is the default theme; Field Notes and Signal ship as selectable themes.
 
 ASSUMPTIONS I'M MAKING:
 1. This module delivers tokens + fonts + core primitives + the style-tile gate; full page redesigns belong to `itinerary-planning` and friends.
 2. Fonts are self-hosted via Fontsource variable packages; no CDN at runtime (offline-first app).
-3. Both light and dark themes stay supported; the system must be distinctive in both.
+3. Three named themes instead of a light/dark axis: `horizon` (dark, default), `fieldnotes`
+   (light), `signal` (light). A light variant of Horizon is deferred.
 4. lucide-react icons stay (distinctiveness comes from composition, type, and color, not reinvented icons).
-5. Mike picks ONE style-tile direction; the others are archived, not built.
+5. Themes are token overrides only; no theme-specific component code paths.
 6. WCAG 2.2 AA is the bar, verified automatically (axe) plus vision-checked screenshots.
 → Correct me now or I'll proceed with these.
 
@@ -35,14 +37,13 @@ Deliverables:
    deleted or re-architected here.
 5. **WCAG 2.2 AA baseline** (see Success Criteria).
 
-Candidate directions (named anchors from the design database; the board decides, not this list):
-- **A. Horizon Refined (conservative).** Keep the cool slate substrate, fix contrast failures,
-  upgrade typography and elevation. Lowest risk, closest to today.
-- **B. Field Notes (strong fit).** Travel-journal DNA: warm paper substrate, cartographic navy,
-  trail-marker accent, editorial serif display + highly legible body (Atkinson Hyperlegible
-  candidate). Distinctive, warm, reads "journey" not "dashboard".
-- **C. Signal (divergent).** Bold editorial/geometric: high-contrast blocks, oversized type,
-  Outfit display candidate. Loud in a controlled way; tests the "not AI slop" mandate hardest.
+## Directions (DECIDED - see design-tile/DECISION.md)
+
+- **A. Horizon Refined - DEFAULT THEME.** Cool slate substrate, cyan accent, Inter.
+- **B. Field Notes - THEME.** Warm paper, cartographic navy, trail-marker rust; Fraunces
+  display + Atkinson Hyperlegible body. Travel-journal DNA.
+- **C. Signal - THEME.** Bold editorial: cream/ink/electric orange, hard borders, offset
+  shadows; Outfit display + Space Grotesk body.
 
 ## Tech Stack
 
@@ -108,13 +109,17 @@ Font stacks come from tokens (`--font-heading`, `--font-body`); no component set
 
 ## Success Criteria
 
-1. Mike approves one direction from the option board (recorded in `design-tile/DECISION.md`).
-2. `src/tokens.css` rewritten; the raw-hex grep gate is empty.
-3. Chosen fonts self-hosted via Fontsource; family names confirmed in built CSS.
-4. axe: 0 serious/critical violations on primitives, both themes; contrast pairs pass.
-5. Focus states visible on every interactive primitive; `prefers-reduced-motion` honored.
-6. Touch targets ≥ 24px (WCAG 2.5.8), 44px preferred on mobile nav/actions.
-7. Full gate green: 137+ tests, tsc, lint, production build.
+1. ~~Mike approves one direction~~ DECIDED: Horizon default, Field Notes + Signal as themes
+   (`design-tile/DECISION.md`).
+2. `src/tokens.css` rewritten as base roles + three `[data-theme]` blocks; the raw-hex grep
+   gate is empty.
+3. Theme picker ships: three swatch options, keyboard accessible, choice persisted, applied as
+   `data-theme` on the document element. Old light/dark toggle replaced.
+4. Chosen fonts self-hosted via Fontsource; family names confirmed in built CSS.
+5. axe: 0 serious/critical violations on primitives in ALL THREE themes; contrast pairs pass.
+6. Focus states visible on every interactive primitive; `prefers-reduced-motion` honored.
+7. Touch targets ≥ 24px (WCAG 2.5.8), 44px preferred on mobile nav/actions.
+8. Full gate green: 137+ tests, tsc, lint, production build.
 
 ## Out of Scope (Deferred)
 
@@ -126,6 +131,5 @@ Font stacks come from tokens (`--font-heading`, `--font-body`); no component set
 
 ## Open Questions
 
-1. Direction lean: A (safe), B (fit), C (bold)? The board shows all three; a lean now just saves a round trip.
-2. Is Outfit still your headline taste after Nommable, or do you want to be surprised by the sheet?
-3. Keep both light and dark themes? (Assumed yes.)
+All resolved 2026-12-12: direction = Horizon default + B/C as themes (DECISION.md);
+Outfit stays a candidate (it headlines the Signal theme); three themes replace light/dark.

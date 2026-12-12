@@ -1,13 +1,13 @@
-# Tasks: client-identity (V1)
+# Tasks: design-system
 
-Plan: `tasks/plan.md`. Spec: `spec/SPEC-client-identity.md`.
-One task = one commit = green gate. Check off as completed.
+Spec: `spec/SPEC-design-system.md` | Plan: `tasks/plan.md`
+Rule: one task = one commit = green gate (vitest + tsc + lint + build).
 
-- [x] T1 `cloudConfig.ts` + unit tests
-- [x] T2 `authClient.ts` (better-auth client wrappers, 401 state) + tests
-- [x] T3 `db.ts` `migrateLocalIdentity` + Dexie tests
-- [x] T4 `syncEngine.ts` rewrite to frozen server contract + rewrite old tests
-- [x] T5 `AccountDialog.tsx` + render tests
-- [x] T6 `SyncIndicator.tsx` local-only / signed-out states + tests
-- [x] T7 App boot hydration, basename `/`, aiBridge friendly errors
-- [x] T8 Full gate (test + lint + build), HERMES_ACTIVITY, commit, push
+- [ ] T1 Theme architecture: tokens.css base + 3 theme blocks, ThemeContext three themes,
+      persistence, data-theme attr, ThemePicker component + tests
+- [ ] T2 Typography: Fontsource self-hosted fonts, per-theme font tokens, verify built CSS
+- [ ] T3 Token adoption: component CSS to tokens only, raw-hex gate test
+- [ ] T4 Primitives: button/input/card/dialog/toast/badge/tab/list-row/empty-state on tokens,
+      focus states, reduced motion
+- [ ] T5 A11y verification: axe in 3 themes, contrast pairs, touch targets
+- [ ] T6 Module close: full gate, theme screenshots, HERMES_ACTIVITY, push
