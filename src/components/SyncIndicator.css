@@ -43,6 +43,15 @@
   opacity: 0.8;
 }
 
+.sync-indicator--local {
+  color: var(--color-text-muted);
+}
+
+.sync-indicator--signedout {
+  color: var(--color-warning, var(--color-text-secondary));
+  border-color: var(--color-warning-light, var(--color-border));
+}
+
 .sync-indicator-icon {
   width: 14px;
   height: 14px;

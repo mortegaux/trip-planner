@@ -64,6 +64,7 @@ export type SyncStateListener = (status: {
   isSyncing: boolean;
   lastSyncTime: string | null;
   error: string | null;
+  signedOut: boolean;
 }) => void;
 
 const listeners = new Set<SyncStateListener>();
@@ -82,6 +83,7 @@ function notifySyncState(lastSyncTime: string | null) {
         isSyncing,
         lastSyncTime,
         error: lastSyncError,
+        signedOut: isSignedOut(),
       });
     } catch (err) {
       console.error('Error notifying sync listener:', err);
