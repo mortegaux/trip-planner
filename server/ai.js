@@ -13,6 +13,8 @@
 
 const express = require('express');
 
+const { getFeature, parseAIJSON } = require('./aiFeatures');
+
 const DEFAULT_MODEL = 'gemini-3.8-flash';
 
 let sdkPromise = null;
@@ -58,6 +60,29 @@ function providerStatusCode(error) {
     if (typeof sc === 'number' && sc >= 400 && sc < 600) return sc;
   }
   return null;
+}
+
+/**
+ * Map a provider/transport failure to a status + one-sentence message and send
+ * it. Shared by the feature routes so rate limits and bad requests surface with
+ * their real status; anything else is a transport failure (502).
+ */
+function respondWithProviderError(res, error) {
+  const status = providerStatusCode(error) ?? 502;
+  const detail =
+    (error && error.lastError && error.lastError.message) ||
+    (error && error.message) ||
+    'AI provider error.';
+  const message = status === 502 ? 'Failed to reach the AI provider.' : detail;
+  console.error(
+    'AI provider error:',
+    (error && error.name) || 'Error',
+    '-',
+    detail,
+    '| statusCode:',
+    providerStatusCode(error)
+  );
+  res.status(status).json({ error: message });
 }
 
 /**
@@ -108,6 +133,67 @@ function createAIRouter({ requireAuth, generate = generateWithGoogle }) {
         providerStatusCode(error)
       );
       res.status(status).json({ error: message });
+    }
+  });
+
+  /**
+   * Structured AI features (ai-intelligence). Dispatches to the server-side
+   * feature registry, validates structured trip input, calls the provider, and
+   * returns parsed JSON as `{ data, model }`. The prompt and output schema live
+   * in aiFeatures.js; the client never supplies them.
+   */
+  router.post('/ai/:feature', requireAuth, async (req, res) => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res
+        .status(503)
+        .json({ error: 'AI proxy is not configured (GEMINI_API_KEY missing).' });
+    }
+
+    const feature = getFeature(req.params.feature);
+    if (!feature) {
+      return res
+        .status(404)
+        .json({ error: `Unknown AI feature '${req.params.feature}'.` });
+    }
+
+    const input = req.body || {};
+    const validationError = feature.validate(input);
+    if (validationError) {
+      return res.status(400).json({ error: validationError });
+    }
+
+    const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
+    const prompt = feature.buildPrompt(input);
+
+    try {
+      const result = await generate({
+        apiKey,
+        baseURL: process.env.GEMINI_BASE_URL || undefined,
+        model,
+        prompt,
+        systemInstruction: feature.systemInstruction,
+      });
+
+      let data;
+      try {
+        data = parseAIJSON(result.text);
+      } catch {
+        return res
+          .status(502)
+          .json({ error: 'The AI returned an unreadable response. Please try again.' });
+      }
+
+      const outputError = feature.validateOutput ? feature.validateOutput(data) : null;
+      if (outputError) {
+        return res
+          .status(502)
+          .json({ error: 'The AI returned an unexpected response. Please try again.' });
+      }
+
+      res.json({ data, model });
+    } catch (error) {
+      respondWithProviderError(res, error);
     }
   });
 
