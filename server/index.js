@@ -19,6 +19,7 @@ const { openDatabase } = require('./db');
 const { createAuth, resolveTrustedOrigins } = require('./auth');
 const { createSyncRouter } = require('./sync');
 const { createSharingRouter } = require('./sharing');
+const { createPublicRouter } = require('./publicShare');
 const { createAIRouter } = require('./ai');
 
 /**
@@ -85,6 +86,11 @@ function createApp(opts = {}) {
 
   // Sharing API (invites, members, join; owner-gated management).
   app.use('/api/shares', createSharingRouter({ db, requireAuth }));
+
+  // Public read-only trip view (external-share; the link token is the
+  // credential, so no session here). Mounted before the /api catch-all AI
+  // router so its exact path always wins.
+  app.use('/api/public', createPublicRouter({ db }));
 
   // AI proxy (session-gated).
   app.use('/api', createAIRouter({ requireAuth }));

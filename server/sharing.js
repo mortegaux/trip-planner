@@ -23,6 +23,10 @@ const CODE_LENGTH = 10;
 const MAX_EXPIRES_IN_DAYS = 365;
 const MAX_USES = 100;
 
+// Public link tokens: same alphabet, 24 chars (~119 bits of entropy), shown
+// as six XXXX groups. Long enough to be unguessable, groupable for reading.
+const TOKEN_LENGTH = 24;
+
 /** Generate a raw invite code (uppercase, alphabet-only). */
 function generateCode() {
   let code = '';
@@ -45,6 +49,31 @@ function normalizeCode(raw) {
   if (typeof raw !== 'string') return null;
   const cleaned = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (cleaned.length !== CODE_LENGTH) return null;
+  for (const ch of cleaned) {
+    if (!CODE_ALPHABET.includes(ch)) return null;
+  }
+  return cleaned;
+}
+
+/** Generate a raw public-link token (uppercase, alphabet-only). */
+function generateToken() {
+  let token = '';
+  for (let i = 0; i < TOKEN_LENGTH; i++) {
+    token += CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)];
+  }
+  return token;
+}
+
+/** Display form: 24 chars -> six XXXX groups joined by hyphens. */
+function formatToken(token) {
+  return token.match(/.{1,4}/g).join('-');
+}
+
+/** Normalize a pasted token: same rules as codes, but the longer length. */
+function normalizeToken(raw) {
+  if (typeof raw !== 'string') return null;
+  const cleaned = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (cleaned.length !== TOKEN_LENGTH) return null;
   for (const ch of cleaned) {
     if (!CODE_ALPHABET.includes(ch)) return null;
   }
@@ -158,6 +187,89 @@ function createSharingRouter({ db, requireAuth }) {
 
     if (invite.revoked_at == null) {
       db.prepare('UPDATE trip_invites SET revoked_at = ? WHERE code = ?').run(Date.now(), code);
+    }
+    res.json({ revoked: true });
+  });
+
+  // ------------------------------------------------------------------
+  // Public links (owner only) - external-share V1
+  // ------------------------------------------------------------------
+
+  const publicLinkView = (row) => ({
+    token: formatToken(row.token),
+    tripId: row.trip_id,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+    revokedAt: row.revoked_at,
+  });
+
+  router.post('/trips/:tripId/public-links', requireAuth, (req, res) => {
+    const trip = getTrip(req.params.tripId);
+    if (!trip) return res.status(404).json({ error: 'Trip not found' });
+    if (trip.owner_id !== req.user.id) {
+      return res.status(403).json({ error: 'Only the trip owner can manage public links' });
+    }
+
+    const { expiresInDays } = req.body || {};
+    if (expiresInDays != null) {
+      const days = Number(expiresInDays);
+      if (!Number.isInteger(days) || days < 1 || days > MAX_EXPIRES_IN_DAYS) {
+        return res.status(400).json({ error: `expiresInDays must be an integer 1-${MAX_EXPIRES_IN_DAYS}` });
+      }
+    }
+
+    const now = Date.now();
+    let token;
+    let attempts = 0;
+    do {
+      token = generateToken();
+      attempts++;
+    } while (attempts < 10 && db.prepare('SELECT 1 FROM trip_public_links WHERE token = ?').get(token));
+    if (attempts >= 10) {
+      return res.status(500).json({ error: 'Could not generate a unique link token' });
+    }
+
+    const expiresAt = expiresInDays != null ? now + Number(expiresInDays) * 86400000 : null;
+    db.prepare(
+      `INSERT INTO trip_public_links (token, trip_id, created_by, created_at, expires_at, revoked_at)
+       VALUES (?, ?, ?, ?, ?, NULL)`
+    ).run(token, trip.id, req.user.id, now, expiresAt);
+
+    res.status(201).json({
+      link: publicLinkView({ token, trip_id: trip.id, created_at: now, expires_at: expiresAt, revoked_at: null }),
+      path: `/share/${formatToken(token)}`,
+    });
+  });
+
+  router.get('/trips/:tripId/public-links', requireAuth, (req, res) => {
+    const trip = getTrip(req.params.tripId);
+    if (!trip) return res.status(404).json({ error: 'Trip not found' });
+    if (trip.owner_id !== req.user.id) {
+      return res.status(403).json({ error: 'Only the trip owner can manage public links' });
+    }
+
+    // All links (revoked/expired included) so the owner sees full history;
+    // the client marks state from revokedAt / expiresAt.
+    const rows = db
+      .prepare('SELECT * FROM trip_public_links WHERE trip_id = ? ORDER BY created_at DESC')
+      .all(trip.id);
+    res.json({ links: rows.map(publicLinkView) });
+  });
+
+  router.delete('/public-links/:token', requireAuth, (req, res) => {
+    const token = normalizeToken(req.params.token);
+    if (!token) return res.status(404).json({ error: 'Link not found' });
+
+    const link = db.prepare('SELECT * FROM trip_public_links WHERE token = ?').get(token);
+    if (!link) return res.status(404).json({ error: 'Link not found' });
+
+    const trip = getTrip(link.trip_id);
+    if (!trip || trip.owner_id !== req.user.id) {
+      return res.status(403).json({ error: 'Only the trip owner can revoke this link' });
+    }
+
+    if (link.revoked_at == null) {
+      db.prepare('UPDATE trip_public_links SET revoked_at = ? WHERE token = ?').run(Date.now(), token);
     }
     res.json({ revoked: true });
   });
@@ -306,4 +418,12 @@ function createSharingRouter({ db, requireAuth }) {
   return router;
 }
 
-module.exports = { createSharingRouter, generateCode, formatCode, normalizeCode };
+module.exports = {
+  createSharingRouter,
+  generateCode,
+  formatCode,
+  normalizeCode,
+  generateToken,
+  formatToken,
+  normalizeToken,
+};

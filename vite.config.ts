@@ -4,6 +4,14 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Dev-only: same-origin /api calls (the public share page) hit the local
+  // server, mirroring the deployed stack where web + API share an origin.
+  // Authenticated clients use an absolute server URL and bypass this.
+  server: {
+    proxy: {
+      '/api': 'http://localhost:3001',
+    },
+  },
   plugins: [
     react(),
     VitePWA({

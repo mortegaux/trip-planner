@@ -136,6 +136,16 @@ CREATE TABLE IF NOT EXISTS trip_invites (
 );
 CREATE INDEX IF NOT EXISTS idx_trip_invites_trip ON trip_invites(trip_id);
 
+CREATE TABLE IF NOT EXISTS trip_public_links (
+  token TEXT PRIMARY KEY,
+  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  created_by TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER,
+  revoked_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_public_links_trip ON trip_public_links(trip_id);
+
 CREATE TABLE IF NOT EXISTS deleted_records (
   id TEXT NOT NULL,
   entity_type TEXT NOT NULL,
