@@ -15,7 +15,7 @@ Rule: one task = one commit = green gate (vitest frontend + server, tsc, lint, b
       T1 pass surfaced; add a regression test per fix (axe assertion, contrast
       pair, or targeted check). Never weaken an existing a11y test. Verify: full
       gate green + ledger statuses updated to fixed.
-- [ ] T3 WCAG 2.2 new AA criteria + target size + focus-not-obscured. Add scripted
+- [x] T3 WCAG 2.2 new AA criteria + target size + focus-not-obscured - scripted checks
       checks for 2.5.8 target size (>=24x24 or spacing), 2.4.11 focus not obscured
       under sticky topbar/BottomNav/toasts, 2.5.7 drag reorder keyboard
       announcement, 3.3.8 accessible auth, 3.2.6 consistent help, 3.3.7 redundant

@@ -60,18 +60,74 @@ gate to close T2 honestly:
 No fixes and no new regression tests (nothing to fix); T1 logged no
 minor/moderate findings either. T2 closed with the ledger unchanged.
 
+## T3 close - WCAG 2.2 new AA criteria + target size + focus-not-obscured
+
+Date: 2026-12-13. Method: real-browser measurement (Chrome via CDP, viewport
+emulation 1280x800 desktop / 390x844 mobile) against `vite preview` of the
+production build, plus scripted regression tests in `wcag22.test.tsx`. Occlusion
+was measured by focusing each interactive element, `scrollIntoView({block:
+'nearest'})`, and computing overlap against every `position:fixed|sticky`
+chrome element (excluding a chrome element that contains or is contained by the
+target). Target size measured every visible interactive element's rendered box
+against the 24x24 CSS px floor.
+
+### Findings fixed (both real, both measured, both regression-guarded)
+
+| Criterion | Surface | Finding | Fix | Verified |
+|---|---|---|---|---|
+| 2.4.11 Focus Not Obscured (Min) | Trip page, mobile 390x844 | The fixed 56px BottomNav parked over whatever the browser scrolled into view on focus: **26 of 44** focusable controls landed fully under it (e.g. "+ Add Activity" focused at top 795 / bottom 844, nav at 788-844, `elementFromPoint` at its centre returned the nav, not the button). No `scroll-margin` reserved the bottom chrome. | `scroll-margin-bottom: 96px; scroll-margin-top: 24px` on every interactive element (`index.css`). | Re-measured after rebuild: **0** content controls occluded (was 26). |
+| 2.5.8 Target Size (Min) | Trip Map tab | Leaflet's default attribution links (`Leaflet`, `OpenStreetMap`) rendered **14px** tall, under the 24px floor. | `padding: 5px 2px` on `.leaflet-control-attribution a` (`index.css`). | Re-measured: both links now **27px** tall. |
+
+### Scripted-criteria results (wcag22.test.tsx, 8 tests, all green)
+
+- **2.5.7 Dragging Movements** - itinerary drag handles are keyboard-focusable,
+  carry sortable semantics, and reorder works end-to-end via keyboard
+  (Space to lift, arrows to move, Space/Enter to drop). Pass.
+- **3.3.8 Accessible Authentication (Min)** - sign-in uses `autocomplete`
+  tokens (email/`current-password`), sign-up swaps to `new-password` + name
+  labels, and there are no challenge-like fields (no captcha / puzzle /
+  transcription). Pass.
+- **3.3.7 Redundant Entry** - quick-add pre-fills the day and never re-asks for
+  trip identity already provided. Pass.
+
+### 3.2.6 Consistent Help - documented (N/A)
+
+The app ships **no help / contact / FAQ mechanism** (the only grep hit was the
+word "helper" in a code comment). With no help content there is no help
+mechanism to be consistent about, so the criterion is trivially satisfied. If a
+help affordance is ever added it must appear in one consistent location. No fix
+required; logged here so the reasoning is on the record.
+
+### Minor / transient finding (documented, not fixed)
+
+The PWA install banner's `slideUp` entrance (0.2s, `translateY(100%)` ->
+`translateY(0)`, no `fill-mode`) briefly passes **over** the bottom nav while it
+slides into its resting position (`bottom: 56px`, i.e. above the nav). This is a
+~200ms transient during page load, not a persistent occlusion: the banner
+settles above the nav, and under `prefers-reduced-motion` the blanket block
+makes the animation instant (0.01ms) so those users never see the transit.
+2.4.11 targets persistent occlusion of focused content, so this is logged as
+minor rather than fixed - changing it would alter the intended slide-up design.
+
+### Gate
+
+Full gate re-run green after the fixes: frontend **370/370** (52 files, incl.
+the 8 new `wcag22` tests), server **66/66**, tsc + lint + build green.
+`tokenGate` and `contrastPairs` unaffected by the new CSS (no raw hex, no
+dangling tokens). T3 closed.
+
 ## Pending verification (not covered by automated axe)
 
 These need scripted or manual checks and are tracked against their tasks:
 
 | Criterion | What is checked | Task | Status |
 |---|---|---|---|
-| 2.4.11 Focus Not Obscured (Min) | focus never fully hidden under sticky topbar / BottomNav / toasts | T3 | pending |
-| 2.5.7 Dragging Movements | itinerary reorder has an announced keyboard / single-pointer alternative | T3 | pending |
-| 2.5.8 Target Size (Min) | interactive targets >= 24x24 CSS px (or spacing exception) | T3 | pending |
-| 3.2.6 Consistent Help | help/contact mechanism in a consistent place | T3 | pending |
-| 3.3.7 Redundant Entry | no re-entering info already provided in a flow | T3 | pending |
-| 3.3.8 Accessible Authentication (Min) | no cognitive-function test required to log in | T3 | pending |
+| 2.4.11 Focus Not Obscured (Min) | focus never fully hidden under sticky topbar / BottomNav / toasts | T3 | **fixed** (scroll-margin; was 26/44 occluded on mobile trip page, now 0; transient install-banner slide documented) |
+| 2.5.7 Dragging Movements | itinerary reorder has an announced keyboard / single-pointer alternative | T3 | **pass** (wcag22 scripted tests) |
+| 2.5.8 Target Size (Min) | interactive targets >= 24x24 CSS px (or spacing exception) | T3 | **fixed** (Leaflet attribution 14px -> 27px; all other surfaces already >= 24px) |
+| 3.2.6 Consistent Help | help/contact mechanism in a consistent place | T3 | **documented** (no help mechanism exists; trivially satisfied) |
+| 3.3.7 Redundant Entry | no re-entering info already provided in a flow | T3 | **pass** (wcag22 scripted tests) |
+| 3.3.8 Accessible Authentication (Min) | no cognitive-function test required to log in | T3 | **pass** (wcag22 scripted tests) |
 | 2.1.1 / 2.1.2 Keyboard, no traps | keyboard-only completes every core flow | T4 | pending |
 | 2.4.3 / 2.4.7 Focus order + visible | focus order sensible, indicator visible throughout | T4 | pending |
 | 1.4.4 / 1.4.10 Resize + Reflow | 200% zoom, 320px width | T5 | pending |

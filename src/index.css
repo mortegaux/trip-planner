@@ -114,6 +114,33 @@ input:focus, select:focus, textarea:focus {
 .text-danger { color: var(--color-danger); }
 .text-success { color: var(--color-success); }
 
+/* ---- WCAG 2.4.11 Focus Not Obscured (Minimum) ----
+   The fixed mobile bottom nav (56px, BottomNav.css @max-width:768px) parks
+   itself over whatever the browser scrolls into view on focus. Measured
+   2026-12-13 (390x844): 26/44 focusable controls on the trip page landed
+   fully under it. Reserving bottom scroll-margin on every interactive
+   element keeps focus visible above the chrome in every viewport. */
+a[href],
+button,
+input,
+select,
+textarea,
+summary,
+[tabindex]:not([tabindex="-1"]),
+[role="button"],
+[role="tab"] {
+  scroll-margin-bottom: 96px;
+  scroll-margin-top: 24px;
+}
+
+/* ---- WCAG 2.5.8 Target Size (Minimum) ----
+   Leaflet's default attribution links render ~14px tall (measured
+   2026-12-13 on the trip Map tab). Pad them to a 24px tap target. */
+.leaflet-control-attribution a {
+  display: inline-block;
+  padding: 5px 2px;
+}
+
 /* ---- Reduced Motion ----
    tokens.css zeroes --transition-* vars; this blanket block also catches
    hardcoded keyframe durations (spinners, fades) so nothing animates for

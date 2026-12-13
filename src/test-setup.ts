@@ -19,6 +19,12 @@ if (typeof HTMLDialogElement !== 'undefined') {
   }
 }
 
+// jsdom does not implement scrollIntoView; components and dnd-kit call it
+// on focus/activation, so make it a harmless no-op.
+if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = function () {};
+}
+
 // Polyfill full Storage interface for Node 22+ and jsdom
 class MemoryStorage implements Storage {
   private store = new Map<string, string>();
