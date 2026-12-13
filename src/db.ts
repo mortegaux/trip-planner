@@ -33,6 +33,8 @@ export interface Activity {
   sortOrder?: number;
   duration?: number;
   category?: ActivityCategory;
+  /** Epoch ms when the activity was checked off (trip-execution T1). */
+  completedAt?: number;
   status: 'suggested' | 'confirmed' | 'rejected';
   source: 'ai' | 'user';
   aiMetadata?: Record<string, unknown>;
