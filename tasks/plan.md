@@ -1,71 +1,33 @@
-# Plan: shared-trips
+# Plan: external-share V1
 
-Spec: `spec/SPEC-shared-trips.md`
-Prior module plans archived in `tasks/archive/`.
+Spec: `spec/SPEC-external-share.md` (frozen assumptions). Capability-map #4.
 
-## Frozen architecture decisions
+## Frozen decisions
 
-1. **Trip-scoped storage is the single source of truth.** Record tables key on
-   trip, not user. The per-user mirror is replaced, not supplemented.
-   `trips.owner_id` is the only ownership truth; `trip_members` holds
-   additional members only (owner rows are never duplicated into it).
-2. **Server-side ACL is absolute.** Every sync route and every sharing route
-   validates the session user against the trip ACL before reading or writing.
-   Client-side gating is UX only; the server never trusts client claims about
-   identity or membership.
-3. **Per-record rejection, not whole-push failure.** A push containing one
-   record for a trip the user cannot write reports that record under
-   `pushed.rejected` and applies the rest. Sync must stay resilient for
-   offline-first clients.
-4. **Memberships ride on the sync response.** `pull` is unchanged in shape
-   except it now spans all accessible trips; a sibling `memberships` array
-   (tripId + role) drives client tripAccess. No extra round trip.
-5. **Revocation = purge.** If a non-owned local trip disappears from
-   `memberships`, the client deletes it locally. Owned trips are exempt
-   (pre-first-sync records). This is deliberate: removed members must not keep
-   a live copy.
-6. **Invite codes, no email infra.** Codes are crypto-random (>= 10 chars),
-   optionally expiring and use-limited, revocable, redeemable only by signed-in
-   users, idempotent on re-join.
-7. **Migration is in-transaction and detectable.** Old schema = user_id column
-   on mirror tables. Migration resolves trip_id from stored JSON; unresolvable
-   legacy tombstones are dropped. Fresh DBs never run it.
-8. **Viewer read-only is enforced in UI via `useTripAccess`,** hiding edit
-   affordances on trip details (edit trip, activity CRUD, docs, Magic Wand,
-   budget edit) and showing a read-only banner. Server rejection is the
-   backstop, not the primary mechanism.
+1. **Same-origin public read API** (`/api/public/trips/:token`, no auth).
+   Owner-side management rides `/api/shares` (authenticated, owner-only).
+   Vite dev proxy `/api` -> `http://localhost:3001` so dev behaves like the
+   deployed same-origin stack.
+2. **Field-scope projection happens server-side.** The public route returns
+   an explicit allowlist (trip name/destination/dates; activity title/time/
+   date/location/category/duration). Notes, costs, budget, documents never
+   leave the server on this route. Tests assert the negative.
+3. **Token**: 128-bit CSPRNG over an unambiguous uppercase alphabet, formatted
+   XXXX-XXXX-XXXX-XXXX, stored/compared as issued (normalized on input).
+   Unknown / revoked / expired all return the same 404 shape.
+4. **Links are trip-owned**: survive member changes, cascade with the trip,
+   revocation is the only manual kill switch. Multiple live links per trip.
+5. **Public page** is a standalone route (`/share/:token`) outside the app
+   shell: no auth prompts, no sync, token-only CSS, themed via the existing
+   theme tokens (default Horizon), axe-clean.
+6. One task = one commit = green gate (frontend vitest + token gate, server
+   node --test, tsc, eslint, build).
 
-## Data-flow sketch (two users sharing a trip)
+## Risks / notes
 
-```
-A (owner)            server                     B (editor)
-create trip T   ->  trips(T, owner=A)
-invite B       ->  trip_invites(code)
-                   B redeems code        <-  trip_members(T, B, editor)
-push activity  ->  ACL: A owns T, ok
-pull                  -> memberships[T]=owner   pull -> tripAccess[T]=editor
-                   B edits activity (local record keeps tripId=T)
-push activity  ->  ACL: B member of T, ok (LWW vs stored)
-A pulls        ->  sees B's activity (same trip-scoped record)
-A removes B   ->  member row deleted
-B syncs       ->  memberships lacks T  ->  client purges T locally
-```
-
-## Testing strategy
-
-- Server: extend the real-session integration helpers. New
-  `server/__tests__/sharing.test.js` (invites/members/join lifecycle + ACL
-  matrix) and `server/__tests__/syncShared.test.js` (trip-scoped push/pull,
-  per-record rejection, tombstone propagation, purge signal). Migration test
-  builds a hand-crafted old-schema DB and asserts the upgrade.
-- Frontend: `tripAccess` lifecycle + push filter + purge-on-revoke in
-  `syncEngine.test.ts` (or a new `sharedSync.test.ts`); ShareDialog and join
-  flow component tests with axe across themes; scoped-query updates covered by
-  existing dashboard/details tests plus new cases.
-- Gate per task: `npx vitest run` (frontend), `cd server && npx vitest run`,
-  `npm run build`, `npm run lint`.
-
-## Task order
-
-See `tasks/todo.md`. T1 (server storage+ACL) and T2 (sharing API) are the
-multi-user core; T3 client data layer; T4 UI; T5 gate + docs close.
+- The public page must NOT boot the sync engine or auth client (no side
+  effects, no network calls beyond the one public GET).
+- Dev proxy must not shadow the absolute-URL clients (they bypass it by
+  design; only same-origin calls use it).
+- Expiry comparison uses server millis; tests stub time via explicit
+  expires_at values, never real clocks.

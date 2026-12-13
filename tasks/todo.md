@@ -1,28 +1,16 @@
-# Tasks: shared-trips
+# Tasks: external-share V1
 
-Spec: `spec/SPEC-shared-trips.md` | Plan: `tasks/plan.md`
-Rule: one task = one commit = green gate (vitest frontend + server, tsc, lint, build).
-
-- [x] T1 Server: trip-scoped storage + ACL in sync. New schema (trips.owner_id,
-      activities/documents keyed by trip, trip_members, trip_invites, trip-scoped
-      deleted_records) + in-transaction migration from the legacy per-user mirror.
-      sync.js: per-record ACL validation on push (trips before children, tombstones
-      last, per-record rejection report), pull spans all accessible trips, fresh
-      membership trips bypass the since-filter, memberships array in responses,
-      deletion tombstones reach former members via surviving member rows.
-      Tests: syncShared.test.js, migration.test.js, updated sync.test.js.
-- [x] T2 Server: sharing API. server/sharing.js at /api/shares: invite create/list/
-      revoke, join (idempotent, expiry/use-limit/revocation checks), member list,
-      role change, member remove/leave. Owner-only management, 403/404/409/410
-      semantics, no cross-owner leaks. Tests: sharing.test.js.
-- [x] T3 Client: data layer. Dexie v12 (tripAccess table, tombstone tripId +
-      backfill), syncEngine: writable-trip push filter, memberships -> tripAccess,
-      purge-on-revoke, join seeding via next sync. Access-aware scoped queries
-      (trips visible if owned OR in tripAccess; all records of an accessible trip
-      visible). useTripAccess hook. Tests.
-- [x] T4 UI: ShareDialog (member list, invite create/copy/revoke, role change,
-      remove; read-only for non-owners), join flow on dashboard + ?join= deep link,
-      viewer read-only gating (banner + hidden edit affordances). Token-only CSS,
-      axe 0 serious/critical in all 3 themes. Tests.
-- [x] T5 Module close: full gate re-verified, HERMES_ACTIVITY.md entry,
-      screenshots, spec/todo status updates, push.
+- [ ] T1 Server: public link storage + API. trip_public_links table in
+      db.js (+ cascade), owner-only create/list/revoke on /api/shares,
+      unauthenticated GET /api/public/trips/:token with server-side
+      allowlist projection and uniform 404 for unknown/revoked/expired,
+      vite dev proxy. Tests: sharingPublic.test.js (lifecycle, ACL,
+      projection negatives, cascade, token shape).
+- [ ] T2 Client: public link management + public view page. ShareDialog
+      "Public link" section (create with expiry, copy link, revoke),
+      same-origin publicClient, /share/:token route with standalone
+      read-only page + invalid/expired state, axe scan, token-only CSS.
+      Tests: ShareDialog public section, PublicShare page states.
+- [ ] T3 Module close: full gate, HERMES_ACTIVITY.md entry, screenshots
+      (owner ShareDialog + public page, all 3 themes), spec/todo status,
+      push.
