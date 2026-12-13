@@ -66,6 +66,18 @@ function sumCost(activities: Activity[]): number {
 }
 
 /**
+ * Inclusive day count for a trip range, or null when the range is missing,
+ * unparseable, or inverted. DST-safe: local-midnight difference, rounded.
+ */
+export function countTripDays(startDate?: string, endDate?: string): number | null {
+  if (!isRealDate(startDate) || !isRealDate(endDate)) return null;
+  const start = parseLocalDate(startDate);
+  const end = parseLocalDate(endDate);
+  if (end.getTime() < start.getTime()) return null;
+  return Math.round((end.getTime() - start.getTime()) / 86400000) + 1;
+}
+
+/**
  * Build the trip's day scaffold. Never throws; degrades to activity-only
  * grouping when the trip range is unusable.
  */

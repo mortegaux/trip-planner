@@ -25,6 +25,23 @@ describe('TripDashboard', () => {
     expect(await screen.findByText('Japan 2026')).toBeInTheDocument();
   });
 
+  it('shows an inclusive days chip on trip cards', async () => {
+    await db.trips.add({ name: 'Lisbon', startDate: '2027-04-02', endDate: '2027-04-05' } as unknown as import('../db').Trip);
+    await db.trips.add({ name: 'Pop-in', startDate: '2027-05-01', endDate: '2027-05-01' } as unknown as import('../db').Trip);
+    render(<MemoryRouter><ToastProvider><TripDashboard /></ToastProvider></MemoryRouter>);
+    expect(await screen.findByText('Lisbon')).toBeInTheDocument();
+    const chips = screen.getAllByTestId('trip-days-chip');
+    expect(chips.some((c) => c.textContent === '4 days')).toBe(true);
+    expect(chips.some((c) => c.textContent === '1 day')).toBe(true);
+  });
+
+  it('omits the days chip when the trip range is unusable', async () => {
+    await db.trips.add({ name: 'No dates', startDate: '', endDate: '' } as unknown as import('../db').Trip);
+    render(<MemoryRouter><ToastProvider><TripDashboard /></ToastProvider></MemoryRouter>);
+    expect(await screen.findByText('No dates')).toBeInTheDocument();
+    expect(screen.queryByTestId('trip-days-chip')).not.toBeInTheDocument();
+  });
+
   it('creates a new trip via the form', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><ToastProvider><TripDashboard /></ToastProvider></MemoryRouter>);

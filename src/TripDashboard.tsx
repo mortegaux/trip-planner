@@ -2,15 +2,27 @@ import React, { useState, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { db, deleteTripWithTombstone, getCurrentUserId, getScopedTrips } from './db';
-import type { TripRole } from './db';
+import type { Trip, TripRole } from './db';
 import { useToast } from './context/ToastContext';
 import { importTrip } from './utils/importTrip';
 import { parseLocalDate } from './utils/dates';
+import { countTripDays } from './utils/tripDays';
 import { runSync } from './utils/syncEngine';
 import ConfirmDialog from './components/ConfirmDialog';
 import JoinTripDialog from './components/JoinTripDialog';
 import { WelcomeOverlay } from './components/WelcomeOverlay';
 import './TripDashboard.css';
+
+/** "N days" chip on trip cards; renders nothing for unusable ranges. */
+const TripDaysChip: React.FC<{ trip: Pick<Trip, 'startDate' | 'endDate'> }> = ({ trip }) => {
+  const days = countTripDays(trip.startDate, trip.endDate);
+  if (days === null) return null;
+  return (
+    <span className="trip-meta-item" data-testid="trip-days-chip">
+      {days} {days === 1 ? 'day' : 'days'}
+    </span>
+  );
+};
 
 const TripDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -208,6 +220,7 @@ const TripDashboard: React.FC = () => {
                 {parseLocalDate(trip.startDate).toLocaleDateString()} — {parseLocalDate(trip.endDate).toLocaleDateString()}
               </p>
               <div className="trip-card-meta">
+                <TripDaysChip trip={trip} />
                 {activityCounts?.[trip.id!] !== undefined && (
                   <span className="trip-meta-item">{activityCounts[trip.id!]} activities</span>
                 )}

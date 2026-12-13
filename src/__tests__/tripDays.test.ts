@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getTripDays } from '../utils/tripDays';
+import { getTripDays, countTripDays } from '../utils/tripDays';
 import type { Activity } from '../db';
 
 const act = (over: Partial<Activity> & { id: string; date: string }): Activity => ({
@@ -172,5 +172,28 @@ describe('getTripDays', () => {
     const snapshot = input.map((a) => a.id);
     getTripDays({ startDate: '2027-04-02', endDate: '2027-04-02' }, input);
     expect(input.map((a) => a.id)).toEqual(snapshot);
+  });
+});
+
+describe('countTripDays', () => {
+  it('counts inclusively', () => {
+    expect(countTripDays('2027-04-02', '2027-04-05')).toBe(4);
+    expect(countTripDays('2027-04-02', '2027-04-02')).toBe(1);
+  });
+
+  it('returns null for missing, unparseable, or inverted ranges', () => {
+    expect(countTripDays(undefined, '2027-04-05')).toBeNull();
+    expect(countTripDays('2027-02-30', '2027-03-02')).toBeNull();
+    expect(countTripDays('2027-04-05', '2027-04-02')).toBeNull();
+    expect(countTripDays('', '')).toBeNull();
+  });
+
+  it('is DST-safe across a spring-forward boundary', () => {
+    // US DST starts 2027-03-14; the 23-hour day must still count as one day.
+    expect(countTripDays('2027-03-13', '2027-03-15')).toBe(3);
+  });
+
+  it('counts across a year boundary', () => {
+    expect(countTripDays('2026-12-30', '2027-01-02')).toBe(4);
   });
 });
