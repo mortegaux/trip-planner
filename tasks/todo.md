@@ -3,7 +3,7 @@
 Spec: `spec/SPEC-wcag-audit.md` | Plan: `tasks/plan.md`
 Rule: one task = one commit = green gate (vitest frontend + server, tsc, lint, build).
 
-- [ ] T1 Audit harness + first-pass ledger. Create `spec/audits/wcag-2.2-aa.md`
+- [x] T1 Audit harness + first-pass ledger. Create `spec/audits/wcag-2.2-aa.md`
       (columns: criterion, surface, severity, fix, status). Add a route-level axe
       suite (`src/__tests__/routesA11y.test.tsx`) rendering `/` (TripDashboard),
       `/trip/:id` (TripDetails + each tab), `/share/:data` (ShareImport), and the
