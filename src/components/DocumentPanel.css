@@ -24,7 +24,7 @@
   text-transform: uppercase;
   font-weight: var(--font-bold);
   display: block;
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   letter-spacing: 0.05em;
 }
 

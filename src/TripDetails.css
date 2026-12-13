@@ -35,7 +35,7 @@
 
 .magic-wand-btn {
   background: var(--color-primary-light);
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   border: 1px solid var(--color-primary);
   width: 40px;
   height: 40px;

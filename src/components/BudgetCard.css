@@ -43,7 +43,7 @@
 }
 
 .budget-value--primary {
-  color: var(--color-primary);
+  color: var(--color-accent-text);
 }
 
 .budget-value--positive {

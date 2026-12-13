@@ -4,7 +4,7 @@
 
 .location-indicator {
   font-size: var(--text-xs);
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   margin: 0;
   font-weight: var(--font-medium);
 }
@@ -27,7 +27,7 @@
   padding: var(--space-3) var(--space-4);
   background: var(--color-surface);
   border: 2px dashed var(--color-border);
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
   border-radius: var(--radius-lg);

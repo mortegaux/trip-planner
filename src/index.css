@@ -40,7 +40,7 @@ h2 { font-size: var(--text-xl);  font-weight: var(--font-semibold); }
 h3 { font-size: var(--text-lg);  font-weight: var(--font-semibold); }
 
 a {
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   text-decoration: none;
 }
 

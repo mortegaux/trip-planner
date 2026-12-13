@@ -351,7 +351,7 @@
 .btn-text {
   background: transparent;
   border: none;
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   cursor: pointer;
   font-size: var(--text-sm);
   padding: 0;

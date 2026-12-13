@@ -32,6 +32,9 @@
   --color-primary-hover: #7dd3fc;
   --color-primary-light: #0c4a6e;
   --color-primary-text:  #06283d;
+  /* Accent as small text on bg/surface. Same as primary here (cyan clears
+     4.5:1 on the dark substrate); Signal needs a deeper variant. */
+  --color-accent-text:   #38bdf8;
 
   --color-accent:        #38bdf8;
   --color-highlight:     #facc15;
@@ -79,19 +82,23 @@
 
   --color-text:          #2a2620;
   --color-text-secondary:#6f675a;
-  --color-text-muted:    #8d8474;
+  /* Deepened so muted text clears 4.5:1 on paper (#8d8474 landed at 3.28). */
+  --color-text-muted:    #726a5a;
 
   --color-primary:       #1e3a5f;
   --color-primary-hover: #16304f;
   --color-primary-light: #dde7f1;
   --color-primary-text:  #ffffff;
+  /* Accent as small text on bg/surface. Navy clears 4.5:1 on paper. */
+  --color-accent-text:   #1e3a5f;
 
   --color-accent:        #b45309;
   --color-highlight:     #4d7251;
 
   --color-success:       #4d7251;
   --color-success-light: #dfe9df;
-  --color-warning:       #b45309;
+  /* Deepened rust: #b45309 landed at 4.46:1 on paper, just under AA. */
+  --color-warning:       #a84a08;
   --color-warning-light: #f5e3cf;
   --color-danger:        #a83a2a;
   --color-danger-hover:  #8f2f22;
@@ -133,19 +140,27 @@
 
   --color-text:          #111110;
   --color-text-secondary:#57534e;
-  --color-text-muted:    #78716c;
+  /* Deepened so muted text clears 4.5:1 on cream (#78716c landed at 4.29). */
+  --color-text-muted:    #726c66;
 
   --color-primary:       #ff4d00;
-  --color-primary-hover: #e04400;
+  /* Lightened a touch: at #e04400 the ink button label measured 4.496:1,
+     a hair under AA. */
+  --color-primary-hover: #e64700;
   --color-primary-light: #ffe4d6;
   --color-primary-text:  #111110;
+  /* Accent as small text on bg/surface. Electric #ff4d00 only clears ~3:1 on
+     cream, so small accent text uses a deeper burnt orange in the same hue
+     family; the electric orange stays on fills, borders, and large accents. */
+  --color-accent-text:   #c2410c;
 
   --color-accent:        #ff4d00;
   --color-highlight:     #ff4d00;
 
-  --color-success:       #1a7f4e;
+  --color-success:       #19784a;
   --color-success-light: #d9ede2;
-  --color-warning:       #b45309;
+  /* Deepened rust: #b45309 landed at 4.49:1 on cream, just under AA. */
+  --color-warning:       #a84a08;
   --color-warning-light: #f5e3cf;
   --color-danger:        #b91c1c;
   --color-danger-hover:  #991b1b;

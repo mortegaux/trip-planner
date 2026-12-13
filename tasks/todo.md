@@ -40,5 +40,20 @@ Rule: one task = one commit = green gate (vitest + tsc + lint + build).
       axe-core (frozen decision #5) + `primitivesA11y.test.tsx`: axe scan of all 9 primitives in
       horizon/fieldnotes/signal, 0 serious/critical each. Full gate green: 152 tests, tsc, lint,
       build.
-- [ ] T5 A11y verification: axe in 3 themes, contrast pairs, touch targets
+- [x] T5 A11y verification: axe in 3 themes, contrast pairs, touch targets
+      Done 2026-12-12: three new gates. (1) contrastPairs.test.ts computes WCAG
+      ratios straight from tokens.css - 16 real text pairs x 3 themes, all must
+      clear 4.5:1. It caught 7 real failures: Field Notes muted (3.28) and
+      Signal muted/warning/success/primary-hover all 4.29-4.50 (hair under AA),
+      plus Signal's electric orange #ff4d00 is only ~3:1 on cream as text.
+      Fixes: new --color-accent-text token (Signal gets deeper burnt #c2410c for
+      small text, electric orange stays on fills/borders); 13 accent-as-text CSS
+      sites switched to it; muted darkened in both light themes; warning rust
+      #b45309 -> #a84a08; Signal success #1a7f4e -> #19784a; Signal
+      primary-hover #e04400 -> #e64700 (ink label was 4.496:1). (2)
+      appShellA11y.test.tsx: axe over the rendered app shell in all 3 themes, 0
+      serious/critical. (3) touchTargets.test.ts: declared-size audit - topbar
+      icon buttons 36px, bottom nav 56px (44 preferred met), theme-picker option
+      content 30px, drag handle 24px via padding + 16px grip. Full gate green:
+      163 tests, tsc, lint, build.
 - [ ] T6 Module close: full gate, theme screenshots, HERMES_ACTIVITY, push

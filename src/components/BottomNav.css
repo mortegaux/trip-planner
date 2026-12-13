@@ -33,7 +33,7 @@
   }
 
   .bottom-nav-item.active {
-    color: var(--color-primary);
+    color: var(--color-accent-text);
   }
 
   .bottom-nav-item:hover {

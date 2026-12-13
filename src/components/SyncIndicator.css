@@ -25,7 +25,7 @@
 }
 
 .sync-indicator--syncing {
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   border-color: var(--color-primary-light);
 }
 
