@@ -1,5 +1,5 @@
 import { db, ACTIVITY_CATEGORIES } from '../db';
-import type { Activity, Trip, ActivityCategory } from '../db';
+import type { Activity, Trip, ActivityCategory, PackingItem as PackingItemRecord } from '../db';
 import { getServerUrl } from './cloudConfig';
 
 export interface AIPlanningPrompt {
@@ -161,7 +161,7 @@ export interface RefineResult {
 
 export interface PackingItem {
   name: string;
-  category: string;
+  category?: string;
   quantity?: number;
   reason?: string;
 }
@@ -334,4 +334,35 @@ export async function applyBudgetEstimates(
   if (updates.length === 0) return 0;
   await db.activities.bulkUpdate(updates);
   return updates.length;
+}
+
+/**
+ * Applies an AI packing list by REPLACING the trip's current list with the
+ * generated items (fresh-start semantics; packing lists are cheap to regenerate).
+ * Items land unchecked; check-off is a separate user action. Skips items with a
+ * blank name. Returns the written records.
+ */
+export async function applyPackingList(
+  tripId: string,
+  result: PackingResult
+): Promise<PackingItemRecord[]> {
+  const now = new Date().toISOString();
+  const items: PackingItemRecord[] = (result.items || [])
+    .filter((i) => i && typeof i.name === 'string' && i.name.trim() !== '')
+    .map((i) => ({
+      id: crypto.randomUUID(),
+      tripId,
+      name: i.name.trim(),
+      category: (i.category || 'Other').trim() || 'Other',
+      checked: false,
+      quantity: i.quantity,
+      reason: i.reason,
+      updatedAt: now,
+    }));
+
+  await db.transaction('rw', db.packingItems, async () => {
+    await db.packingItems.where('tripId').equals(tripId).delete();
+    if (items.length > 0) await db.packingItems.bulkAdd(items);
+  });
+  return items;
 }

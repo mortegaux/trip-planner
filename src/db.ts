@@ -53,6 +53,23 @@ export interface Document {
   updatedAt?: string;
 }
 
+/**
+ * A packing-list item (ai-intelligence T5). Shape is sync-compatible (id,
+ * tripId, userId, updatedAt) so it can ride the generic mirror later without a
+ * further migration. Local-only in V1.
+ */
+export interface PackingItem {
+  id: string;
+  tripId: string;
+  userId?: string;
+  name: string;
+  category: string;
+  checked: boolean;
+  quantity?: number;
+  reason?: string;
+  updatedAt?: string;
+}
+
 export interface AISession {
   id: string; // Changed to UUID for Sync
   userId?: string; // Scoped multi-tenancy identifier
@@ -126,6 +143,7 @@ export const db = new Dexie('TripPlannerDB') as Dexie & {
   // parameter only needs to satisfy keyof TripAccess.
   tripAccess: EntityTable<TripAccess, 'tripId'>;
   syncMeta: EntityTable<SyncMeta, 'key'>;
+  packingItems: EntityTable<PackingItem, 'id'>;
 };
 
 // Schema definition
@@ -274,6 +292,20 @@ db.version(12).stores({
   });
 });
 
+// Version 13: AI packing lists (ai-intelligence T5). Additive: a new
+// packingItems table. Shape is sync-compatible for a future generic-mirror
+// pass; local-only in V1. No data migration required (new table starts empty).
+db.version(13).stores({
+  trips: 'id, userId, name, startDate, endDate, updatedAt',
+  activities: 'id, tripId, userId, date, sortOrder, category, updatedAt',
+  documents: 'id, tripId, userId, category, updatedAt',
+  aiSessions: 'id, userId, timestamp',
+  deletedRecords: 'id, userId, tripId, entityType, deletedAt',
+  tripAccess: '[userId+tripId], userId, role, updatedAt',
+  syncMeta: 'key',
+  packingItems: 'id, tripId, userId, checked, updatedAt'
+});
+
 // Automatic ID, userId, and updatedAt timestamp hooks
 db.trips.hook('creating', function (primKey, obj: Trip) {
   if (!obj.id) obj.id = (typeof primKey === 'string' && primKey) ? primKey : crypto.randomUUID();
@@ -308,6 +340,19 @@ db.documents.hook('creating', function (primKey, obj: Document) {
   return obj.id;
 });
 db.documents.hook('updating', function (this: unknown, modifications: unknown) {
+  const mods = modifications as Record<string, unknown>;
+  if (!mods.updatedAt) {
+    return { ...mods, updatedAt: new Date().toISOString() };
+  }
+});
+
+db.packingItems.hook('creating', function (primKey, obj: PackingItem) {
+  if (!obj.id) obj.id = (typeof primKey === 'string' && primKey) ? primKey : crypto.randomUUID();
+  if (!obj.userId) obj.userId = getCurrentUserId();
+  if (!obj.updatedAt) obj.updatedAt = new Date().toISOString();
+  return obj.id;
+});
+db.packingItems.hook('updating', function (this: unknown, modifications: unknown) {
   const mods = modifications as Record<string, unknown>;
   if (!mods.updatedAt) {
     return { ...mods, updatedAt: new Date().toISOString() };

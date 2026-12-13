@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Wand2, Users, Sun, Sparkles } from 'lucide-react';
+import { Wand2, Users, Sun, Sparkles, ClipboardList } from 'lucide-react';
 import { db, deleteActivityWithTombstone, deleteDocumentWithTombstone, getCurrentUserId, getScopedActivities, getScopedDocuments, hasTripAccess } from './db';
 import type { Activity, Document, ActivityCategory } from './db';
 import { useToast } from './context/ToastContext';
@@ -21,6 +21,7 @@ import ShareDialog from './components/ShareDialog';
 import { MagicWandModal } from './components/MagicWandModal';
 import { RefineModal } from './components/RefineModal';
 import { BudgetEstimateModal } from './components/BudgetEstimateModal';
+import { PackingModal } from './components/PackingModal';
 import './TripDetails.css';
 
 const TripDetails: React.FC = () => {
@@ -60,6 +61,7 @@ const TripDetails: React.FC = () => {
   const [isMagicWandOpen, setIsMagicWandOpen] = useState(false);
   const [isRefineOpen, setIsRefineOpen] = useState(false);
   const [isBudgetEstimateOpen, setIsBudgetEstimateOpen] = useState(false);
+  const [isPackingOpen, setIsPackingOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   // Day-timeline quick-add: date handed to ActivityForm's initialDate.
   const [quickAddDate, setQuickAddDate] = useState<string | undefined>();
@@ -246,6 +248,16 @@ const TripDetails: React.FC = () => {
               <Wand2 size={20} />
             </button>
           )}
+          {canEdit && (
+            <button
+              className="share-btn"
+              onClick={() => setIsPackingOpen(true)}
+              title="Packing list"
+              aria-label="Packing list"
+            >
+              <ClipboardList size={20} />
+            </button>
+          )}
           <ExportButton
             trip={trip}
             activities={activities || []}
@@ -404,6 +416,15 @@ const TripDetails: React.FC = () => {
             setIsBudgetEstimateOpen(false);
             showToast('Budget estimates applied!');
           }}
+        />
+      )}
+
+      {isPackingOpen && (
+        <PackingModal
+          tripId={tripId!}
+          trip={trip}
+          activities={activities || []}
+          onClose={() => setIsPackingOpen(false)}
         />
       )}
     </div>
