@@ -10,8 +10,8 @@
  * (local-only mode). A 401 flips the shared signed-out flag once instead of
  * retrying in a loop.
  */
-import { db, cleanupOrphanedRecords, getCurrentUserId } from '../db';
-import type { Trip, Activity, Document, DeletedRecord } from '../db';
+import { db, cleanupOrphanedRecords, getCurrentUserId, purgeTripLocally } from '../db';
+import type { Trip, Activity, Document, DeletedRecord, TripRole } from '../db';
 import { getServerUrl, isCloudEnabled } from './cloudConfig';
 import { markSignedOut, isSignedOut } from './authClient';
 
@@ -45,8 +45,15 @@ export interface SyncResponse {
       documents: number;
       deleted: number;
     };
+    /** Records the server refused (ACL). Older servers omit this. */
+    rejected?: Array<{ id: string | null; entityType: string; tripId: string | null; reason: string }>;
   };
   pull: SyncPullPayload;
+  /**
+   * Server-granted memberships (owned trips included, role 'owner'). Older
+   * servers omit this; the client then keeps whatever tripAccess it has.
+   */
+  memberships?: Array<{ tripId: string; role: TripRole }>;
 }
 
 export interface SyncResult {
@@ -55,6 +62,8 @@ export interface SyncResult {
   pushedCount: number;
   pulledCount: number;
   conflictsResolved: number;
+  /** Shared trips removed locally because the server revoked access. */
+  purgedTrips?: number;
   error?: string;
   /** Set when no network call was made, with the reason. */
   skipped?: 'local-only' | 'signed-out';
@@ -291,6 +300,41 @@ export async function mergePulledChanges(
 }
 
 /**
+ * Refresh the local tripAccess mirror from the server's memberships array and
+ * purge local copies of trips whose access was revoked (a trip that is not
+ * mine locally and no longer appears in memberships). Owned and legacy
+ * (no userId) local trips are exempt: they may predate the first sync.
+ *
+ * Exported for tests; in production only runSync calls it.
+ */
+export async function applyMemberships(
+  memberships: Array<{ tripId: string; role: TripRole }>,
+  userId: string
+): Promise<{ purged: number }> {
+  const now = new Date().toISOString();
+  const membershipIds = new Set(memberships.map((m) => m.tripId));
+
+  // Purge BEFORE rewriting tripAccess: the membership set is the source of
+  // truth, and purgeTripLocally removes the per-user access row too.
+  let purged = 0;
+  const localTrips = await db.trips.toArray();
+  for (const trip of localTrips) {
+    if (!trip.userId || trip.userId === userId) continue; // owned or legacy: exempt
+    if (membershipIds.has(trip.id)) continue;
+    await purgeTripLocally(trip.id, userId);
+    purged++;
+  }
+
+  await db.tripAccess.where('userId').equals(userId).delete();
+  if (memberships.length > 0) {
+    await db.tripAccess.bulkPut(
+      memberships.map((m) => ({ userId, tripId: m.tripId, role: m.role, updatedAt: now }))
+    );
+  }
+  return { purged };
+}
+
+/**
  * Main sync: mirror local IndexedDB state with the configured server in one
  * round trip. Never makes a network call in local-only mode or while signed
  * out; a 401 marks the shared signed-out state exactly once.
@@ -345,11 +389,21 @@ export async function runSync(options?: {
     // 1. Clean up local orphaned child records before syncing
     await cleanupOrphanedRecords(syncUserId);
 
-    // 2. Fetch local records scoped to the current user
-    const allTrips = (await db.trips.toArray()).filter(t => t.userId === syncUserId);
-    const allActivities = (await db.activities.toArray()).filter(a => a.userId === syncUserId);
-    const allDocuments = (await db.documents.toArray()).filter(d => d.userId === syncUserId);
-    const allTombstones = (await db.deletedRecords.toArray()).filter(r => r.userId === syncUserId);
+    // 2. Fetch local records for trips this identity may WRITE: trips it owns
+    // locally plus trips where the server granted owner/editor access.
+    // Viewer trips never upload (the server would reject them anyway).
+    const accessRows = await db.tripAccess.where('userId').equals(syncUserId).toArray();
+    const writableTripIds = new Set(
+      accessRows.filter((a) => a.role === 'owner' || a.role === 'editor').map((a) => a.tripId)
+    );
+    const localTrips = await db.trips.toArray();
+    for (const t of localTrips) {
+      if (t.userId === syncUserId) writableTripIds.add(t.id);
+    }
+    const allTrips = localTrips.filter((t) => writableTripIds.has(t.id));
+    const allActivities = (await db.activities.toArray()).filter((a) => writableTripIds.has(a.tripId));
+    const allDocuments = (await db.documents.toArray()).filter((d) => writableTripIds.has(d.tripId));
+    const allTombstones = (await db.deletedRecords.toArray()).filter((r) => r.userId === syncUserId);
 
     const localTombstoneMap = new Map<string, DeletedRecord>(
       allTombstones.map(t => [t.id, t])
@@ -434,6 +488,15 @@ export async function runSync(options?: {
       localTombstoneMap
     );
 
+    // 5b. Apply server memberships: refresh tripAccess and purge local copies
+    // of trips whose access was revoked. Older servers omit memberships; the
+    // local mirror is then left untouched.
+    let purgedTrips = 0;
+    if (Array.isArray(data.memberships)) {
+      const result = await applyMemberships(data.memberships, syncUserId);
+      purgedTrips = result.purged;
+    }
+
     // 6. Clear tombstones that were successfully pushed
     const pushedTombstoneIds = allTombstones.map(t => t.id);
     if (pushedTombstoneIds.length > 0) {
@@ -460,6 +523,7 @@ export async function runSync(options?: {
       pushedCount: totalPushed,
       pulledCount,
       conflictsResolved,
+      purgedTrips,
     };
 
     notifySyncState(serverTimestamp || currentLastSync);

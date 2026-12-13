@@ -62,8 +62,25 @@ export interface AISession {
 export interface DeletedRecord {
   id: string;
   userId?: string; // Scoped multi-tenancy identifier
+  /** Trip the record belonged to; required by the trip-scoped sync contract. */
+  tripId?: string;
   entityType: 'trip' | 'activity' | 'document';
   deletedAt: string;
+}
+
+export type TripRole = 'owner' | 'editor' | 'viewer';
+
+/**
+ * Local mirror of server-side trip memberships (shared-trips V1). Written
+ * ONLY by the sync engine from the server's memberships array; UI code reads
+ * it, never writes it. Keyed per user so an account switch on a shared device
+ * never leaks the previous user's access.
+ */
+export interface TripAccess {
+  userId: string;
+  tripId: string;
+  role: TripRole;
+  updatedAt: string;
 }
 
 export interface SyncMeta {
@@ -102,6 +119,9 @@ export const db = new Dexie('TripPlannerDB') as Dexie & {
   documents: EntityTable<Document, 'id'>;
   aiSessions: EntityTable<AISession, 'id'>;
   deletedRecords: EntityTable<DeletedRecord, 'id'>;
+  // Compound primary key in the Dexie schema ('[userId+tripId]'); the type
+  // parameter only needs to satisfy keyof TripAccess.
+  tripAccess: EntityTable<TripAccess, 'tripId'>;
   syncMeta: EntityTable<SyncMeta, 'key'>;
 };
 
@@ -219,6 +239,38 @@ db.version(11).stores({
   ]);
 });
 
+// Version 12: Shared trips - tripAccess mirror + trip-scoped tombstones
+db.version(12).stores({
+  trips: 'id, userId, name, startDate, endDate, updatedAt',
+  activities: 'id, tripId, userId, date, sortOrder, category, updatedAt',
+  documents: 'id, tripId, userId, category, updatedAt',
+  aiSessions: 'id, userId, timestamp',
+  deletedRecords: 'id, userId, tripId, entityType, deletedAt',
+  tripAccess: '[userId+tripId], userId, role, updatedAt',
+  syncMeta: 'key'
+}).upgrade(async tx => {
+  // Backfill tripId onto existing tombstones so the trip-scoped server
+  // contract can validate them. Trip tombstones carry their own id; child
+  // tombstones resolve through their (still-local) parent record when present.
+  const activities = await tx.table('activities').toArray();
+  const documents = await tx.table('documents').toArray();
+  const tripIdByActivity = new Map(activities.map(a => [a.id, a.tripId]));
+  const tripIdByDocument = new Map(documents.map(d => [d.id, d.tripId]));
+
+  return tx.table('deletedRecords').toCollection().modify((tombstone: DeletedRecord) => {
+    if (tombstone.tripId) return;
+    if (tombstone.entityType === 'trip') {
+      tombstone.tripId = tombstone.id;
+    } else if (tombstone.entityType === 'activity') {
+      const resolved = tripIdByActivity.get(tombstone.id);
+      if (resolved) tombstone.tripId = resolved;
+    } else if (tombstone.entityType === 'document') {
+      const resolved = tripIdByDocument.get(tombstone.id);
+      if (resolved) tombstone.tripId = resolved;
+    }
+  });
+});
+
 // Automatic ID, userId, and updatedAt timestamp hooks
 db.trips.hook('creating', function (primKey, obj: Trip) {
   if (!obj.id) obj.id = (typeof primKey === 'string' && primKey) ? primKey : crypto.randomUUID();
@@ -327,25 +379,59 @@ export async function migrateLocalIdentity(userId: string): Promise<{ migrated: 
 }
 
 /**
- * Scoped query helpers for multi-tenancy.
+ * Scoped query helpers for multi-tenancy + shared trips.
+ *
+ * A trip is visible when the user owns it locally OR holds a server-granted
+ * membership row (tripAccess). Within an accessible trip, ALL records are
+ * visible regardless of which member created them - that is the point of
+ * sharing. Records of trips the user cannot access are never returned.
  */
+
+/** True when userId may see tripId (local ownership or membership row). */
+export async function hasTripAccess(tripId: string, userId: string = getCurrentUserId()): Promise<boolean> {
+  const trip = await db.trips.get(tripId);
+  if (trip && (!trip.userId || trip.userId === userId)) return true;
+  const access = await db.tripAccess
+    .where('[userId+tripId]')
+    .equals([userId, tripId])
+    .first();
+  return access !== undefined;
+}
+
 export async function getScopedTrips(userId: string = getCurrentUserId()): Promise<Trip[]> {
-  const trips = await db.trips.where('userId').equals(userId).toArray();
-  if (trips.length === 0) {
-    const all = await db.trips.toArray();
-    return all.filter(t => !t.userId || t.userId === userId);
-  }
-  return trips;
+  const [owned, accessRows, all] = await Promise.all([
+    db.trips.where('userId').equals(userId).toArray(),
+    db.tripAccess.where('userId').equals(userId).toArray(),
+    db.trips.toArray(),
+  ]);
+  const ownedIds = new Set(owned.map((t) => t.id));
+  const accessIds = new Set(accessRows.map((a) => a.tripId));
+  // Legacy trips without a userId remain visible (pre-identity local data).
+  return all.filter((t) => ownedIds.has(t.id) || accessIds.has(t.id) || !t.userId);
 }
 
 export async function getScopedActivities(tripId: string, userId: string = getCurrentUserId()): Promise<Activity[]> {
-  const acts = await db.activities.where({ tripId }).toArray();
-  return acts.filter(a => !a.userId || a.userId === userId);
+  if (!(await hasTripAccess(tripId, userId))) return [];
+  return db.activities.where({ tripId }).toArray();
 }
 
 export async function getScopedDocuments(tripId: string, userId: string = getCurrentUserId()): Promise<Document[]> {
-  const docs = await db.documents.where({ tripId }).toArray();
-  return docs.filter(d => !d.userId || d.userId === userId);
+  if (!(await hasTripAccess(tripId, userId))) return [];
+  return db.documents.where({ tripId }).toArray();
+}
+
+/**
+ * Delete a trip's local data WITHOUT tombstones: used when the server revokes
+ * access (the trip is gone from memberships). The local copy must not survive
+ * and must never be re-pushed.
+ */
+export async function purgeTripLocally(tripId: string, userId: string = getCurrentUserId()): Promise<void> {
+  await db.transaction('rw', [db.trips, db.activities, db.documents, db.tripAccess], async () => {
+    await db.activities.where({ tripId }).delete();
+    await db.documents.where({ tripId }).delete();
+    await db.trips.delete(tripId);
+    await db.tripAccess.where('[userId+tripId]').equals([userId, tripId]).delete();
+  });
 }
 
 /**
@@ -357,12 +443,12 @@ export async function deleteTripWithTombstone(tripId: string, userId: string = g
   const docIds = await db.documents.where({ tripId }).primaryKeys();
 
   await db.transaction('rw', [db.trips, db.activities, db.documents, db.deletedRecords], async () => {
-    await db.deletedRecords.put({ id: tripId, userId, entityType: 'trip', deletedAt: now });
+    await db.deletedRecords.put({ id: tripId, userId, tripId, entityType: 'trip', deletedAt: now });
     for (const id of actIds) {
-      await db.deletedRecords.put({ id, userId, entityType: 'activity', deletedAt: now });
+      await db.deletedRecords.put({ id, userId, tripId, entityType: 'activity', deletedAt: now });
     }
     for (const id of docIds) {
-      await db.deletedRecords.put({ id, userId, entityType: 'document', deletedAt: now });
+      await db.deletedRecords.put({ id, userId, tripId, entityType: 'document', deletedAt: now });
     }
     await db.activities.where({ tripId }).delete();
     await db.documents.where({ tripId }).delete();
@@ -375,8 +461,15 @@ export async function deleteTripWithTombstone(tripId: string, userId: string = g
  */
 export async function deleteActivityWithTombstone(activityId: string, userId: string = getCurrentUserId()): Promise<void> {
   const now = new Date().toISOString();
+  const activity = await db.activities.get(activityId);
   await db.transaction('rw', [db.activities, db.deletedRecords], async () => {
-    await db.deletedRecords.put({ id: activityId, userId, entityType: 'activity', deletedAt: now });
+    await db.deletedRecords.put({
+      id: activityId,
+      userId,
+      tripId: activity?.tripId,
+      entityType: 'activity',
+      deletedAt: now,
+    });
     await db.activities.delete(activityId);
   });
 }
@@ -386,8 +479,15 @@ export async function deleteActivityWithTombstone(activityId: string, userId: st
  */
 export async function deleteDocumentWithTombstone(docId: string, userId: string = getCurrentUserId()): Promise<void> {
   const now = new Date().toISOString();
+  const doc = await db.documents.get(docId);
   await db.transaction('rw', [db.documents, db.deletedRecords], async () => {
-    await db.deletedRecords.put({ id: docId, userId, entityType: 'document', deletedAt: now });
+    await db.deletedRecords.put({
+      id: docId,
+      userId,
+      tripId: doc?.tripId,
+      entityType: 'document',
+      deletedAt: now,
+    });
     await db.documents.delete(docId);
   });
 }
