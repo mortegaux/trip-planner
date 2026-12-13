@@ -2,7 +2,11 @@
 
 Module: `trip-execution` (capability-map #6). Depends on: `itinerary-planning`
 (done), `shared-trips` (done). Branch: `rearchitect-v2`.
-Status: SPECIFY gate - assumptions below, correct me now or I proceed.
+Status: SHIPPED - T1-T5 complete 2026-12-13 (branch rearchitect-v2). Day-of
+mode landed: execution logic (phases / up-next / progress), check-off
+(editor+), day-of panel with quick notes, Day-mode toggle + Today tab, and
+live updates (30s pull + visibility catch-up, local-only no-op). Full gate
+green (305 frontend + 52 server tests, tsc, lint, build).
 
 ## Goal
 
