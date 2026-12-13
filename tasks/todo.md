@@ -11,7 +11,7 @@ Rule: one task = one commit = green gate (vitest frontend + server, tsc, lint, b
       fetch for `/view/:token` (PublicSharePage). Run the first pass, record every
       finding in the ledger. No remediation yet. Verify: `npx vitest run` + ledger
       committed.
-- [ ] T2 Remediate serious/critical findings. Fix every serious/critical item the
+- [x] T2 Remediate serious/critical findings. Fix every serious/critical item the
       T1 pass surfaced; add a regression test per fix (axe assertion, contrast
       pair, or targeted check). Never weaken an existing a11y test. Verify: full
       gate green + ledger statuses updated to fixed.

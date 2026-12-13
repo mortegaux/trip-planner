@@ -47,6 +47,19 @@ Date: 2026-12-13. Result: **0 serious/critical violations** on every surface.
 None serious/critical in the first automated pass. Minor/moderate axe output is
 not blocking; anything worth fixing is logged here as it is triaged.
 
+## T2 close - remediation pass
+
+Date: 2026-12-13. The T1 pass surfaced **zero serious/critical violations**, so
+there was nothing to remediate. Re-verified the harness and re-ran the full
+gate to close T2 honestly:
+
+- Route-level axe suite (`routesA11y.test.tsx`): green, 0 serious/critical on
+  every surface x 3 themes (included in the 51-file run below).
+- Full gate: frontend 362/362 (51 files), server 66/66, tsc + lint + build green.
+
+No fixes and no new regression tests (nothing to fix); T1 logged no
+minor/moderate findings either. T2 closed with the ledger unchanged.
+
 ## Pending verification (not covered by automated axe)
 
 These need scripted or manual checks and are tracked against their tasks:
