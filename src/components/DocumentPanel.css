@@ -51,7 +51,7 @@
 
 .document-actions .delete-btn:hover {
   background: var(--color-danger);
-  color: white;
+  color: var(--color-on-fill);
   border-color: var(--color-danger);
 }
 

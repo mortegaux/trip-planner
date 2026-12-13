@@ -43,7 +43,7 @@
 
 .confirm-actions .danger-btn {
   background: var(--color-danger);
-  color: white;
+  color: var(--color-on-fill);
 }
 
 .confirm-actions .danger-btn:hover {

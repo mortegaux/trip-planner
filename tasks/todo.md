@@ -14,7 +14,18 @@ Rule: one task = one commit = green gate (vitest + tsc + lint + build).
       previews + checkmark (Mike feedback: bare swatch circles were not a look); settings
       dialog got sticky footer (Close never clipped) + max-height scroll; empty-state emoji
       swapped for inline SVG globe.
-- [ ] T3 Token adoption: component CSS to tokens only, raw-hex gate test
+- [x] T3 Token adoption: component CSS to tokens only, raw-hex gate test.
+      Done 2026-12-12: gate test `src/__tests__/tokenGate.test.ts` enforces two rules -
+      zero raw hex literals in component CSS (tokens.css excluded) AND zero dangling
+      var(--token) references. The dangling check caught 3 live bugs: --color-bg-rgb
+      (welcome-overlay backdrop was silently unstyled), --color-text-primary
+      (SyncIndicator hover), --color-primary-contrast (AccountDialog active tab, now
+      --color-primary-text). Fixed: print.css white/black/#ddd -> new theme-neutral
+      --color-print-* tokens; 5 raw `color: white` on danger/category fills -> new
+      per-theme --color-on-fill (dark ink on Horizon pastels, white on the light themes);
+      Accommodation badge hex moved to per-theme --color-accommodation. Gate verified
+      to fail on a planted violation and pass clean. Full gate green: 149 tests, tsc,
+      lint, build.
 - [ ] T4 Primitives: button/input/card/dialog/toast/badge/tab/list-row/empty-state on tokens,
       focus states, reduced motion
 - [ ] T5 A11y verification: axe in 3 themes, contrast pairs, touch targets

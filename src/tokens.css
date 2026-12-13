@@ -40,6 +40,10 @@
   --color-danger:        #f87171;
   --color-danger-hover:  #fca5a5;
   --color-danger-light:  #7f1d1d;
+  /* Text on saturated fills (danger buttons, category badges). Horizon fills are light pastels -> dark ink. */
+  --color-on-fill:   #0b1220;
+  /* Category accent (accommodation badge) */
+  --color-accommodation: #8b5cf6;
 
   --color-overlay:       rgba(0, 0, 0, 0.6);
 
@@ -87,6 +91,10 @@
   --color-danger:        #a83a2a;
   --color-danger-hover:  #8f2f22;
   --color-danger-light:  #f3dcd6;
+  /* Deep fills in this theme carry white text. */
+  --color-on-fill:   #ffffff;
+  /* Category accent (accommodation badge): deeper violet for light paper */
+  --color-accommodation: #7c3aed;
 
   --color-overlay:       rgba(42, 38, 32, 0.45);
 
@@ -134,6 +142,10 @@
   --color-danger:        #b91c1c;
   --color-danger-hover:  #991b1b;
   --color-danger-light:  #f6dcd9;
+  /* Deep fills in this theme carry white text. */
+  --color-on-fill:   #ffffff;
+  /* Category accent (accommodation badge): deeper violet for light paper */
+  --color-accommodation: #6d28d9;
 
   --color-overlay:       rgba(17, 17, 16, 0.5);
 
@@ -207,6 +219,11 @@
   /* ---- Layout ---- */
   --max-width:       1120px;
   --header-height:   auto;
+
+  /* ---- Print (theme-neutral: paper is always light) ---- */
+  --color-print-bg:     #ffffff;
+  --color-print-text:   #000000;
+  --color-print-border: #dddddd;
 }
 
 @media (prefers-reduced-motion: reduce) {

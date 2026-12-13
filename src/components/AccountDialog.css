@@ -96,7 +96,7 @@
 .account-tabs button.active {
   background: var(--color-primary);
   border-color: var(--color-primary);
-  color: var(--color-primary-contrast, #fff);
+  color: var(--color-primary-text);
 }
 
 .account-signed-in {

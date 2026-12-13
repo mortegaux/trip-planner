@@ -26,7 +26,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   Transport: 'var(--color-text-muted)',
   Sightseeing: 'var(--color-primary)',
   Shopping: 'var(--color-success)',
-  Accommodation: '#8b5cf6',
+  Accommodation: 'var(--color-accommodation)',
   Other: 'var(--color-border-strong)',
 };
 
