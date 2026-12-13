@@ -18,6 +18,7 @@ const { toNodeHandler, fromNodeHeaders } = require('better-auth/node');
 const { openDatabase } = require('./db');
 const { createAuth, resolveTrustedOrigins } = require('./auth');
 const { createSyncRouter } = require('./sync');
+const { createSharingRouter } = require('./sharing');
 const { createAIRouter } = require('./ai');
 
 /**
@@ -81,6 +82,9 @@ function createApp(opts = {}) {
 
   // Sync engine (session-scoped).
   app.use('/api/sync', createSyncRouter({ db, auth }));
+
+  // Sharing API (invites, members, join; owner-gated management).
+  app.use('/api/shares', createSharingRouter({ db, requireAuth }));
 
   // AI proxy (session-gated).
   app.use('/api', createAIRouter({ requireAuth }));
