@@ -2,7 +2,10 @@
 
 Module: `shared-trips` (see `spec/capability-map.md`, approved 2026-12-12)
 Depends on: `client-identity` (done), builds on the frozen sync contract.
-Status: SPECIFY gate - assumptions below, correct me now or I proceed.
+Status: SHIPPED - T1-T5 complete 2026-12-12 (branch rearchitect-v2). Trip-scoped
+storage + server ACL, /api/shares invite flow, client tripAccess mirror, and the
+sharing UI (ShareDialog, join deep link, viewer read-only gating) all landed with
+the full gate green (203 frontend + 44 server tests, tsc, lint, build).
 
 ASSUMPTIONS I'M MAKING:
 1. **Storage model = trip-scoped records** (capability-map decision #1, the

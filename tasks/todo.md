@@ -24,5 +24,5 @@ Rule: one task = one commit = green gate (vitest frontend + server, tsc, lint, b
       remove; read-only for non-owners), join flow on dashboard + ?join= deep link,
       viewer read-only gating (banner + hidden edit affordances). Token-only CSS,
       axe 0 serious/critical in all 3 themes. Tests.
-- [ ] T5 Module close: full gate re-verified, HERMES_ACTIVITY.md entry,
+- [x] T5 Module close: full gate re-verified, HERMES_ACTIVITY.md entry,
       screenshots, spec/todo status updates, push.
