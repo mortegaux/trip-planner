@@ -7,6 +7,7 @@
  * accessible via dnd-kit sensors.
  */
 import { useState } from 'react';
+import { MapPin } from 'lucide-react';
 import type { Activity, Trip } from '../db';
 import ConfirmDialog from './ConfirmDialog';
 import { detectConflicts } from '../utils/conflicts';
@@ -54,6 +55,8 @@ interface ActivityCardProps {
   dragHandle?: React.ReactNode;
   nodeRef?: React.Ref<HTMLDivElement> | null;
   style?: React.CSSProperties;
+  /** Pans the map to this activity (rendered only when it has coords). */
+  onFocus?: (activity: Activity) => void;
 }
 
 const ActivityCard: React.FC<ActivityCardProps> = ({
@@ -65,6 +68,7 @@ const ActivityCard: React.FC<ActivityCardProps> = ({
   dragHandle,
   nodeRef,
   style,
+  onFocus,
 }) => {
   return (
     <div
@@ -90,6 +94,16 @@ const ActivityCard: React.FC<ActivityCardProps> = ({
           {activity.notes && <p className="activity-notes">{activity.notes}</p>}
         </div>
         <div className="activity-item-info">
+          {activity.lat != null && activity.lng != null && onFocus && (
+            <button
+              className="map-focus-btn"
+              onClick={() => onFocus(activity)}
+              aria-label={`Show ${activity.title} on map`}
+              title="Show on map"
+            >
+              <MapPin size={16} aria-hidden="true" />
+            </button>
+          )}
           {activity.cost ? <span className="activity-cost">{formatCost(activity.cost)}</span> : null}
           <span className="activity-time">
             {activity.time}
@@ -116,6 +130,7 @@ const SortableActivityCard: React.FC<ActivityCardProps & { disabled?: boolean }>
   isConflicting,
   readOnly = false,
   disabled = false,
+  onFocus,
 }) => {
   const {
     attributes,
@@ -142,6 +157,7 @@ const SortableActivityCard: React.FC<ActivityCardProps & { disabled?: boolean }>
       onDelete={onDelete}
       isConflicting={isConflicting}
       readOnly={readOnly}
+      onFocus={onFocus}
       nodeRef={setNodeRef}
       style={style}
       dragHandle={
@@ -170,6 +186,8 @@ interface DayTimelineProps {
   onReorder: (activityId: string, newSortOrder: number, targetDate?: string) => void;
   /** Opens the add-activity form with this date pre-filled. */
   onQuickAdd?: (date: string) => void;
+  /** Pans the map to an activity (cards with coordinates only). */
+  onFocusActivity?: (activity: Activity) => void;
   readOnly?: boolean;
 }
 
@@ -180,6 +198,7 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
   onEdit,
   onReorder,
   onQuickAdd,
+  onFocusActivity,
   readOnly = false,
 }) => {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
@@ -244,6 +263,7 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
       onDelete={(id) => setDeleteTarget(id)}
       isConflicting={isConflicting}
       readOnly={readOnly}
+      onFocus={onFocusActivity}
     />
   );
 
@@ -319,6 +339,7 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
                 onEdit={onEdit}
                 onDelete={(id) => setDeleteTarget(id)}
                 readOnly={readOnly}
+                onFocus={onFocusActivity}
               />
             ))}
           </section>

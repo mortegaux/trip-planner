@@ -270,6 +270,23 @@
   color: var(--color-primary-text);
 }
 
+/* "Show on map" pin button on cards with coordinates. */
+.map-focus-btn {
+  display: flex;
+  align-items: center;
+  padding: var(--space-1);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+}
+
+.map-focus-btn:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-primary);
+  color: var(--color-accent-text);
+}
+
 @media (max-width: 600px) {
   .activity-item-content {
     flex-direction: column;

@@ -146,6 +146,47 @@
   box-shadow: var(--shadow-lg);
 }
 
+/* The map fills the right pane. (These rules were lost when TripDetails.css
+   was rewritten for the design system; the map silently collapsed to zero
+   height. Restored with the vision-2 layout: full pane, hint as a bottom
+   overlay chip so it costs no layout height.) */
+.map-container {
+  position: relative;
+  height: 100%;
+  width: 100%;
+}
+
+.map-hint {
+  position: absolute;
+  bottom: var(--space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 500;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.map-offline-overlay {
+  position: absolute;
+  top: var(--space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 500;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-warning) 22%, var(--color-surface));
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-full);
+}
+
 .itinerary-section {
   display: flex;
   flex-direction: column;

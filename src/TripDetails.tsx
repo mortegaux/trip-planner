@@ -11,7 +11,7 @@ import CurrencySettings from './components/CurrencySettings';
 import ActivityForm from './components/ActivityForm';
 import DayTimeline from './components/DayTimeline';
 import DocumentPanel from './components/DocumentPanel';
-import MapView from './MapView';
+import MapView, { type MapViewHandle } from './MapView';
 import BottomNav from './components/BottomNav';
 import ExportButton from './components/ExportButton';
 import EditActivityDialog from './components/EditActivityDialog';
@@ -56,6 +56,7 @@ const TripDetails: React.FC = () => {
   const [quickAddDate, setQuickAddDate] = useState<string | undefined>();
   const { showToast } = useToast();
   const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapViewRef = useRef<MapViewHandle>(null);
 
   const totalSpent = activities?.reduce((sum, act) => sum + (Number(act.cost) || 0), 0) || 0;
 
@@ -253,6 +254,11 @@ const TripDetails: React.FC = () => {
                     onEdit={handleEditActivity}
                     onReorder={handleReorderActivity}
                     onQuickAdd={canEdit ? setQuickAddDate : undefined}
+                    onFocusActivity={(activity) => {
+                      if (activity.lat != null && activity.lng != null) {
+                        mapViewRef.current?.focusActivity(activity.lat, activity.lng);
+                      }
+                    }}
                     readOnly={!canEdit}
                   />
                 </div>
@@ -275,6 +281,7 @@ const TripDetails: React.FC = () => {
 
         <main className="right-pane" ref={mapContainerRef}>
           <MapView
+            ref={mapViewRef}
             activities={activities || []}
             onLocationSelect={(lat, lng) => setSelectedLocation({ lat, lng })}
           />

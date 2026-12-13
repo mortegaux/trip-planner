@@ -1,9 +1,11 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef, useImperativeHandle, forwardRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents, useMap, Polyline } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
+import type { Map as LeafletMap } from 'leaflet';
 import type { Activity } from './db';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { focusMapOn } from './utils/mapFocus';
 
 // Fix for default marker icons in Leaflet with React
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
@@ -22,6 +24,11 @@ interface MapViewProps {
   activities: Activity[];
   onLocationSelect?: (lat: number, lng: number) => void;
   selectedDate?: string;
+}
+
+/** Imperative handle so the timeline can pan the map to an activity. */
+export interface MapViewHandle {
+  focusActivity: (lat: number, lng: number) => void;
 }
 
 const LocationPicker: React.FC<{ onSelect: (lat: number, lng: number) => void }> = ({ onSelect }) => {
@@ -46,9 +53,20 @@ const AutoCenter: React.FC<{ activities: Activity[] }> = ({ activities }) => {
   return null;
 };
 
-const MapView: React.FC<MapViewProps> = ({ activities, onLocationSelect, selectedDate }) => {
+const MapView = forwardRef<MapViewHandle, MapViewProps>(({ activities, onLocationSelect, selectedDate }, ref) => {
   const isOnline = useOnlineStatus();
   const [tileErrors, setTileErrors] = useState(false);
+  const mapRef = useRef<LeafletMap | null>(null);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      focusActivity: (lat: number, lng: number) => {
+        if (mapRef.current) focusMapOn(mapRef.current, lat, lng);
+      },
+    }),
+    []
+  );
 
   const handleTileError = useCallback(() => {
     setTileErrors(true);
@@ -69,7 +87,7 @@ const MapView: React.FC<MapViewProps> = ({ activities, onLocationSelect, selecte
           Some map tiles unavailable offline
         </div>
       )}
-      <MapContainer center={[20, 0]} zoom={2} style={{ height: '100%', width: '100%' }}>
+      <MapContainer ref={mapRef} center={[20, 0]} zoom={2} style={{ height: '100%', width: '100%' }}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -101,6 +119,8 @@ const MapView: React.FC<MapViewProps> = ({ activities, onLocationSelect, selecte
       {onLocationSelect && <p className="map-hint">Click on the map to set location for new activity</p>}
     </div>
   );
-};
+});
+
+MapView.displayName = 'MapView';
 
 export default MapView;

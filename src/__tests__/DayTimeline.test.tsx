@@ -110,6 +110,44 @@ describe('DayTimeline', () => {
     expect(screen.queryByRole('button', { name: /add activity on/i })).not.toBeInTheDocument();
   });
 
+  it('shows a map-focus button only on cards with coordinates', async () => {
+    const user = userEvent.setup();
+    const onFocusActivity = vi.fn();
+    renderTimeline({
+      activities: [
+        act({ id: 'geo', date: '2027-04-02', title: 'Tram 28', lat: 38.71, lng: -9.13 }),
+        act({ id: 'nogeoa', date: '2027-04-02', title: 'No coords here' }),
+      ],
+      onFocusActivity,
+    });
+    const buttons = screen.getAllByRole('button', { name: /show .* on map/i });
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toHaveAttribute('aria-label', 'Show Tram 28 on map');
+    await user.click(buttons[0]);
+    expect(onFocusActivity).toHaveBeenCalledTimes(1);
+    const calledWith = onFocusActivity.mock.calls[0][0];
+    expect(calledWith.id).toBe('geo');
+    expect(calledWith.lat).toBe(38.71);
+  });
+
+  it('viewers keep the map-focus button (read-only action)', () => {
+    renderTimeline({
+      activities: [act({ id: 'geo', date: '2027-04-02', title: 'Tram 28', lat: 38.71, lng: -9.13 })],
+      onFocusActivity: vi.fn(),
+      readOnly: true,
+    });
+    expect(screen.getByRole('button', { name: 'Show Tram 28 on map' })).toBeInTheDocument();
+  });
+
+  it('out-of-range cards with coordinates also get the map button', () => {
+    renderTimeline({
+      activities: [act({ id: 'stray', date: '2027-04-09', title: 'Stray spot', lat: 1, lng: 2 })],
+      onFocusActivity: vi.fn(),
+    });
+    const section = screen.getByTestId('out-of-range-section');
+    expect(section.querySelector('.map-focus-btn')).not.toBeNull();
+  });
+
   it('flags out-of-range activities instead of hiding them', () => {
     renderTimeline({
       activities: [
