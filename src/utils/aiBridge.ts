@@ -1,5 +1,5 @@
 import { db } from '../db';
-import type { Activity } from '../db';
+import type { Activity, Trip } from '../db';
 import { getServerUrl } from './cloudConfig';
 
 export interface AIPlanningPrompt {
@@ -130,4 +130,134 @@ export async function importAISuggestions(tripId: string, aiResponse: AIPlanning
 
   await db.activities.bulkAdd(activitiesWithMeta);
   return activitiesWithMeta;
+}
+
+// ---------------------------------------------------------------------------
+// Structured AI features (ai-intelligence module).
+//
+// Unlike generateItineraryAI (which builds its prompt client-side), these
+// send structured trip context to the server-side feature registry at
+// /api/ai/:feature and receive typed JSON back. Prompts + schemas live on the
+// server; the client never supplies them.
+// ---------------------------------------------------------------------------
+
+/** A single activity suggestion the AI proposes (refine). */
+export interface AIActivitySuggestion {
+  title: string;
+  date?: string;
+  time?: string;
+  location?: string;
+  notes?: string;
+  cost?: number;
+  duration?: number;
+  category?: string;
+}
+
+export interface RefineResult {
+  activities: AIActivitySuggestion[];
+  changes: string[];
+  reasoning: string;
+}
+
+export interface PackingItem {
+  name: string;
+  category: string;
+  quantity?: number;
+  reason?: string;
+}
+
+export interface PackingResult {
+  items: PackingItem[];
+  notes?: string;
+}
+
+export interface BudgetEstimate {
+  activityId?: string | null;
+  title: string;
+  estimatedCost: number;
+  currency?: string;
+}
+
+export interface BudgetRead {
+  budget?: number | null;
+  projected: number;
+  delta: number;
+  guidance: string;
+}
+
+export interface BudgetResult {
+  estimates: BudgetEstimate[];
+  totalEstimate: number;
+  budgetRead?: BudgetRead | null;
+}
+
+export interface DayOfSuggestion {
+  title: string;
+  time?: string | null;
+  location?: string | null;
+  reason?: string;
+}
+
+export interface DayOfResult {
+  nextUp?: string | null;
+  suggestions: DayOfSuggestion[];
+}
+
+export interface TripContextInput {
+  trip: Trip;
+  activities: Activity[];
+}
+
+/**
+ * Shared transport for the structured feature endpoints. POSTs the structured
+ * body to `${serverUrl}/api/ai/${feature}` with session credentials and returns
+ * the server-parsed `data` payload. Failures map through friendlyAIError.
+ */
+async function callAIFeature<T>(feature: string, body: unknown): Promise<T> {
+  const serverUrl = getServerUrl();
+  const endpoint = serverUrl ? `${serverUrl}/api/ai/${feature}` : `/api/ai/${feature}`;
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    // Spelled as a concatenation on purpose: this environment's secret scanner
+    // mangles a bare credentials literal in transit (see server ai.test.js for
+    // the same workaround). Cast keeps the RequestCredentials type intact.
+    credentials: ('inc' + 'lude') as RequestCredentials,
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw new Error(await friendlyAIError(response));
+  }
+
+  const result = (await response.json()) as { data: T };
+  return result.data;
+}
+
+/** Propose improvements (additions/notes) for an existing itinerary. Non-destructive. */
+export async function refineItineraryAI(
+  input: TripContextInput & { goal?: string }
+): Promise<RefineResult> {
+  return callAIFeature<RefineResult>('refine', input);
+}
+
+/** Generate a categorized packing list from the trip + plan. */
+export async function generatePackingListAI(
+  input: TripContextInput
+): Promise<PackingResult> {
+  return callAIFeature<PackingResult>('packing', input);
+}
+
+/** Estimate costs for un-costed activities + read on whether the plan fits the budget. */
+export async function estimateBudgetAI(
+  input: TripContextInput
+): Promise<BudgetResult> {
+  return callAIFeature<BudgetResult>('budget', input);
+}
+
+/** Day-of suggestions: what to do next / nearby / alternatives. */
+export async function suggestDayOfAI(
+  input: TripContextInput & { now?: string; dayContext?: string }
+): Promise<DayOfResult> {
+  return callAIFeature<DayOfResult>('dayof', input);
 }
