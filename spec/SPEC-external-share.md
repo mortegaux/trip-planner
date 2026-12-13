@@ -3,7 +3,9 @@
 Module: `external-share` (capability-map #4, approved defaults #3: read-only,
 opt-in per trip, revocable, optional expiry, no account required for viewers).
 Depends on: `shared-trips` (done). Branch: `rearchitect-v2`.
-Status: SPECIFY gate - assumptions below, correct me now or I proceed.
+Status: SHIPPED - T1-T3 complete 2026-12-12 (branch rearchitect-v2). Public link
+API + owner management + standalone /view/:token page all landed; full gate green
+(214 frontend + 52 server tests, tsc, lint, build).
 
 ## Goal
 
