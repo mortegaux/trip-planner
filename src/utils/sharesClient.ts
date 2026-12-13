@@ -48,6 +48,21 @@ export interface JoinResponse {
   joined: boolean;
 }
 
+/** A public read-only link (external-share V1). */
+export interface PublicLink {
+  token: string;
+  tripId: string;
+  createdAt: number;
+  expiresAt: number | null;
+  revokedAt: number | null;
+}
+
+export interface CreatePublicLinkResponse {
+  link: PublicLink;
+  /** App-relative path, e.g. /view/XXXX-.... */
+  path: string;
+}
+
 /** Normalized outcome: never throws across the UI boundary. */
 export type ShareResult<T> =
   | { ok: true; data: T }
@@ -146,6 +161,38 @@ export function setMemberRole(
 export function removeMember(tripId: string, userId: string): Promise<ShareResult<{ removed?: boolean; left?: boolean }>> {
   return call<{ removed?: boolean; left?: boolean }>(
     `/api/shares/trips/${encodeURIComponent(tripId)}/members/${encodeURIComponent(userId)}`,
+    { method: 'DELETE' }
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Public links (external-share V1): owner-side management on the configured
+// server. The public READ route is same-origin and lives in publicClient.ts.
+// ---------------------------------------------------------------------------
+
+export function createPublicLink(
+  tripId: string,
+  options?: { expiresInDays?: number }
+): Promise<ShareResult<CreatePublicLinkResponse>> {
+  return call<CreatePublicLinkResponse>(
+    `/api/shares/trips/${encodeURIComponent(tripId)}/public-links`,
+    { method: 'POST', body: JSON.stringify(options || {}) }
+  );
+}
+
+export function listPublicLinks(tripId: string): Promise<ShareResult<PublicLink[]>> {
+  return call<{ links: PublicLink[] }>(
+    `/api/shares/trips/${encodeURIComponent(tripId)}/public-links`,
+    { method: 'GET' }
+  ).then((res) =>
+    // `?? []` keeps a malformed envelope from crashing the dialog.
+    res.ok ? { ok: true, data: res.data?.links ?? [] } : res
+  );
+}
+
+export function revokePublicLink(token: string): Promise<ShareResult<{ revoked: boolean }>> {
+  return call<{ revoked: boolean }>(
+    `/api/shares/public-links/${encodeURIComponent(token)}`,
     { method: 'DELETE' }
   );
 }

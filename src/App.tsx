@@ -15,6 +15,7 @@ import './App.css'
 const TripDashboard = lazy(() => import('./TripDashboard'))
 const TripDetails = lazy(() => import('./TripDetails'))
 const ShareImport = lazy(() => import('./components/ShareImport'))
+const PublicSharePage = lazy(() => import('./PublicShare'))
 
 export function AppRoutes() {
   const [accountOpen, setAccountOpen] = useState(false)
@@ -91,7 +92,18 @@ export function AppRoutes() {
 function App() {
   return (
     <BrowserRouter>
-      <AppRoutes />
+      <Routes>
+        {/* External share links: standalone page, no app chrome, no auth. */}
+        <Route
+          path="/view/:token"
+          element={
+            <Suspense fallback={<div className="loading" role="status">Loading...</div>}>
+              <PublicSharePage />
+            </Suspense>
+          }
+        />
+        <Route path="/*" element={<AppRoutes />} />
+      </Routes>
     </BrowserRouter>
   )
 }

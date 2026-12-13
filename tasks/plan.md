@@ -17,7 +17,7 @@ Spec: `spec/SPEC-external-share.md` (frozen assumptions). Capability-map #4.
    Unknown / revoked / expired all return the same 404 shape.
 4. **Links are trip-owned**: survive member changes, cascade with the trip,
    revocation is the only manual kill switch. Multiple live links per trip.
-5. **Public page** is a standalone route (`/share/:token`) outside the app
+5. **Public page.** Standalone read-only route (`/view/:token`) outside the app
    shell: no auth prompts, no sync, token-only CSS, themed via the existing
    theme tokens (default Horizon), axe-clean.
 6. One task = one commit = green gate (frontend vitest + token gate, server

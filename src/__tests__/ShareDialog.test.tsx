@@ -17,6 +17,9 @@ import {
   revokeInvite,
   setMemberRole,
   removeMember,
+  createPublicLink,
+  listPublicLinks,
+  revokePublicLink,
 } from '../utils/sharesClient';
 
 vi.mock('../utils/sharesClient', () => ({
@@ -26,6 +29,9 @@ vi.mock('../utils/sharesClient', () => ({
   revokeInvite: vi.fn(),
   setMemberRole: vi.fn(),
   removeMember: vi.fn(),
+  createPublicLink: vi.fn(),
+  listPublicLinks: vi.fn(),
+  revokePublicLink: vi.fn(),
 }));
 
 const SERVER = 'https://trip.example.com';
@@ -50,6 +56,11 @@ describe('ShareDialog', () => {
     vi.mocked(revokeInvite).mockReset();
     vi.mocked(setMemberRole).mockReset();
     vi.mocked(removeMember).mockReset();
+    vi.mocked(createPublicLink).mockReset();
+    vi.mocked(listPublicLinks).mockReset();
+    vi.mocked(revokePublicLink).mockReset();
+    // Default: no public links unless a test says otherwise.
+    vi.mocked(listPublicLinks).mockResolvedValue({ ok: true, data: [] });
   });
 
   afterEach(() => {
@@ -176,5 +187,137 @@ describe('ShareDialog', () => {
     const results = await axe.run(container);
     const blocking = results.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
     expect(blocking.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
+});
+
+describe('ShareDialog - public link section (external-share)', () => {
+  beforeEach(async () => {
+    await db.trips.clear();
+    await db.tripAccess.clear();
+    setServerUrl(SERVER);
+    setCurrentUserId('me');
+    vi.mocked(listMembers).mockReset();
+    vi.mocked(listInvites).mockReset();
+    vi.mocked(createInvite).mockReset();
+    vi.mocked(revokeInvite).mockReset();
+    vi.mocked(setMemberRole).mockReset();
+    vi.mocked(removeMember).mockReset();
+    vi.mocked(createPublicLink).mockReset();
+    vi.mocked(listPublicLinks).mockReset();
+    vi.mocked(revokePublicLink).mockReset();
+    vi.mocked(listPublicLinks).mockResolvedValue({ ok: true, data: [] });
+  });
+
+  afterEach(() => {
+    cleanup();
+    clearServerUrl();
+  });
+
+  const ownerSetup = async () => {
+    await db.trips.add({ id: 'trip-1', userId: 'me', name: 'Alps Adventure', startDate: '2026-06-01', endDate: '2026-06-05' });
+    vi.mocked(listMembers).mockResolvedValue({
+      ok: true,
+      data: { owner: { id: 'me', email: 'me@test.dev' }, members: [], yourRole: 'owner' },
+    });
+    vi.mocked(listInvites).mockResolvedValue({ ok: true, data: [] });
+  };
+
+  it('owner sees the public link section with create form', async () => {
+    await ownerSetup();
+    renderDialog();
+    expect(await screen.findByText(/public link/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create link' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/auto-expire after/i)).toBeInTheDocument();
+    expect(listPublicLinks).toHaveBeenCalledWith('trip-1');
+  });
+
+  it('lists links with state badges and copy/revoke actions', async () => {
+    await ownerSetup();
+    const now = Date.now();
+    vi.mocked(listPublicLinks).mockResolvedValue({
+      ok: true,
+      data: [
+        { token: 'AAAA-BBBB-CCCC-DDDD-EEEE-FFFF', tripId: 'trip-1', createdAt: now, expiresAt: null, revokedAt: null },
+        { token: 'GGGG-HHHH-JJJJ-KKKK-LLLL-MMMM', tripId: 'trip-1', createdAt: now - 1000, expiresAt: now + 86400000, revokedAt: null },
+        { token: 'NNNN-PPPP-QRRR-SSSS-TTTT-UUUU', tripId: 'trip-1', createdAt: now - 2000, expiresAt: null, revokedAt: now - 1000 },
+      ],
+    });
+
+    renderDialog();
+    expect(await screen.findByText('AAAA-BBBB-CCCC-DDDD-EEEE-FFFF')).toBeInTheDocument();
+    expect(screen.getByText('Active')).toBeInTheDocument();
+    expect(screen.getByText(/^Expires \d/)).toBeInTheDocument();
+    expect(screen.getByText('Revoked')).toBeInTheDocument();
+    // Active links get Copy link; the revoked one does not.
+    const copyButtons = screen.getAllByRole('button', { name: 'Copy link' });
+    expect(copyButtons).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Revoke' })).toHaveLength(2);
+  });
+
+  it('creates a link and refreshes', async () => {
+    const user = userEvent.setup();
+    await ownerSetup();
+    vi.mocked(createPublicLink).mockResolvedValue({
+      ok: true,
+      data: {
+        link: { token: 'NEWLINK123', tripId: 'trip-1', createdAt: Date.now(), expiresAt: null, revokedAt: null },
+        path: '/view/NEWLINK123',
+      },
+    });
+
+    renderDialog();
+    await screen.findByRole('button', { name: 'Create link' });
+    await user.click(screen.getByRole('button', { name: 'Create link' }));
+
+    await waitFor(() => {
+      expect(createPublicLink).toHaveBeenCalledWith('trip-1', { expiresInDays: undefined });
+    });
+    await waitFor(() => expect(listPublicLinks).toHaveBeenCalledTimes(2));
+  });
+
+  it('revokes a link', async () => {
+    const user = userEvent.setup();
+    await ownerSetup();
+    vi.mocked(listPublicLinks).mockResolvedValue({
+      ok: true,
+      data: [{ token: 'AAAA-BBBB-CCCC-DDDD-EEEE-FFFF', tripId: 'trip-1', createdAt: Date.now(), expiresAt: null, revokedAt: null }],
+    });
+    vi.mocked(revokePublicLink).mockResolvedValue({ ok: true, data: { revoked: true } });
+
+    renderDialog();
+    await screen.findByRole('button', { name: 'Revoke' });
+    await user.click(screen.getByRole('button', { name: 'Revoke' }));
+
+    await waitFor(() => {
+      expect(revokePublicLink).toHaveBeenCalledWith('AAAA-BBBB-CCCC-DDDD-EEEE-FFFF');
+    });
+    await waitFor(() => expect(listPublicLinks).toHaveBeenCalledTimes(2));
+  });
+
+  it('rejects an invalid expiry before calling the API', async () => {
+    const user = userEvent.setup();
+    await ownerSetup();
+    renderDialog();
+    await screen.findByRole('button', { name: 'Create link' });
+
+    await user.type(screen.getByLabelText(/auto-expire after/i), '0');
+    await user.click(screen.getByRole('button', { name: 'Create link' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/whole number/i);
+    expect(createPublicLink).not.toHaveBeenCalled();
+  });
+
+  it('viewers never see the public link section', async () => {
+    await db.trips.add({ id: 'trip-1', userId: 'owner-x', name: 'Alps', startDate: '2026-06-01', endDate: '2026-06-05' });
+    await db.tripAccess.put({ userId: 'me', tripId: 'trip-1', role: 'viewer', updatedAt: new Date().toISOString() });
+    vi.mocked(listMembers).mockResolvedValue({
+      ok: true,
+      data: { owner: { id: 'owner-x', email: 'owner@test.dev' }, members: [], yourRole: 'viewer' },
+    });
+
+    renderDialog();
+    expect(await screen.findByText(/only the trip owner can change members/i)).toBeInTheDocument();
+    expect(screen.queryByText(/public link/i)).not.toBeInTheDocument();
+    expect(listPublicLinks).not.toHaveBeenCalled();
   });
 });

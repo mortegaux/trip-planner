@@ -23,8 +23,9 @@ viewer's side.
    duration. **Excluded: notes, costs, budget, documents.** Documents hold
    passports and bookings; notes hold private detail. Flagged for Mike -
    widening scope later is additive, narrowing now is free.
-3. **Token.** 128-bit CSPRNG, uppercase unambiguous alphabet (no 0/O/1/I),
-   rendered as XXXX-XXXX-XXXX-XXXX. URL: `/share/<token>`. Lookup is exact
+3. **Token.** 128-bit-class CSPRNG (24 chars, ~119 bits, unambiguous
+   uppercase alphabet), rendered as six XXXX groups. URL: `/view/<token>`
+   (`/share/` is taken by the trip-import route). Lookup is exact
    match; unknown token = 404, no enumeration hints.
 4. **Lifecycle.** Owner creates 0..N links per trip from the ShareDialog
    (new "Public link" section), each optionally with an expiry (whole days,

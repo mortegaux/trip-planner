@@ -237,7 +237,8 @@ function createSharingRouter({ db, requireAuth }) {
 
     res.status(201).json({
       link: publicLinkView({ token, trip_id: trip.id, created_at: now, expires_at: expiresAt, revoked_at: null }),
-      path: `/share/${formatToken(token)}`,
+      // /view/ (not /share/, which is taken by the trip-import route).
+      path: `/view/${formatToken(token)}`,
     });
   });
 

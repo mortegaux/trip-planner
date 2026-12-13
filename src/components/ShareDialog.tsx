@@ -16,6 +16,10 @@ import {
   removeMember,
   revokeInvite,
   setMemberRole,
+  createPublicLink,
+  listPublicLinks,
+  revokePublicLink,
+  type PublicLink,
   type ShareInvite,
   type ShareMember,
   type ShareMembersResponse,
@@ -51,6 +55,11 @@ const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, tripId, tripNa
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Public link state (external-share V1, owner only).
+  const [publicLinks, setPublicLinks] = useState<PublicLink[]>([]);
+  const [publicExpiry, setPublicExpiry] = useState('');
+  const [publicError, setPublicError] = useState('');
+
   const refresh = useCallback(async () => {
     setLoadState('loading');
     setLoadError('');
@@ -62,8 +71,9 @@ const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, tripId, tripNa
     }
     setMembersData(membersRes.data);
     if (membersRes.data.yourRole === 'owner') {
-      const invitesRes = await listInvites(tripId);
+      const [invitesRes, linksRes] = await Promise.all([listInvites(tripId), listPublicLinks(tripId)]);
       setInvites(invitesRes.ok ? invitesRes.data : []);
+      setPublicLinks(linksRes.ok ? linksRes.data : []);
     }
     setLoadState('ready');
   }, [tripId]);
@@ -98,6 +108,8 @@ const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, tripId, tripNa
     setFormError('');
     setExpiresInDays('');
     setMaxUses('');
+    setPublicExpiry('');
+    setPublicError('');
     onClose();
   };
 
@@ -170,7 +182,48 @@ const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, tripId, tripNa
     void refresh();
   };
 
+  const handleCreatePublicLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPublicError('');
+    const days = publicExpiry.trim() === '' ? undefined : Number(publicExpiry);
+    if (days !== undefined && (!Number.isInteger(days) || days < 1 || days > 365)) {
+      setPublicError('Expiry must be a whole number of days (1-365).');
+      return;
+    }
+    setBusy(true);
+    const res = await createPublicLink(tripId, { expiresInDays: days });
+    setBusy(false);
+    if (!res.ok) {
+      setPublicError(res.message);
+      return;
+    }
+    showToast('Public link created');
+    void refresh();
+  };
+
+  const handleRevokePublicLink = async (link: PublicLink) => {
+    setBusy(true);
+    const res = await revokePublicLink(link.token);
+    setBusy(false);
+    if (!res.ok) {
+      showToast(res.message);
+      return;
+    }
+    showToast('Public link revoked');
+    void refresh();
+  };
+
   const joinLink = (invite: ShareInvite) => `${window.location.origin}/?join=${encodeURIComponent(invite.code)}`;
+
+  const publicLinkUrl = (link: PublicLink) =>
+    `${window.location.origin}/view/${encodeURIComponent(link.token)}`;
+
+  const publicLinkState = (link: PublicLink): 'active' | 'expired' | 'revoked' => {
+    if (link.revokedAt != null) return 'revoked';
+    // new Date() (not Date.now) matches the codebase's render-time pattern.
+    if (link.expiresAt != null && link.expiresAt <= new Date().getTime()) return 'expired';
+    return 'active';
+  };
 
   return (
     <dialog
@@ -255,6 +308,7 @@ const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, tripId, tripNa
           </section>
 
           {isOwner && (
+            <>
             <section className="share-section" aria-labelledby="share-invites-label">
               <h4 id="share-invites-label" className="share-section-title">Invite codes</h4>
               <form className="share-invite-form" onSubmit={handleCreateInvite}>
@@ -276,7 +330,6 @@ const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, tripId, tripNa
                     <input
                       id="invite-expiry"
                       type="number"
-                      min="1"
                       inputMode="numeric"
                       placeholder="Never"
                       value={expiresInDays}
@@ -289,7 +342,6 @@ const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, tripId, tripNa
                     <input
                       id="invite-uses"
                       type="number"
-                      min="1"
                       inputMode="numeric"
                       placeholder="1"
                       value={maxUses}
@@ -356,6 +408,84 @@ const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, tripId, tripNa
                 under "Join trip" on their trips page.
               </p>
             </section>
+
+            <section className="share-section" aria-labelledby="share-public-label">
+              <h4 id="share-public-label" className="share-section-title">Public link</h4>
+              <p className="share-note">
+                A read-only link anyone can open - no account needed. Shows the
+                itinerary only: no notes, costs, or documents.
+              </p>
+
+              <form className="share-invite-form" onSubmit={handleCreatePublicLink}>
+                <div className="share-invite-fields">
+                  <div className="form-group">
+                    <label htmlFor="public-expiry">Auto-expire after (days, optional)</label>
+                    <input
+                      id="public-expiry"
+                      type="number"
+                      inputMode="numeric"
+                      placeholder="Never"
+                      value={publicExpiry}
+                      disabled={busy}
+                      onChange={(e) => setPublicExpiry(e.target.value)}
+                    />
+                  </div>
+                  <button type="submit" className="btn-invite" disabled={busy}>
+                    Create link
+                  </button>
+                </div>
+                {publicError && (
+                  <p className="share-error" role="alert">{publicError}</p>
+                )}
+              </form>
+
+              {publicLinks.length > 0 && (
+                <ul className="share-invite-list">
+                  {publicLinks.map((link) => {
+                    const state = publicLinkState(link);
+                    return (
+                      <li key={link.token} className="share-invite-row">
+                        <span className="share-invite-meta">
+                          <code className="invite-code">{link.token}</code>
+                          <span className="invite-details">
+                            {state === 'revoked'
+                              ? 'Revoked'
+                              : state === 'expired'
+                                ? `Expired ${new Date(link.expiresAt as number).toLocaleDateString()}`
+                                : link.expiresAt != null
+                                  ? `Expires ${new Date(link.expiresAt).toLocaleDateString()}`
+                                  : 'Active'}
+                          </span>
+                        </span>
+                        <span className="share-invite-actions">
+                          {state === 'active' && (
+                            <button
+                              type="button"
+                              className="btn-invite-action"
+                              disabled={busy}
+                              onClick={() => void copy(publicLinkUrl(link), 'Public link')}
+                            >
+                              Copy link
+                            </button>
+                          )}
+                          {state !== 'revoked' && (
+                            <button
+                              type="button"
+                              className="btn-invite-action btn-invite-revoke"
+                              disabled={busy}
+                              onClick={() => void handleRevokePublicLink(link)}
+                            >
+                              Revoke
+                            </button>
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+            </>
           )}
         </>
       )}

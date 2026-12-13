@@ -107,7 +107,7 @@ test('owner creates a link; the public route returns only the allowlisted itiner
   assert.equal(link.revokedAt, null);
   assert.equal(link.expiresAt, null);
   assert.match(link.token, /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}(-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}){5}$/);
-  assert.equal(path, `/share/${link.token}`);
+  assert.equal(path, `/view/${link.token}`);
 
   // Anonymous fetch of the public route.
   const pub = await request(app).get(`/api/public/trips/${encodeURIComponent(link.token)}`).expect(200);
