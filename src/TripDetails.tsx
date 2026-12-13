@@ -9,7 +9,7 @@ import { useTripAccess } from './hooks/useTripAccess';
 import BudgetCard from './components/BudgetCard';
 import CurrencySettings from './components/CurrencySettings';
 import ActivityForm from './components/ActivityForm';
-import ItineraryList from './components/ItineraryList';
+import DayTimeline from './components/DayTimeline';
 import DocumentPanel from './components/DocumentPanel';
 import MapView from './MapView';
 import BottomNav from './components/BottomNav';
@@ -52,6 +52,8 @@ const TripDetails: React.FC = () => {
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [isMagicWandOpen, setIsMagicWandOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  // Day-timeline quick-add: date handed to ActivityForm's initialDate.
+  const [quickAddDate, setQuickAddDate] = useState<string | undefined>();
   const { showToast } = useToast();
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
@@ -81,6 +83,7 @@ const TripDetails: React.FC = () => {
     });
     showToast('Activity added');
     setSelectedLocation(undefined);
+    setQuickAddDate(undefined);
   };
 
   const handleEditActivity = (activity: Activity) => {
@@ -233,17 +236,23 @@ const TripDetails: React.FC = () => {
                 <div className="itinerary-section">
                   {canEdit && (
                     <ActivityForm
+                      // Remount per quick-add so the form picks up the new
+                      // initial date and opens; prop-driven, no effect sync.
+                      key={quickAddDate ?? 'activity-form-idle'}
                       tripStartDate={trip.startDate}
                       tripEndDate={trip.endDate}
                       selectedLocation={selectedLocation}
+                      initialDate={quickAddDate}
                       onSubmit={handleAddActivity}
                     />
                   )}
-                  <ItineraryList
+                  <DayTimeline
+                    trip={trip}
                     activities={activities || []}
                     onDelete={handleDeleteActivity}
                     onEdit={handleEditActivity}
                     onReorder={handleReorderActivity}
+                    onQuickAdd={canEdit ? setQuickAddDate : undefined}
                     readOnly={!canEdit}
                   />
                 </div>

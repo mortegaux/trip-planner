@@ -58,12 +58,12 @@ describe('touch targets (WCAG 2.5.8: >= 24px, 44px preferred on mobile nav)', ()
   });
 
   it('drag handle reaches 24px via padding around the 16px grip icon', () => {
-    const decls = ruleDecls(read('components/ItineraryList.css'), '.drag-handle');
+    const decls = ruleDecls(read('components/DayTimeline.css'), '.drag-handle');
     expect(decls).toMatch(/padding:\s*var\(--space-1\)/);
     const rem = read('tokens.css').match(/--space-1:\s*([\d.]+)rem/);
     expect(rem, '--space-1 not found in tokens.css').toBeTruthy();
     const paddingPx = parseFloat(rem![1]) * 16; // 1rem = 16px default root
-    const ICON_PX = 16; // grip svg width/height in ItineraryList.tsx
+    const ICON_PX = 16; // grip svg width/height in DayTimeline.tsx
     expect(paddingPx * 2 + ICON_PX).toBeGreaterThanOrEqual(MIN_TARGET);
   });
 });

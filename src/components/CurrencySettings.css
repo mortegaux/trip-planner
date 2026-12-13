@@ -8,8 +8,15 @@
 
 .currency-row {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-4);
   margin-bottom: var(--space-3);
+}
+
+/* The shared .form-group min-width (200px) overflows the narrow trip pane;
+   let these two groups shrink and wrap instead of pushing past the card. */
+.currency-row .form-group {
+  min-width: 140px;
 }
 
 .currency-rate-row {

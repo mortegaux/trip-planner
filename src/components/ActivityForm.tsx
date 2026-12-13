@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ActivityCategory } from '../db';
 import { ACTIVITY_CATEGORIES } from '../db';
 import './ActivityForm.css';
@@ -20,19 +20,30 @@ interface ActivityFormProps {
   tripStartDate: string;
   tripEndDate: string;
   selectedLocation?: { lat: number; lng: number };
+  /** Pre-fills the date and opens the form (day-timeline quick-add). */
+  initialDate?: string;
   onSubmit: (data: ActivityFormData) => void;
 }
 
-const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate, selectedLocation, onSubmit }) => {
-  const [collapsed, setCollapsed] = useState(true);
+const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate, selectedLocation, initialDate, onSubmit }) => {
+  // Quick-add remounts this form with a fresh key (see TripDetails), so the
+  // initial date/open state is read once at mount - no effect needed.
+  const [collapsed, setCollapsed] = useState(!initialDate);
   const [title, setTitle] = useState('');
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(initialDate ?? '');
   const [time, setTime] = useState('');
   const [cost, setCost] = useState('');
   const [location, setLocation] = useState('');
   const [notes, setNotes] = useState('');
   const [duration, setDuration] = useState('60');
   const [category, setCategory] = useState<ActivityCategory>('Other');
+
+  // Bring the freshly opened form into view (mobile panes are single-column).
+  // scrollIntoView touches the DOM, not React state, so an effect is right.
+  const sectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (initialDate) sectionRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [initialDate]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,7 +72,7 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
   };
 
   return (
-    <section className="activity-form-section">
+    <section className="activity-form-section" ref={sectionRef}>
       {collapsed ? (
         <button className="add-activity-toggle" onClick={() => setCollapsed(false)}>
           + Add Activity

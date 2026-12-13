@@ -1,0 +1,343 @@
+/**
+ * Day-by-day planning timeline (itinerary-planning T2).
+ *
+ * Replaces the flat ItineraryList: every trip day is scaffolded (even empty
+ * ones), days carry a cost total and a Today marker, out-of-range activities
+ * are flagged instead of hidden, and drag-and-drop reorder stays keyboard
+ * accessible via dnd-kit sensors.
+ */
+import { useState } from 'react';
+import type { Activity, Trip } from '../db';
+import ConfirmDialog from './ConfirmDialog';
+import { detectConflicts } from '../utils/conflicts';
+import { parseLocalDate } from '../utils/dates';
+import { getTripDays } from '../utils/tripDays';
+import { optimizeRoute } from '../utils/routeOptimizer';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import type { DragEndEvent } from '@dnd-kit/core';
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import './DayTimeline.css';
+
+const CATEGORY_COLORS: Record<string, string> = {
+  Food: 'var(--color-warning)',
+  Transport: 'var(--color-text-muted)',
+  Sightseeing: 'var(--color-primary)',
+  Shopping: 'var(--color-success)',
+  Accommodation: 'var(--color-accommodation)',
+  Other: 'var(--color-border-strong)',
+};
+
+function formatCost(amount: number): string {
+  return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
+}
+
+interface ActivityCardProps {
+  activity: Activity;
+  onEdit: (activity: Activity) => void;
+  onDelete: (id: string) => void;
+  isConflicting?: boolean;
+  readOnly?: boolean;
+  /** Rendered by the sortable wrapper; null for static (out-of-range) cards. */
+  dragHandle?: React.ReactNode;
+  nodeRef?: React.Ref<HTMLDivElement> | null;
+  style?: React.CSSProperties;
+}
+
+const ActivityCard: React.FC<ActivityCardProps> = ({
+  activity,
+  onEdit,
+  onDelete,
+  isConflicting = false,
+  readOnly = false,
+  dragHandle,
+  nodeRef,
+  style,
+}) => {
+  return (
+    <div
+      ref={nodeRef}
+      style={style}
+      className={`trip-card activity-item ${isConflicting ? 'activity-item--conflict' : ''}`}
+      data-testid="activity-item"
+    >
+      <div className="activity-item-content">
+        {dragHandle}
+        <div className="activity-item-left">
+          {activity.category && activity.category !== 'Other' && (
+            <span
+              className="category-badge"
+              style={{ '--badge-color': CATEGORY_COLORS[activity.category] } as React.CSSProperties}
+            >
+              {activity.category}
+            </span>
+          )}
+          <strong>{activity.title}</strong>
+          {isConflicting && <span className="conflict-warning">Time conflict</span>}
+          {activity.location && <span className="activity-location">{activity.location}</span>}
+          {activity.notes && <p className="activity-notes">{activity.notes}</p>}
+        </div>
+        <div className="activity-item-info">
+          {activity.cost ? <span className="activity-cost">{formatCost(activity.cost)}</span> : null}
+          <span className="activity-time">
+            {activity.time}
+            {activity.duration && activity.duration !== 60 && (
+              <span className="activity-duration"> ({activity.duration}m)</span>
+            )}
+          </span>
+          {!readOnly && (
+            <div className="activity-actions">
+              <button onClick={() => onEdit(activity)}>Edit</button>
+              <button className="delete-btn" onClick={() => onDelete(activity.id!)}>Delete</button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const SortableActivityCard: React.FC<ActivityCardProps & { disabled?: boolean }> = ({
+  activity,
+  onEdit,
+  onDelete,
+  isConflicting,
+  readOnly = false,
+  disabled = false,
+}) => {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: activity.id!, disabled: readOnly || disabled });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    borderLeft: activity.category && activity.category !== 'Other'
+      ? `3px solid ${CATEGORY_COLORS[activity.category]}`
+      : undefined,
+  };
+
+  return (
+    <ActivityCard
+      activity={activity}
+      onEdit={onEdit}
+      onDelete={onDelete}
+      isConflicting={isConflicting}
+      readOnly={readOnly}
+      nodeRef={setNodeRef}
+      style={style}
+      dragHandle={
+        !readOnly && !disabled ? (
+          <div className="drag-handle" {...attributes} {...listeners} aria-label="Reorder activity" aria-roledescription="sortable">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <circle cx="5" cy="3" r="1.5" />
+              <circle cx="11" cy="3" r="1.5" />
+              <circle cx="5" cy="8" r="1.5" />
+              <circle cx="11" cy="8" r="1.5" />
+              <circle cx="5" cy="13" r="1.5" />
+              <circle cx="11" cy="13" r="1.5" />
+            </svg>
+          </div>
+        ) : null
+      }
+    />
+  );
+};
+
+interface DayTimelineProps {
+  trip: Pick<Trip, 'startDate' | 'endDate'>;
+  activities: Activity[];
+  onDelete: (id: string) => void;
+  onEdit: (activity: Activity) => void;
+  onReorder: (activityId: string, newSortOrder: number, targetDate?: string) => void;
+  /** Opens the add-activity form with this date pre-filled. */
+  onQuickAdd?: (date: string) => void;
+  readOnly?: boolean;
+}
+
+const DayTimeline: React.FC<DayTimelineProps> = ({
+  trip,
+  activities,
+  onDelete,
+  onEdit,
+  onReorder,
+  onQuickAdd,
+  readOnly = false,
+}) => {
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const { days, outOfRange, hasValidRange } = getTripDays(trip, activities);
+
+  // No usable range AND nothing to show: the classic empty state.
+  if (!hasValidRange && days.length === 0) {
+    return (
+      <div className="empty-activities">
+        <p>Your itinerary is empty</p>
+        <p className="empty-activities-hint">Add your first activity to start planning!</p>
+      </div>
+    );
+  }
+
+  const handleOptimizeDay = (dayActivities: Activity[]) => {
+    const geoActivities = dayActivities
+      .filter((a) => a.lat && a.lng)
+      .map((a) => ({ id: a.id!, lat: a.lat!, lng: a.lng! }));
+    const optimizedIds = optimizeRoute(geoActivities);
+
+    // Optimized geo activities first, then non-geo activities keep their slot.
+    const nonGeo = dayActivities.filter((a) => !a.lat || !a.lng);
+    const allIds = [...optimizedIds, ...nonGeo.map((a) => a.id!)];
+
+    allIds.forEach((id, index) => {
+      onReorder(id, index);
+    });
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    if (readOnly) return;
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const activeActivity = activities.find((a) => a.id === String(active.id));
+    const overActivity = activities.find((a) => a.id === String(over.id));
+    if (!activeActivity || !overActivity) return;
+
+    const targetDate = overActivity.date;
+    const targetDayActivities = activities
+      .filter((a) => a.date === targetDate && a.id !== activeActivity.id)
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+
+    const overIndex = targetDayActivities.findIndex((a) => a.id === overActivity.id);
+    const newSortOrder = overIndex >= 0 ? overIndex : targetDayActivities.length;
+
+    onReorder(activeActivity.id!, newSortOrder, targetDate !== activeActivity.date ? targetDate : undefined);
+  };
+
+  const renderCard = (activity: Activity, isConflicting: boolean) => (
+    <SortableActivityCard
+      key={activity.id}
+      activity={activity}
+      onEdit={onEdit}
+      onDelete={(id) => setDeleteTarget(id)}
+      isConflicting={isConflicting}
+      readOnly={readOnly}
+    />
+  );
+
+  return (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <div className="itinerary-list">
+        {days.map((day) => {
+          const dayConflicts = detectConflicts(day.activities);
+          const conflictingIds = new Set(dayConflicts.flat());
+          const dayLabel = parseLocalDate(day.date).toLocaleDateString(undefined, {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+          });
+          const geoCount = day.activities.filter((a) => a.lat && a.lng).length;
+          return (
+            <section key={day.date} className="day-group" data-testid="day-section" aria-label={dayLabel}>
+              <div className="day-group-header" data-testid="day-header">
+                <span className="day-group-date">{dayLabel}</span>
+                {day.isToday && <span className="day-today-chip">Today</span>}
+                <span className="day-group-count">
+                  {day.activities.length} {day.activities.length === 1 ? 'activity' : 'activities'}
+                </span>
+                {day.totalCost > 0 && (
+                  <span className="day-cost-total" data-testid="day-cost">
+                    {formatCost(day.totalCost)}
+                  </span>
+                )}
+                {geoCount >= 2 && !readOnly && (
+                  <button className="optimize-route-btn" onClick={() => handleOptimizeDay(day.activities)}>
+                    Optimize Route
+                  </button>
+                )}
+              </div>
+              {day.activities.length === 0 ? (
+                <div className="day-empty" data-testid="day-empty">
+                  <p className="day-empty-text">Nothing planned</p>
+                  {!readOnly && onQuickAdd && (
+                    <button
+                      className="day-empty-add"
+                      onClick={() => onQuickAdd(day.date)}
+                      aria-label={`Add activity on ${dayLabel}`}
+                    >
+                      Add activity
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <SortableContext
+                  items={day.activities.map((a) => a.id!)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {day.activities.map((activity) => renderCard(activity, conflictingIds.has(activity.id!)))}
+                </SortableContext>
+              )}
+            </section>
+          );
+        })}
+
+        {outOfRange.length > 0 && (
+          <section className="day-group day-group--out-of-range" data-testid="out-of-range-section" aria-label="Activities outside trip dates">
+            <div className="day-group-header">
+              <span className="day-group-date day-group-date--warn">Outside trip dates</span>
+              <span className="out-of-range-hint">
+                {outOfRange.length} {outOfRange.length === 1 ? 'activity falls' : 'activities fall'} outside{' '}
+                {trip.startDate} to {trip.endDate}. Move or delete them.
+              </span>
+            </div>
+            {outOfRange.map((activity) => (
+              <ActivityCard
+                key={activity.id}
+                activity={activity}
+                onEdit={onEdit}
+                onDelete={(id) => setDeleteTarget(id)}
+                readOnly={readOnly}
+              />
+            ))}
+          </section>
+        )}
+      </div>
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Delete activity?"
+        message="This activity will be permanently removed."
+        confirmLabel="Confirm"
+        danger
+        onConfirm={() => {
+          if (deleteTarget) onDelete(deleteTarget);
+          setDeleteTarget(null);
+        }}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </DndContext>
+  );
+};
+
+export default DayTimeline;

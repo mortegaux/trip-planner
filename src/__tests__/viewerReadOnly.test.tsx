@@ -5,7 +5,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import ItineraryList from '../components/ItineraryList';
+import DayTimeline from '../components/DayTimeline';
 import DocumentPanel from '../components/DocumentPanel';
 import BudgetCard from '../components/BudgetCard';
 import type { Activity, Document } from '../db';
@@ -14,25 +14,29 @@ const mockActivities: Activity[] = [
   { id: 'act-1', tripId: 'trip-1', title: 'Visit Temple', date: '2026-03-01', time: '09:00', cost: 25, location: 'Senso-ji Temple', status: 'confirmed', source: 'user' },
 ];
 
+const mockTrip = { startDate: '2026-03-01', endDate: '2026-03-02' };
+
 const mockDocuments: Document[] = [
   { id: 'doc-1', tripId: 'trip-1', name: 'boarding-pass.pdf', type: 'application/pdf', data: new Blob(), category: 'Flight' },
 ];
 
 describe('read-only gating (viewers)', () => {
-  it('ItineraryList hides edit/delete and drag handles in readOnly mode', () => {
+  it('DayTimeline hides edit/delete and drag handles in readOnly mode', () => {
     render(
-      <ItineraryList activities={mockActivities} onDelete={vi.fn()} onEdit={vi.fn()} onReorder={vi.fn()} readOnly />
+      <DayTimeline trip={mockTrip} activities={mockActivities} onDelete={vi.fn()} onEdit={vi.fn()} onReorder={vi.fn()} onQuickAdd={vi.fn()} readOnly />
     );
     expect(screen.getByText('Visit Temple')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /edit/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument();
     expect(document.querySelector('.drag-handle')).toBeNull();
     expect(screen.queryByRole('button', { name: /optimize route/i })).not.toBeInTheDocument();
+    // Empty day (2026-03-02) shows no quick-add for viewers.
+    expect(screen.queryByRole('button', { name: /add activity on/i })).not.toBeInTheDocument();
   });
 
-  it('ItineraryList keeps edit/delete in editable mode', () => {
+  it('DayTimeline keeps edit/delete in editable mode', () => {
     render(
-      <ItineraryList activities={mockActivities} onDelete={vi.fn()} onEdit={vi.fn()} onReorder={vi.fn()} />
+      <DayTimeline trip={mockTrip} activities={mockActivities} onDelete={vi.fn()} onEdit={vi.fn()} onReorder={vi.fn()} onQuickAdd={vi.fn()} />
     );
     expect(screen.getByRole('button', { name: /edit/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument();

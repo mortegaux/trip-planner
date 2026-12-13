@@ -3,6 +3,7 @@ import type { Trip, Activity, Document } from '../db';
 import { useToast } from '../context/ToastContext';
 import { generateTripPDF } from '../utils/exportPdf';
 import { serializeTripJSON, exportTripAsZip, downloadBlob } from '../utils/exportJson';
+import { encodeSharePayload } from '../utils/shareLink';
 import './ExportButton.css';
 
 interface ExportButtonProps {
@@ -114,7 +115,7 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
         category: a.category,
       })),
     };
-    const encoded = btoa(encodeURIComponent(JSON.stringify(shareData)));
+    const encoded = encodeSharePayload(shareData);
     const url = `${window.location.origin}/share/${encoded}`;
     navigator.clipboard.writeText(url).then(() => {
       showToast('Link copied to clipboard!');

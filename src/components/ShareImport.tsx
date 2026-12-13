@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { db } from '../db';
 import type { Activity } from '../db';
+import { decodeSharePayload } from '../utils/shareLink';
 import './ShareImport.css';
 
 interface ShareData {
@@ -36,7 +37,7 @@ const ShareImport: React.FC = () => {
   let shareData: ShareData | null = null;
   try {
     if (data) {
-      shareData = JSON.parse(decodeURIComponent(atob(data)));
+      shareData = decodeSharePayload<ShareData>(data);
     }
   } catch {
     // Invalid data — handled below
