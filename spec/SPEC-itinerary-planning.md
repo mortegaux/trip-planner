@@ -2,7 +2,11 @@
 
 Module: `itinerary-planning` (capability-map #5). Depends on: `client-identity`
 (done), `design-system` (done). Branch: `rearchitect-v2`.
-Status: SPECIFY gate - assumptions below, correct me now or I proceed.
+Status: SHIPPED - T1-T4 complete 2026-12-13 (branch rearchitect-v2). Day
+timeline + map focus + dashboard chip landed; full gate green (253 frontend
++ 52 server tests, tsc, lint, build). Two latent bugs found and fixed along
+the way: share links broke on '/' in base64 (now base64url) and the map had
+been silently collapsed since the design-system rewrite dropped its CSS.
 
 ## Goal
 
