@@ -2,13 +2,18 @@
  * DayExecution tests (trip-execution T3): phase rendering, up-next badges,
  * progress, checklist check-off, quick-note dialog, viewer gating, axe.
  */
-import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import DayExecution from '../components/DayExecution';
 import { formatQuickNoteLine } from '../utils/tripExecution';
+import { suggestDayOfAI } from '../utils/aiBridge';
 import type { Activity, Trip } from '../db';
+
+vi.mock('../utils/aiBridge', () => ({
+  suggestDayOfAI: vi.fn(),
+}));
 
 const act = (over: Partial<Activity> & { id: string; date: string }): Activity => ({
   tripId: 'trip-1',
@@ -212,6 +217,61 @@ describe('interactions', () => {
     expect(screen.getByRole('button', { name: 'Mark "Museum" done' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Check off' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Quick note' })).toBeNull();
+  });
+});
+
+describe('day-of suggestions (T6)', () => {
+  const now = new Date();
+  const iso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const todayTrip = { ...trip, startDate: iso(now), endDate: iso(new Date(now.getTime() + 2 * 86400000)) };
+  const todayAct = (over: Partial<Activity> & { id: string; title: string }): Activity =>
+    act({ ...over, date: iso(now) });
+
+  beforeEach(() => {
+    vi.mocked(suggestDayOfAI).mockReset();
+  });
+
+  it('suggests day-of activities and renders them without writing to the itinerary', async () => {
+    const user = userEvent.setup();
+    const onToggleComplete = vi.fn();
+    const onSaveQuickNote = vi.fn();
+    vi.mocked(suggestDayOfAI).mockResolvedValue({
+      nextUp: 'Head to the museum now',
+      suggestions: [
+        { title: 'Time Out Market', time: '13:00', location: 'Cais do Sodré', reason: 'Lunch nearby' },
+        { title: 'Miradouro', reason: 'Sunset view' },
+      ],
+    });
+    renderPanel({
+      trip: todayTrip,
+      activities: [todayAct({ id: 'a', title: 'Next up' })],
+      onToggleComplete,
+      onSaveQuickNote,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Suggest' }));
+    await waitFor(() => expect(suggestDayOfAI).toHaveBeenCalled());
+    const arg = vi.mocked(suggestDayOfAI).mock.calls[0][0];
+    expect(arg.trip.id).toBe('trip-1');
+    expect(arg.dayContext).toMatch(/Day \d+ of \d+/);
+
+    expect(await screen.findByText('Head to the museum now')).toBeInTheDocument();
+    expect(screen.getByText('Time Out Market')).toBeInTheDocument();
+    expect(screen.getByText('Miradouro')).toBeInTheDocument();
+    // Informational only: nothing written to the itinerary.
+    expect(onToggleComplete).not.toHaveBeenCalled();
+    expect(onSaveQuickNote).not.toHaveBeenCalled();
+  });
+
+  it('surfaces a suggestion error', async () => {
+    const user = userEvent.setup();
+    vi.mocked(suggestDayOfAI).mockRejectedValue(new Error('The AI service is busy right now.'));
+    renderPanel({ trip: todayTrip, activities: [todayAct({ id: 'a', title: 'Next up' })] });
+    await user.click(screen.getByRole('button', { name: 'Suggest' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('The AI service is busy right now.')
+    );
   });
 });
 

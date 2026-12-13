@@ -5,9 +5,12 @@
  * only re-renders it against a clock that refreshes every 30s.
  */
 import { useEffect, useRef, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import type { Activity, Trip } from '../db';
 import { getExecutionState, formatQuickNoteLine, upNextBadge } from '../utils/tripExecution';
 import { parseLocalDate } from '../utils/dates';
+import { suggestDayOfAI } from '../utils/aiBridge';
+import type { DayOfResult } from '../utils/aiBridge';
 import './DayExecution.css';
 
 const CheckIcon: React.FC = () => (
@@ -51,6 +54,12 @@ const DayExecution: React.FC<DayExecutionProps> = ({
   const [noteText, setNoteText] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
 
+  // Day-of AI suggestions (ai-intelligence T6): informational, never written to
+  // the itinerary. Regenerated on demand via the header "Suggest" button.
+  const [daySuggestions, setDaySuggestions] = useState<DayOfResult | null>(null);
+  const [suggestLoading, setSuggestLoading] = useState(false);
+  const [suggestError, setSuggestError] = useState<string | null>(null);
+
   // Open/close the native dialog in response to noteTarget (DOM sync, not
   // state sync). Chrome never fires `open` on showModal, so nothing here
   // depends on dialog events.
@@ -69,6 +78,23 @@ const DayExecution: React.FC<DayExecutionProps> = ({
     onSaveQuickNote(noteTarget, formatQuickNoteLine(text, new Date()));
     setNoteText('');
     setNoteTarget(null);
+  };
+
+  const handleSuggest = async () => {
+    setSuggestLoading(true);
+    setSuggestError(null);
+    try {
+      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const dayContext = `Day ${state.dayIndex} of ${state.totalDays}. ${state.completedCount} of ${state.totalCount} activities done today.`;
+      const result = await suggestDayOfAI({ trip, activities, now: hhmm, dayContext });
+      setDaySuggestions(result);
+    } catch (e: unknown) {
+      setSuggestError(
+        e instanceof Error ? e.message : 'Something went wrong while getting suggestions.'
+      );
+    } finally {
+      setSuggestLoading(false);
+    }
   };
 
   if (state.phase === 'before') {
@@ -119,6 +145,16 @@ const DayExecution: React.FC<DayExecutionProps> = ({
               day: 'numeric',
             })}
           </span>
+          <button
+            className="execution-suggest-btn"
+            onClick={handleSuggest}
+            disabled={suggestLoading}
+            aria-busy={suggestLoading}
+            title="Get AI suggestions for today"
+          >
+            <Sparkles size={15} aria-hidden="true" />
+            Suggest
+          </button>
         </div>
         <div className="execution-progress">
           <span className="execution-progress-text" data-testid="execution-progress">
@@ -199,6 +235,48 @@ const DayExecution: React.FC<DayExecutionProps> = ({
             })}
           </ul>
         </>
+      )}
+
+      {(suggestLoading || suggestError || daySuggestions) && (
+        <section className="day-suggestions" aria-label="AI suggestions">
+          <h3 className="execution-checklist-heading">Suggestions</h3>
+          {suggestLoading && (
+            <p className="execution-phase-message" role="status">
+              Thinking of things to do...
+            </p>
+          )}
+          {suggestError && (
+            <p className="execution-phase-message execution-suggest-error" role="alert">
+              {suggestError}
+            </p>
+          )}
+          {daySuggestions && !suggestLoading && (
+            <>
+              {daySuggestions.nextUp && (
+                <p className="day-sugg-nextup" role="status">
+                  {daySuggestions.nextUp}
+                </p>
+              )}
+              {daySuggestions.suggestions.length > 0 ? (
+                <ul className="day-sugg-list">
+                  {daySuggestions.suggestions.map((s, i) => (
+                    <li key={i} className="day-sugg-item">
+                      <span className="day-sugg-title">{s.title}</span>
+                      {(s.time || s.location) && (
+                        <span className="day-sugg-meta">
+                          {[s.time, s.location].filter(Boolean).join(' - ')}
+                        </span>
+                      )}
+                      {s.reason && <span className="day-sugg-reason">{s.reason}</span>}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="execution-phase-message">No suggestions right now.</p>
+              )}
+            </>
+          )}
+        </section>
       )}
 
       <dialog ref={dialogRef} className="quick-note-dialog" onClose={() => setNoteTarget(null)}>
