@@ -1,5 +1,5 @@
-import { db } from '../db';
-import type { Activity, Trip } from '../db';
+import { db, ACTIVITY_CATEGORIES } from '../db';
+import type { Activity, Trip, ActivityCategory } from '../db';
 import { getServerUrl } from './cloudConfig';
 
 export interface AIPlanningPrompt {
@@ -260,4 +260,46 @@ export async function suggestDayOfAI(
   input: TripContextInput & { now?: string; dayContext?: string }
 ): Promise<DayOfResult> {
   return callAIFeature<DayOfResult>('dayof', input);
+}
+
+/**
+ * Applies AI refine suggestions as NEW 'suggested' activities. Non-destructive:
+ * only adds, never modifies or removes existing activities. Each suggestion
+ * becomes a full Activity record (status 'suggested', source 'ai') carrying the
+ * model's reasoning in aiMetadata. Falls back to the trip start date when the
+ * model omits a date, and to 'Other' for an unrecognized category.
+ */
+export async function applyRefineSuggestions(
+  tripId: string,
+  result: RefineResult,
+  fallbackDate: string
+): Promise<Activity[]> {
+  const now = new Date().toISOString();
+  const records: Activity[] = (result.activities || [])
+    .filter((a) => a && typeof a.title === 'string' && a.title.trim() !== '')
+    .map((a) => {
+      const category = ACTIVITY_CATEGORIES.includes(a.category as ActivityCategory)
+        ? (a.category as ActivityCategory)
+        : 'Other';
+      return {
+        id: crypto.randomUUID(),
+        tripId,
+        title: a.title.trim(),
+        date: a.date || fallbackDate,
+        time: a.time,
+        location: a.location,
+        notes: a.notes,
+        cost: a.cost,
+        duration: a.duration,
+        category,
+        status: 'suggested' as const,
+        source: 'ai' as const,
+        aiMetadata: { reasoning: result.reasoning, generatedAt: now, kind: 'refine' },
+        updatedAt: now,
+      };
+    });
+
+  if (records.length === 0) return records;
+  await db.activities.bulkAdd(records);
+  return records;
 }

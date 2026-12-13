@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Wand2, Users, Sun } from 'lucide-react';
+import { Wand2, Users, Sun, Sparkles } from 'lucide-react';
 import { db, deleteActivityWithTombstone, deleteDocumentWithTombstone, getCurrentUserId, getScopedActivities, getScopedDocuments, hasTripAccess } from './db';
 import type { Activity, Document, ActivityCategory } from './db';
 import { useToast } from './context/ToastContext';
@@ -19,6 +19,7 @@ import ExportButton from './components/ExportButton';
 import EditActivityDialog from './components/EditActivityDialog';
 import ShareDialog from './components/ShareDialog';
 import { MagicWandModal } from './components/MagicWandModal';
+import { RefineModal } from './components/RefineModal';
 import './TripDetails.css';
 
 const TripDetails: React.FC = () => {
@@ -56,6 +57,7 @@ const TripDetails: React.FC = () => {
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | undefined>();
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [isMagicWandOpen, setIsMagicWandOpen] = useState(false);
+  const [isRefineOpen, setIsRefineOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   // Day-timeline quick-add: date handed to ActivityForm's initialDate.
   const [quickAddDate, setQuickAddDate] = useState<string | undefined>();
@@ -223,6 +225,16 @@ const TripDetails: React.FC = () => {
             <Users size={20} />
           </button>
           {canEdit && (
+            <button
+              className="share-btn"
+              onClick={() => setIsRefineOpen(true)}
+              title="Refine itinerary with AI"
+              aria-label="Refine itinerary with AI"
+            >
+              <Sparkles size={20} />
+            </button>
+          )}
+          {canEdit && (
             <button 
               className="magic-wand-btn"
               onClick={() => setIsMagicWandOpen(true)}
@@ -363,6 +375,19 @@ const TripDetails: React.FC = () => {
           onComplete={() => {
             setIsMagicWandOpen(false);
             showToast('AI suggestions imported!');
+          }}
+        />
+      )}
+
+      {isRefineOpen && (
+        <RefineModal
+          tripId={tripId!}
+          trip={trip}
+          activities={activities || []}
+          onClose={() => setIsRefineOpen(false)}
+          onComplete={() => {
+            setIsRefineOpen(false);
+            showToast('AI suggestions added!');
           }}
         />
       )}
