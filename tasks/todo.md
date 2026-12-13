@@ -1,40 +1,34 @@
-# Tasks: ai-intelligence V1
+# Tasks: wcag-audit V1
 
-Spec: `spec/SPEC-ai-intelligence.md` | Plan: `tasks/plan.md`
+Spec: `spec/SPEC-wcag-audit.md` | Plan: `tasks/plan.md`
 Rule: one task = one commit = green gate (vitest frontend + server, tsc, lint, build).
 
-- [x] T1 Server registry + route. `server/aiFeatures.js`: registry for
-      `refine|packing|budget|dayof`, each with systemInstruction, output schema,
-      input validator, prompt builder. Extend `server/ai.js` with
-      `POST /api/ai/:feature` (requireAuth; 503 no key; 404 unknown; 400 invalid
-      input; server-side JSON parse w/ fence-strip + shape validation; provider
-      status passthrough). Existing `/api/generate` untouched. Integration tests
-      with injected fake `generate` (no network). Verify: `npm test` in server/.
-- [x] T2 Client bridge. Four typed functions in `src/utils/aiBridge.ts`
-      (refineItineraryAI, generatePackingListAI, estimateBudgetAI,
-      suggestDayOfAI) + input/output types; reuse friendlyAIError/getServerUrl/
-      credentials; POST to `${serverUrl}/api/ai/:feature`. Unit tests: request
-      shape, credentials, same-origin fallback, friendly error mapping.
-      Verify: `npx vitest run src/__tests__/aiBridge.test.ts`.
-- [x] T3 Refine UI. "Refine" action (canEdit) in the itinerary toolbar ->
-      RefineModal: show proposed additions/changes + reasoning, Apply writes
-      them as `status:'suggested'`, `source:'ai'`. Non-destructive (never
-      deletes/overwrites). Tests + axe + token gate. Verify: vitest + axe.
-- [x] T4 Budget UI. "Estimate" action on BudgetCard -> shows per-activity
-      estimates + budget read (budget vs projected vs delta + guidance); Apply
-      fills `cost` on un-costed activities as suggestions. Tests + axe.
-      Verify: vitest + axe.
-- [x] T5 Packing persistence + UI. New `packingItems` Dexie table (v13:
-      `id, tripId, userId, name, category, checked, quantity, reason,
-      updatedAt`) + PackingModal: generate grouped checklist, check-off
-      persists locally. NOTE: shipped local-only - the approved "synced entity
-      (option A)" assumed a generic sync mirror that does not exist (sync is
-      entity-specific); extending the frozen sync contract is a fast-follow.
-      Tests + axe + token gate. Verify: vitest + axe.
-- [x] T6 Day-of UI. "Suggest" affordance in DayExecution panel -> next-up /
-      nearby / alternative suggestions for the current day context.
-      Informational only (never written to the itinerary). Tests + axe.
-      Verify: vitest + axe.
-- [x] T7 Module close: full gate (frontend + server + tsc + lint + build),
-      real-browser smoke, record screenshots, HERMES_ACTIVITY.md entry,
-      spec/todo status, push.
+- [ ] T1 Audit harness + first-pass ledger. Create `spec/audits/wcag-2.2-aa.md`
+      (columns: criterion, surface, severity, fix, status). Add a route-level axe
+      suite (`src/__tests__/routesA11y.test.tsx`) rendering `/` (TripDashboard),
+      `/trip/:id` (TripDetails + each tab), `/share/:data` (ShareImport), and the
+      auth + settings dialogs, seeded with a real trip, in all three themes; stub
+      fetch for `/view/:token` (PublicSharePage). Run the first pass, record every
+      finding in the ledger. No remediation yet. Verify: `npx vitest run` + ledger
+      committed.
+- [ ] T2 Remediate serious/critical findings. Fix every serious/critical item the
+      T1 pass surfaced; add a regression test per fix (axe assertion, contrast
+      pair, or targeted check). Never weaken an existing a11y test. Verify: full
+      gate green + ledger statuses updated to fixed.
+- [ ] T3 WCAG 2.2 new AA criteria + target size + focus-not-obscured. Add scripted
+      checks for 2.5.8 target size (>=24x24 or spacing), 2.4.11 focus not obscured
+      under sticky topbar/BottomNav/toasts, 2.5.7 drag reorder keyboard
+      announcement, 3.3.8 accessible auth, 3.2.6 consistent help, 3.3.7 redundant
+      entry. Remediate + regression tests. Verify: gate green + ledger updated.
+- [ ] T4 Keyboard-only core flows. Scripted keyboard pass: create trip, add
+      activity, reorder via keyboard, check off, open/close every modal (focus in +
+      focus returned), sign in/out. No traps (2.1.2), focus visible (2.4.7).
+      Remediate gaps + tests. Verify: gate green + ledger updated.
+- [ ] T5 Manual checks: reflow / text spacing / reduced motion / SR. In a real
+      browser: reflow at 320px + 200% zoom (1.4.10/1.4.4), text spacing (1.4.12),
+      reduced motion, best-effort NVDA/VoiceOver spot checks (landmarks, live
+      regions). Record in the ledger; remediate + tests where actionable.
+      Verify: gate green + ledger updated.
+- [ ] T6 Module close: full gate (frontend + server + tsc + lint + build),
+      real-browser smoke across themes, ledger has zero open serious/critical
+      items, HERMES_ACTIVITY.md entry, spec/todo status, push.

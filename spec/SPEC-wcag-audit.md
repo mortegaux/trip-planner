@@ -4,7 +4,12 @@ Module: `wcag-audit` (capability-map #9). Depends on: `design-system`,
 `shared-trips`, `external-share`, `itinerary-planning`, `trip-execution`
 (all done). Cross-cutting gate that must clear before `production-delivery`
 (#8) ships. Branch: `rearchitect-v2`.
-Status: PROPOSED - awaiting Mike's approval before any code is written.
+Status: APPROVED by Mike 2026-12-13 - "go with your recs." Decisions locked:
+(1) remediation breadth = fix serious/critical + the six WCAG 2.2 new AA
+criteria now, document minor findings with rationale; (2) screen-reader depth =
+best-effort manual NVDA/VoiceOver spot checks + documented (deep automated SR
+out of scope); (3) audit ledger lives at `spec/audits/wcag-2.2-aa.md`.
+Proceeding to PLAN.
 
 ## Goal
 
