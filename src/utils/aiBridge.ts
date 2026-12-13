@@ -303,3 +303,35 @@ export async function applyRefineSuggestions(
   await db.activities.bulkAdd(records);
   return records;
 }
+
+/**
+ * Applies AI budget estimates by filling in `cost` on activities that do not
+ * already have one. Estimates are matched to activities by activityId when it
+ * resolves to a real activity, otherwise by a case-insensitive title match.
+ * Existing costs are never overwritten; unmatched estimates are skipped.
+ * Returns the number of activities updated.
+ */
+export async function applyBudgetEstimates(
+  result: BudgetResult,
+  activities: Activity[]
+): Promise<number> {
+  const now = new Date().toISOString();
+  const byId = new Map(activities.map((a) => [a.id, a]));
+  const updates: { key: string; changes: { cost: number; updatedAt: string } }[] = [];
+
+  for (const est of result.estimates || []) {
+    if (!est || typeof est.estimatedCost !== 'number' || !isFinite(est.estimatedCost)) continue;
+    let target = est.activityId ? byId.get(est.activityId) : undefined;
+    if (!target) {
+      const title = (est.title || '').trim().toLowerCase();
+      if (title) target = activities.find((a) => a.title.trim().toLowerCase() === title);
+    }
+    if (!target) continue; // unmatched estimate: skip, never guess
+    if (target.cost != null) continue; // never overwrite an existing cost
+    updates.push({ key: target.id, changes: { cost: est.estimatedCost, updatedAt: now } });
+  }
+
+  if (updates.length === 0) return 0;
+  await db.activities.bulkUpdate(updates);
+  return updates.length;
+}

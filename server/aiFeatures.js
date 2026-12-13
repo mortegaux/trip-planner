@@ -55,6 +55,9 @@ function compactTrip(trip) {
 /** Lean activity fields for prompts (no notes/coords/internal status). */
 function compactActivity(a) {
   const out = {};
+  // id is included so the budget feature can reference activities reliably
+  // (its prompt copies activityId back). It is a random UUID, not PII.
+  if (a.id) out.id = a.id;
   if (a.title) out.title = a.title;
   if (a.date) out.date = a.date;
   if (a.time) out.time = a.time;

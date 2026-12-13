@@ -20,6 +20,7 @@ import EditActivityDialog from './components/EditActivityDialog';
 import ShareDialog from './components/ShareDialog';
 import { MagicWandModal } from './components/MagicWandModal';
 import { RefineModal } from './components/RefineModal';
+import { BudgetEstimateModal } from './components/BudgetEstimateModal';
 import './TripDetails.css';
 
 const TripDetails: React.FC = () => {
@@ -58,6 +59,7 @@ const TripDetails: React.FC = () => {
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [isMagicWandOpen, setIsMagicWandOpen] = useState(false);
   const [isRefineOpen, setIsRefineOpen] = useState(false);
+  const [isBudgetEstimateOpen, setIsBudgetEstimateOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   // Day-timeline quick-add: date handed to ActivityForm's initialDate.
   const [quickAddDate, setQuickAddDate] = useState<string | undefined>();
@@ -272,6 +274,7 @@ const TripDetails: React.FC = () => {
                   homeCurrency={trip.homeCurrency}
                   exchangeRate={trip.exchangeRate}
                   readOnly={!canEdit}
+                  onEstimate={canEdit ? () => setIsBudgetEstimateOpen(true) : undefined}
                 />
                 {canEdit && trip?.budget && (
                   <CurrencySettings
@@ -388,6 +391,18 @@ const TripDetails: React.FC = () => {
           onComplete={() => {
             setIsRefineOpen(false);
             showToast('AI suggestions added!');
+          }}
+        />
+      )}
+
+      {isBudgetEstimateOpen && (
+        <BudgetEstimateModal
+          trip={trip}
+          activities={activities || []}
+          onClose={() => setIsBudgetEstimateOpen(false)}
+          onComplete={() => {
+            setIsBudgetEstimateOpen(false);
+            showToast('Budget estimates applied!');
           }}
         />
       )}

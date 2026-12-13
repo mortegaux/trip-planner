@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { Pencil, Calculator } from 'lucide-react';
 import { formatCurrency, convertCurrency } from '../utils/currency';
 import './BudgetCard.css';
 
@@ -12,9 +12,11 @@ interface BudgetCardProps {
   exchangeRate?: number;
   /** View-only mode: hides the budget edit control (shared-trips viewers). */
   readOnly?: boolean;
+  /** Optional AI budget-estimate action (ai-intelligence T4); hidden when readOnly. */
+  onEstimate?: () => void;
 }
 
-const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpdate, tripCurrency, homeCurrency, exchangeRate, readOnly = false }) => {
+const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpdate, tripCurrency, homeCurrency, exchangeRate, readOnly = false, onEstimate }) => {
   const [editing, setEditing] = useState(false);
   const [tempBudget, setTempBudget] = useState('');
   const [error, setError] = useState('');
@@ -98,6 +100,19 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
       {budget > 0 && (
         <div className="budget-bar" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Budget usage">
           <div className={`budget-bar-fill ${barClass}`} style={{ width: `${pct}%` }} />
+        </div>
+      )}
+      {onEstimate && !readOnly && (
+        <div className="budget-actions">
+          <button
+            className="budget-estimate-btn"
+            onClick={onEstimate}
+            title="Estimate costs with AI"
+            aria-label="Estimate costs with AI"
+          >
+            <Calculator size={14} aria-hidden="true" />
+            Estimate costs
+          </button>
         </div>
       )}
     </div>
