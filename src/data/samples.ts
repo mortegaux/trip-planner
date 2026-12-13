@@ -1,5 +1,5 @@
 export interface SampleActivity {
-  name: string;
+  title: string;
   date: string;
   category: string;
   cost: number;
@@ -43,10 +43,10 @@ export const SAMPLE_TRIPS: SampleTrip[] = [
         "budget": 1500
       },
       "activities": [
-        { "name": "Shibuya Crossing", "date": "2026-10-01", "category": "Sightseeing", "cost": 0, "notes": "The world's busiest intersection." },
-        { "name": "teamLab Borderless", "date": "2026-10-02", "category": "Sightseeing", "cost": 30, "notes": "Immersive digital art museum." },
-        { "name": "Tsukiji Outer Market", "date": "2026-10-03", "category": "Food", "cost": 50, "notes": "Fresh sushi breakfast." },
-        { "name": "Akihabara Electric Town", "date": "2026-10-04", "category": "Shopping", "cost": 100, "notes": "Anime and electronics." }
+        { "title": "Shibuya Crossing", "date": "2026-10-01", "category": "Sightseeing", "cost": 0, "notes": "The world's busiest intersection." },
+        { "title": "teamLab Borderless", "date": "2026-10-02", "category": "Sightseeing", "cost": 30, "notes": "Immersive digital art museum." },
+        { "title": "Tsukiji Outer Market", "date": "2026-10-03", "category": "Food", "cost": 50, "notes": "Fresh sushi breakfast." },
+        { "title": "Akihabara Electric Town", "date": "2026-10-04", "category": "Shopping", "cost": 100, "notes": "Anime and electronics." }
       ],
       "documents": []
     }
@@ -66,10 +66,10 @@ export const SAMPLE_TRIPS: SampleTrip[] = [
         "budget": 3000
       },
       "activities": [
-        { "name": "Blue Lagoon", "date": "2026-06-16", "category": "Sightseeing", "cost": 80, "notes": "Geothermal spa." },
-        { "name": "Golden Circle Tour", "date": "2026-06-18", "category": "Sightseeing", "cost": 120, "notes": "Gulfoss and Geysir." },
-        { "name": "Skógafoss Waterfall", "date": "2026-06-20", "category": "Sightseeing", "cost": 0, "notes": "Massive waterfall." },
-        { "name": "Sólheimajökull Glacier Hike", "date": "2026-06-22", "category": "Other", "cost": 150, "notes": "Guided crampon hike." }
+        { "title": "Blue Lagoon", "date": "2026-06-16", "category": "Sightseeing", "cost": 80, "notes": "Geothermal spa." },
+        { "title": "Golden Circle Tour", "date": "2026-06-18", "category": "Sightseeing", "cost": 120, "notes": "Gulfoss and Geysir." },
+        { "title": "Skógafoss Waterfall", "date": "2026-06-20", "category": "Sightseeing", "cost": 0, "notes": "Massive waterfall." },
+        { "title": "Sólheimajökull Glacier Hike", "date": "2026-06-22", "category": "Other", "cost": 150, "notes": "Guided crampon hike." }
       ],
       "documents": []
     }
@@ -89,10 +89,10 @@ export const SAMPLE_TRIPS: SampleTrip[] = [
         "budget": 1000
       },
       "activities": [
-        { "name": "Bangkok Street Food Tour", "date": "2026-01-12", "category": "Food", "cost": 15, "notes": "Yaowarat Road." },
-        { "name": "Luang Prabang Alms Giving", "date": "2026-01-16", "category": "Other", "cost": 0, "notes": "Early morning tradition." },
-        { "name": "Ha Long Bay Overnight", "date": "2026-01-20", "category": "Other", "cost": 70, "notes": "Cruising limestone karsts." },
-        { "name": "Hoi An Tailoring", "date": "2026-01-25", "category": "Shopping", "cost": 50, "notes": "Custom made suit." }
+        { "title": "Bangkok Street Food Tour", "date": "2026-01-12", "category": "Food", "cost": 15, "notes": "Yaowarat Road." },
+        { "title": "Luang Prabang Alms Giving", "date": "2026-01-16", "category": "Other", "cost": 0, "notes": "Early morning tradition." },
+        { "title": "Ha Long Bay Overnight", "date": "2026-01-20", "category": "Other", "cost": 70, "notes": "Cruising limestone karsts." },
+        { "title": "Hoi An Tailoring", "date": "2026-01-25", "category": "Shopping", "cost": 50, "notes": "Custom made suit." }
       ],
       "documents": []
     }
