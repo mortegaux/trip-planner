@@ -101,7 +101,11 @@ export function listInvites(tripId: string): Promise<ShareResult<ShareInvite[]>>
   return call<{ invites: ShareInvite[] }>(
     `/api/shares/trips/${encodeURIComponent(tripId)}/invites`,
     { method: 'GET' }
-  ).then((res) => (res.ok ? { ok: true, data: res.data.invites } : res));
+  ).then((res) =>
+    // `?? []` so a malformed server envelope degrades to an empty list
+    // instead of crashing the dialog (and the app) on render.
+    res.ok ? { ok: true, data: res.data?.invites ?? [] } : res
+  );
 }
 
 export function createInvite(

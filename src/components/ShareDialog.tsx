@@ -68,19 +68,19 @@ const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, tripId, tripNa
     setLoadState('ready');
   }, [tripId]);
 
-  // Subscribe to the native `open` event: load members/invites when shown.
-  // Must run BEFORE the show/hide effect below: showModal() dispatches the
-  // event synchronously, so the listener has to exist by then.
+  // Kick off data loading when the dialog opens. A microtask keeps setState
+  // out of the effect body (no cascading renders) and - unlike requestAnimationFrame
+  // - always runs, even on hidden/background pages where rAF is paused.
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const handleOpen = () => {
-      // No server configured: nothing to load, the dialog explains why.
-      if (cloudEnabled) void refresh();
+    if (!open || !cloudEnabled) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) void refresh();
+    });
+    return () => {
+      cancelled = true;
     };
-    dialog.addEventListener('open', handleOpen);
-    return () => dialog.removeEventListener('open', handleOpen);
-  }, [cloudEnabled, refresh]);
+  }, [open, cloudEnabled, refresh]);
 
   // Show/hide the native dialog.
   useEffect(() => {
