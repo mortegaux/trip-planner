@@ -8,9 +8,11 @@ interface DocumentPanelProps {
   onUpload: (file: File, category: Document['category']) => void;
   onDownload: (doc: Document) => void;
   onDelete: (id: string) => void;
+  /** View-only mode: no upload or delete affordances (shared-trips viewers). */
+  readOnly?: boolean;
 }
 
-const DocumentPanel: React.FC<DocumentPanelProps> = ({ documents, onUpload, onDownload, onDelete }) => {
+const DocumentPanel: React.FC<DocumentPanelProps> = ({ documents, onUpload, onDownload, onDelete, readOnly = false }) => {
   const [docFile, setDocFile] = useState<File | null>(null);
   const [docCategory, setDocCategory] = useState<Document['category']>('Other');
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
@@ -26,22 +28,24 @@ const DocumentPanel: React.FC<DocumentPanelProps> = ({ documents, onUpload, onDo
   return (
     <section>
       <h2>Documents</h2>
-      <form onSubmit={handleUpload} className="add-trip-form upload-form">
-        <div className="form-group">
-          <label htmlFor="doc-upload">Upload File</label>
-          <input id="doc-upload" type="file" onChange={(e) => setDocFile(e.target.files?.[0] || null)} required />
-        </div>
-        <div className="form-group">
-          <label htmlFor="doc-category">Category</label>
-          <select id="doc-category" value={docCategory} onChange={(e) => setDocCategory(e.target.value as Document['category'])}>
-            <option value="Flight">Flight</option>
-            <option value="Hotel">Hotel</option>
-            <option value="Activity">Activity</option>
-            <option value="Other">Other</option>
-          </select>
-        </div>
-        <button type="submit" className="btn-submit">Upload</button>
-      </form>
+      {!readOnly && (
+        <form onSubmit={handleUpload} className="add-trip-form upload-form">
+          <div className="form-group">
+            <label htmlFor="doc-upload">Upload File</label>
+            <input id="doc-upload" type="file" onChange={(e) => setDocFile(e.target.files?.[0] || null)} required />
+          </div>
+          <div className="form-group">
+            <label htmlFor="doc-category">Category</label>
+            <select id="doc-category" value={docCategory} onChange={(e) => setDocCategory(e.target.value as Document['category'])}>
+              <option value="Flight">Flight</option>
+              <option value="Hotel">Hotel</option>
+              <option value="Activity">Activity</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <button type="submit" className="btn-submit">Upload</button>
+        </form>
+      )}
 
       <div className="document-list">
         {documents.map((doc) => (
@@ -52,7 +56,9 @@ const DocumentPanel: React.FC<DocumentPanelProps> = ({ documents, onUpload, onDo
             </div>
             <div className="document-actions">
               <button onClick={() => onDownload(doc)}>View</button>
-              <button className="delete-btn" onClick={() => setDeleteTarget(doc.id!)}>Delete</button>
+              {!readOnly && (
+                <button className="delete-btn" onClick={() => setDeleteTarget(doc.id!)}>Delete</button>
+              )}
             </div>
           </div>
         ))}

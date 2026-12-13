@@ -1,16 +1,20 @@
 import React, { useState, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { db, deleteTripWithTombstone, getCurrentUserId, getScopedTrips } from './db';
+import type { TripRole } from './db';
 import { useToast } from './context/ToastContext';
 import { importTrip } from './utils/importTrip';
 import { parseLocalDate } from './utils/dates';
+import { runSync } from './utils/syncEngine';
 import ConfirmDialog from './components/ConfirmDialog';
+import JoinTripDialog from './components/JoinTripDialog';
 import { WelcomeOverlay } from './components/WelcomeOverlay';
 import './TripDashboard.css';
 
 const TripDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { showToast } = useToast();
   const currentUserId = getCurrentUserId();
   const trips = useLiveQuery(() => getScopedTrips(currentUserId), [currentUserId]);
@@ -19,12 +23,20 @@ const TripDashboard: React.FC = () => {
     const counts: Record<string, number> = {};
     for (const trip of trips) {
       if (trip.id) {
+        // Shared trips show every member's activities, not just mine.
         const acts = await db.activities.where({ tripId: trip.id }).toArray();
-        counts[trip.id] = acts.filter(a => !a.userId || a.userId === currentUserId).length;
+        counts[trip.id] = acts.length;
       }
     }
     return counts;
-  }, [trips, currentUserId]);
+  }, [trips]);
+  // tripId -> my role, for badges and delete gating (owned trips absent).
+  const accessByTrip = useLiveQuery(async () => {
+    const rows = await db.tripAccess.where('userId').equals(currentUserId).toArray();
+    const map: Record<string, TripRole> = {};
+    for (const row of rows) map[row.tripId] = row.role;
+    return map;
+  }, [currentUserId]);
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -32,7 +44,29 @@ const TripDashboard: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [validationError, setValidationError] = useState('');
   const [importError, setImportError] = useState('');
+  const [manualJoin, setManualJoin] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
+
+  // Deep link: /?join=CODE opens the join dialog with the code prefilled.
+  const deepLinkCode = searchParams.get('join');
+  const joinOpen = manualJoin || deepLinkCode !== null;
+  const joinCode = deepLinkCode ?? '';
+
+  const closeJoinDialog = () => {
+    setManualJoin(false);
+    if (searchParams.get('join')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('join');
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  const handleJoined = (tripId: string) => {
+    closeJoinDialog();
+    // The server delivers the whole trip on the next sync (fresh-membership
+    // bypass), then we navigate there.
+    void runSync().finally(() => navigate(`/trip/${tripId}`));
+  };
 
   const addTrip = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,12 +120,24 @@ const TripDashboard: React.FC = () => {
     return 'active';
   };
 
+  // Delete stays available for trips I own and for shared trips where the
+  // server granted edit access; viewers never see the control.
+  const canDeleteTrip = (trip: { id?: string; userId?: string }): boolean => {
+    if (!trip.id) return false;
+    if (!trip.userId || trip.userId === currentUserId) return true;
+    const role = accessByTrip?.[trip.id];
+    return role === 'owner' || role === 'editor';
+  };
+
   return (
     <div className="dashboard-container">
       <WelcomeOverlay />
       <header className="dashboard-header">
         <h1>My Adventures</h1>
         <div className="dashboard-header-actions">
+          <button className="btn-join" onClick={() => setManualJoin(true)}>
+            Join Trip
+          </button>
           <button className="btn-import" onClick={() => importRef.current?.click()}>
             Import Trip
           </button>
@@ -166,15 +212,22 @@ const TripDashboard: React.FC = () => {
                   <span className="trip-meta-item">{activityCounts[trip.id!]} activities</span>
                 )}
                 {trip.budget ? <span className="trip-meta-item">${trip.budget} budget</span> : null}
+                {trip.userId && trip.userId !== currentUserId && (
+                  <span className={`trip-shared-badge${accessByTrip?.[trip.id!] === 'viewer' ? ' trip-shared-badge--view' : ''}`}>
+                    {accessByTrip?.[trip.id!] === 'viewer' ? 'View only' : 'Shared'}
+                  </span>
+                )}
               </div>
             </Link>
-            <button
-              className="trip-delete-btn"
-              onClick={() => setDeleteTarget(trip.id!)}
-              aria-label={`Delete ${trip.name}`}
-            >
-              &times;
-            </button>
+            {canDeleteTrip(trip) && (
+              <button
+                className="trip-delete-btn"
+                onClick={() => setDeleteTarget(trip.id!)}
+                aria-label={`Delete ${trip.name}`}
+              >
+                &times;
+              </button>
+            )}
           </article>
         ))}
         {trips?.length === 0 && (
@@ -210,6 +263,14 @@ const TripDashboard: React.FC = () => {
         danger
         onConfirm={() => { if (deleteTarget) deleteTrip(deleteTarget); }}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <JoinTripDialog
+        key={joinCode || 'manual'}
+        open={joinOpen}
+        onClose={closeJoinDialog}
+        initialCode={joinCode}
+        onJoined={handleJoined}
       />
     </div>
   );

@@ -36,6 +36,8 @@ interface ItineraryListProps {
   onDelete: (id: string) => void;
   onEdit: (activity: Activity) => void;
   onReorder: (activityId: string, newSortOrder: number, targetDate?: string) => void;
+  /** View-only mode: no edit/delete/reorder affordances (shared-trips viewers). */
+  readOnly?: boolean;
 }
 
 const SortableActivityCard: React.FC<{
@@ -43,7 +45,8 @@ const SortableActivityCard: React.FC<{
   onEdit: (activity: Activity) => void;
   onDelete: (id: string) => void;
   isConflicting?: boolean;
-}> = ({ activity, onEdit, onDelete, isConflicting }) => {
+  readOnly?: boolean;
+}> = ({ activity, onEdit, onDelete, isConflicting, readOnly = false }) => {
   const {
     attributes,
     listeners,
@@ -51,7 +54,7 @@ const SortableActivityCard: React.FC<{
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: activity.id! });
+  } = useSortable({ id: activity.id!, disabled: readOnly });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -65,16 +68,18 @@ const SortableActivityCard: React.FC<{
   return (
     <div ref={setNodeRef} style={style} className={`trip-card activity-item ${isConflicting ? 'activity-item--conflict' : ''}`} data-testid="activity-item">
       <div className="activity-item-content">
-        <div className="drag-handle" {...attributes} {...listeners} aria-label="Reorder activity" aria-roledescription="sortable">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <circle cx="5" cy="3" r="1.5" />
-            <circle cx="11" cy="3" r="1.5" />
-            <circle cx="5" cy="8" r="1.5" />
-            <circle cx="11" cy="8" r="1.5" />
-            <circle cx="5" cy="13" r="1.5" />
-            <circle cx="11" cy="13" r="1.5" />
-          </svg>
-        </div>
+        {!readOnly && (
+          <div className="drag-handle" {...attributes} {...listeners} aria-label="Reorder activity" aria-roledescription="sortable">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <circle cx="5" cy="3" r="1.5" />
+              <circle cx="11" cy="3" r="1.5" />
+              <circle cx="5" cy="8" r="1.5" />
+              <circle cx="11" cy="8" r="1.5" />
+              <circle cx="5" cy="13" r="1.5" />
+              <circle cx="11" cy="13" r="1.5" />
+            </svg>
+          </div>
+        )}
         <div className="activity-item-left">
           {activity.category && activity.category !== 'Other' && (
             <span
@@ -97,17 +102,19 @@ const SortableActivityCard: React.FC<{
             {activity.time}
             {activity.duration && activity.duration !== 60 && <span className="activity-duration"> ({activity.duration}m)</span>}
           </span>
-          <div className="activity-actions">
-            <button onClick={() => onEdit(activity)}>Edit</button>
-            <button className="delete-btn" onClick={() => onDelete(activity.id!)}>Delete</button>
-          </div>
+          {!readOnly && (
+            <div className="activity-actions">
+              <button onClick={() => onEdit(activity)}>Edit</button>
+              <button className="delete-btn" onClick={() => onDelete(activity.id!)}>Delete</button>
+            </div>
+          )}
         </div>
       </div>
     </div>
   );
 };
 
-const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onEdit, onReorder }) => {
+const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onEdit, onReorder, readOnly = false }) => {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
   const sensors = useSensors(
@@ -146,6 +153,7 @@ const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onE
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
+    if (readOnly) return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
@@ -179,7 +187,7 @@ const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onE
                   {parseLocalDate(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
                 </span>
                 <span className="day-group-count">{dayActivities.length} {dayActivities.length === 1 ? 'activity' : 'activities'}</span>
-                {dayActivities.filter(a => a.lat && a.lng).length >= 2 && (
+                {dayActivities.filter(a => a.lat && a.lng).length >= 2 && !readOnly && (
                   <button
                     className="optimize-route-btn"
                     onClick={() => handleOptimizeDay(date, dayActivities)}
@@ -196,6 +204,7 @@ const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onE
                     onEdit={onEdit}
                     onDelete={(id) => setDeleteTarget(id)}
                     isConflicting={conflictingIds.has(activity.id!)}
+                    readOnly={readOnly}
                   />
                 ))}
               </SortableContext>

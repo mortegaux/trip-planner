@@ -7,6 +7,8 @@ if (typeof HTMLDialogElement !== 'undefined') {
   if (!HTMLDialogElement.prototype.showModal) {
     HTMLDialogElement.prototype.showModal = function () {
       this.setAttribute('open', '');
+      // Native dialogs fire an `open` event when shown modally.
+      this.dispatchEvent(new Event('open'));
     };
   }
   if (!HTMLDialogElement.prototype.close) {

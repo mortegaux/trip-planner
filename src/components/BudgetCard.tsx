@@ -10,9 +10,11 @@ interface BudgetCardProps {
   tripCurrency?: string;
   homeCurrency?: string;
   exchangeRate?: number;
+  /** View-only mode: hides the budget edit control (shared-trips viewers). */
+  readOnly?: boolean;
 }
 
-const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpdate, tripCurrency, homeCurrency, exchangeRate }) => {
+const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpdate, tripCurrency, homeCurrency, exchangeRate, readOnly = false }) => {
   const [editing, setEditing] = useState(false);
   const [tempBudget, setTempBudget] = useState('');
   const [error, setError] = useState('');
@@ -70,14 +72,16 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
         ) : (
           <h2 className="budget-value budget-value--primary">
             {displayAmount(budget)}
-            <button
-              className="budget-edit-btn"
-              onClick={() => { setTempBudget(String(budget || '')); setEditing(true); }}
-              aria-label="Edit budget"
-              title="Edit budget"
-            >
-              <Pencil size={14} aria-hidden="true" />
-            </button>
+            {!readOnly && (
+              <button
+                className="budget-edit-btn"
+                onClick={() => { setTempBudget(String(budget || '')); setEditing(true); }}
+                aria-label="Edit budget"
+                title="Edit budget"
+              >
+                <Pencil size={14} aria-hidden="true" />
+              </button>
+            )}
           </h2>
         )}
       </div>

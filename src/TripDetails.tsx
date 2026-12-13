@@ -1,10 +1,11 @@
 import { useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Wand2 } from 'lucide-react';
-import { db, deleteActivityWithTombstone, deleteDocumentWithTombstone, getCurrentUserId, getScopedActivities, getScopedDocuments } from './db';
+import { Wand2, Users } from 'lucide-react';
+import { db, deleteActivityWithTombstone, deleteDocumentWithTombstone, getCurrentUserId, getScopedActivities, getScopedDocuments, hasTripAccess } from './db';
 import type { Activity, Document, ActivityCategory } from './db';
 import { useToast } from './context/ToastContext';
+import { useTripAccess } from './hooks/useTripAccess';
 import BudgetCard from './components/BudgetCard';
 import CurrencySettings from './components/CurrencySettings';
 import ActivityForm from './components/ActivityForm';
@@ -14,6 +15,7 @@ import MapView from './MapView';
 import BottomNav from './components/BottomNav';
 import ExportButton from './components/ExportButton';
 import EditActivityDialog from './components/EditActivityDialog';
+import ShareDialog from './components/ShareDialog';
 import { MagicWandModal } from './components/MagicWandModal';
 import './TripDetails.css';
 
@@ -23,14 +25,18 @@ const TripDetails: React.FC = () => {
   const tripId = id;
   const currentUserId = getCurrentUserId();
 
+  // Access-aware: shared trips are visible to members, not just the owner.
   const trip = useLiveQuery(async () => {
     if (!tripId) return undefined;
     const t = await db.trips.get(tripId);
-    if (t && t.userId && t.userId !== currentUserId && currentUserId !== 'default-user') {
-      return undefined;
-    }
+    if (!t) return undefined;
+    if (!(await hasTripAccess(tripId, currentUserId))) return undefined;
     return t;
   }, [tripId, currentUserId]);
+
+  // Viewer gating: the server ACL is the real gate; this hides affordances.
+  const { role: accessRole, canEdit } = useTripAccess(tripId);
+  const isViewer = accessRole === 'viewer';
 
   const activities = useLiveQuery(
     () => (tripId ? getScopedActivities(tripId, currentUserId) : Promise.resolve([])),
@@ -45,6 +51,7 @@ const TripDetails: React.FC = () => {
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | undefined>();
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [isMagicWandOpen, setIsMagicWandOpen] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
   const { showToast } = useToast();
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
@@ -60,6 +67,7 @@ const TripDetails: React.FC = () => {
   }
 
   const handleAddActivity = async (data: { title: string; date: string; time: string; cost: number; lat?: number; lng?: number; location: string; notes: string; duration: number; category: ActivityCategory }) => {
+    if (!canEdit) return;
     const dayActivities = activities?.filter(a => a.date === data.date) || [];
     const maxSort = dayActivities.reduce((max, a) => Math.max(max, a.sortOrder ?? 0), -1);
     await db.activities.add({ 
@@ -80,12 +88,14 @@ const TripDetails: React.FC = () => {
   };
 
   const handleSaveActivity = async (id: string, updates: Partial<Activity>) => {
+    if (!canEdit) return;
     await db.activities.update(id, updates);
     showToast('Activity updated');
     setEditingActivity(null);
   };
 
   const handleDeleteActivity = async (activityId: string) => {
+    if (!canEdit) return;
     await deleteActivityWithTombstone(activityId, currentUserId);
     showToast('Activity deleted');
   };
@@ -117,14 +127,17 @@ const TripDetails: React.FC = () => {
   };
 
   const handleBudgetUpdate = async (newBudget: number) => {
+    if (!canEdit) return;
     await db.trips.update(tripId!, { budget: newBudget });
   };
 
   const handleCurrencyUpdate = async (homeCurrency: string, tripCurrency: string, exchangeRate: number) => {
+    if (!canEdit) return;
     await db.trips.update(tripId!, { homeCurrency, currency: tripCurrency, exchangeRate });
   };
 
   const handleUploadDocument = async (file: File, category: Document['category']) => {
+    if (!canEdit) return;
     await db.documents.add({ 
       id: crypto.randomUUID(),
       tripId: tripId!, 
@@ -147,6 +160,7 @@ const TripDetails: React.FC = () => {
   };
 
   const handleDeleteDocument = async (docId: string) => {
+    if (!canEdit) return;
     await deleteDocumentWithTombstone(docId, currentUserId);
     showToast('Document deleted');
   };
@@ -161,14 +175,24 @@ const TripDetails: React.FC = () => {
         <button className="back-btn" onClick={() => navigate('/')}>&larr; Back to Trips</button>
         <h1 className="trip-title">{trip.name}</h1>
         <div className="trip-details-actions">
-          <button 
-            className="magic-wand-btn"
-            onClick={() => setIsMagicWandOpen(true)}
-            title="Generate with AI"
-            aria-label="Generate itinerary with AI"
+          <button
+            className="share-btn"
+            onClick={() => setIsShareOpen(true)}
+            title="Share trip"
+            aria-label={`Share trip ${trip.name}`}
           >
-            <Wand2 size={20} />
+            <Users size={20} />
           </button>
+          {canEdit && (
+            <button 
+              className="magic-wand-btn"
+              onClick={() => setIsMagicWandOpen(true)}
+              title="Generate with AI"
+              aria-label="Generate itinerary with AI"
+            >
+              <Wand2 size={20} />
+            </button>
+          )}
           <ExportButton
             trip={trip}
             activities={activities || []}
@@ -177,6 +201,12 @@ const TripDetails: React.FC = () => {
           />
         </div>
       </header>
+
+      {isViewer && (
+        <p className="view-only-banner" role="status">
+          You have view-only access to this trip. Ask the owner for edit access.
+        </p>
+      )}
 
       <div className="vision-2-layout">
         <aside className="left-pane">
@@ -190,8 +220,9 @@ const TripDetails: React.FC = () => {
                   tripCurrency={trip.currency}
                   homeCurrency={trip.homeCurrency}
                   exchangeRate={trip.exchangeRate}
+                  readOnly={!canEdit}
                 />
-                {trip?.budget && (
+                {canEdit && trip?.budget && (
                   <CurrencySettings
                     homeCurrency={trip.homeCurrency || 'USD'}
                     tripCurrency={trip.currency || 'USD'}
@@ -200,17 +231,20 @@ const TripDetails: React.FC = () => {
                   />
                 )}
                 <div className="itinerary-section">
-                  <ActivityForm
-                    tripStartDate={trip.startDate}
-                    tripEndDate={trip.endDate}
-                    selectedLocation={selectedLocation}
-                    onSubmit={handleAddActivity}
-                  />
+                  {canEdit && (
+                    <ActivityForm
+                      tripStartDate={trip.startDate}
+                      tripEndDate={trip.endDate}
+                      selectedLocation={selectedLocation}
+                      onSubmit={handleAddActivity}
+                    />
+                  )}
                   <ItineraryList
                     activities={activities || []}
                     onDelete={handleDeleteActivity}
                     onEdit={handleEditActivity}
                     onReorder={handleReorderActivity}
+                    readOnly={!canEdit}
                   />
                 </div>
               </div>
@@ -223,6 +257,7 @@ const TripDetails: React.FC = () => {
                   onUpload={handleUploadDocument}
                   onDownload={handleDownloadDocument}
                   onDelete={handleDeleteDocument}
+                  readOnly={!canEdit}
                 />
               </div>
             )}
@@ -248,6 +283,13 @@ const TripDetails: React.FC = () => {
         tripEndDate={trip.endDate}
         onSave={handleSaveActivity}
         onClose={() => setEditingActivity(null)}
+      />
+
+      <ShareDialog
+        open={isShareOpen}
+        onClose={() => setIsShareOpen(false)}
+        tripId={tripId!}
+        tripName={trip.name}
       />
 
       {isMagicWandOpen && (
