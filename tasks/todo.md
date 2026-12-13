@@ -56,4 +56,10 @@ Rule: one task = one commit = green gate (vitest + tsc + lint + build).
       icon buttons 36px, bottom nav 56px (44 preferred met), theme-picker option
       content 30px, drag handle 24px via padding + 16px grip. Full gate green:
       163 tests, tsc, lint, build.
-- [ ] T6 Module close: full gate, theme screenshots, HERMES_ACTIVITY, push
+- [x] T6 Module close: full gate, theme screenshots, HERMES_ACTIVITY, push
+      Done 2026-12-12: full gate re-verified (frontend 163/163, server 20/20, tsc,
+      lint, build). Screenshots for the record in design-tile/screenshots/: horizon,
+      fieldnotes, and signal dashboards (1280x800), signal settings with the theme
+      picker, signal mobile (390px, bottom nav). Pixel + vision verified. Headless
+      capture quirk documented: hidden pages pause CSS animations, so captures call
+      animation.finish() before snapping. HERMES_ACTIVITY entry appended. Module closed.
