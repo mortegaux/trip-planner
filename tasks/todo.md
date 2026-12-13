@@ -1,18 +1,23 @@
-# Tasks: itinerary-planning V1
+# Tasks: trip-execution V1
 
-- [x] T1 Day-scaffold utility. `getTripDays(trip, activities)` in a new
-      utils module: all dates start..end inclusive (parseLocalDate, DST-safe),
-      per-day activities sorted by sortOrder then time, per-day cost total,
-      out-of-range bucket, invalid/missing-date fallback, today marker.
-      Unit tests incl. DST stepping.
-- [x] T2 Timeline UI. `DayTimeline` component + token-only CSS: day sections
-      with headers (weekday + date, Today chip, count, day cost), time-rail
-      activity cards, empty-day quick-add, out-of-range section with warning,
-      dnd-kit reorder kept, readOnly gating. ActivityForm `initialDate` prop.
-      Wired into TripDetails (replaces ItineraryList). Tests: render states,
-      quick-add prefill, axe, token gate.
-- [x] T3 Map focus. MapView imperative `focusActivity` handle; activity card
-      click pans map when coords exist. Tests with mocked map.
-- [x] T4 Dashboard days chip. "N days" on trip cards. Test.
-- [x] T5 Module close: full gate, HERMES_ACTIVITY.md, record screenshots,
-      spec/todo status, push.
+- [ ] T1 Execution logic. `completedAt?: number` on the Activity type;
+      pure `getExecutionState(trip, activities, now)` in
+      utils/tripExecution.ts: phases (before/active/after/undated), day
+      index + total, today's activities, up-next selection (timed future,
+      now-window, overdue, untimed fallback), progress counts. Unit tests
+      incl. DST-safe now handling.
+- [ ] T2 Check-off UI. DayTimeline card toggle (editors only) writing
+      completedAt + updatedAt via db.activities.update; completed styling
+      (dimmed/checked/strikethrough) visible to viewers as read-only;
+      tests incl. viewer gating.
+- [ ] T3 Day-of panel. DayExecution component: phase header (day N of M,
+      date, progress), Up-next card with relative-time badge + check-off +
+      quick-note, today's checklist, before/after/undated phase states.
+      "Day mode" toggle in the TripDetails header + "Today" BottomNav tab.
+      Quick-note dialog appends "[HH:MM] text" to activity notes.
+      Tests + axe.
+- [ ] T4 Live updates. Periodic runSync pull (30s) + visibilitychange pull
+      while a trip page is open and a server is configured; local-only
+      no-ops; cleanup on unmount. Tests with fake timers.
+- [ ] T5 Module close: full gate, HERMES_ACTIVITY.md entry, record
+      screenshots, spec/todo status, push.
