@@ -148,6 +148,49 @@ describe('DayTimeline', () => {
     expect(section.querySelector('.map-focus-btn')).not.toBeNull();
   });
 
+  it('renders a check-off toggle and reports the activity on click', async () => {
+    const user = userEvent.setup();
+    const onToggleComplete = vi.fn();
+    renderTimeline({
+      activities: [act({ id: 'a', date: '2027-04-02', title: 'Museum' })],
+      onToggleComplete,
+    });
+    const checkbox = screen.getByRole('button', { name: 'Mark "Museum" done' });
+    expect(checkbox).toHaveAttribute('aria-pressed', 'false');
+    await user.click(checkbox);
+    expect(onToggleComplete).toHaveBeenCalledTimes(1);
+    expect(onToggleComplete.mock.calls[0][0].id).toBe('a');
+  });
+
+  it('shows completed state: pressed, checked icon class, done card class', () => {
+    renderTimeline({
+      activities: [act({ id: 'a', date: '2027-04-02', title: 'Museum', completedAt: 1700000000000 })],
+      onToggleComplete: vi.fn(),
+    });
+    const checkbox = screen.getByRole('button', { name: 'Mark "Museum" not done' });
+    expect(checkbox).toHaveAttribute('aria-pressed', 'true');
+    expect(checkbox.className).toContain('activity-check--done');
+    expect(screen.getByTestId('activity-item').className).toContain('activity-item--done');
+  });
+
+  it('viewers get a disabled, visible checkbox (read-only look)', () => {
+    renderTimeline({
+      activities: [act({ id: 'a', date: '2027-04-02', title: 'Museum', completedAt: 5 })],
+      // No onToggleComplete: viewer mode.
+    });
+    const checkbox = screen.getByRole('button', { name: 'Mark "Museum" not done' });
+    expect(checkbox).toBeDisabled();
+  });
+
+  it('out-of-range cards get the check-off toggle too', () => {
+    renderTimeline({
+      activities: [act({ id: 'stray', date: '2027-04-09', title: 'Stray' })],
+      onToggleComplete: vi.fn(),
+    });
+    const section = screen.getByTestId('out-of-range-section');
+    expect(section.querySelector('.activity-check')).not.toBeNull();
+  });
+
   it('flags out-of-range activities instead of hiding them', () => {
     renderTimeline({
       activities: [

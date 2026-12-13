@@ -104,6 +104,18 @@ const TripDetails: React.FC = () => {
     showToast('Activity deleted');
   };
 
+  // Day-of check-off (trip-execution T2). completedAt + updatedAt ride the
+  // JSON-blob sync mirror; null un-completes (`== null` covers both).
+  const handleToggleComplete = async (activity: Activity) => {
+    if (!canEdit) return;
+    const completing = activity.completedAt == null;
+    await db.activities.update(activity.id!, {
+      completedAt: completing ? Date.now() : null,
+      updatedAt: new Date().toISOString(),
+    });
+    showToast(completing ? 'Checked off' : 'Marked as not done');
+  };
+
   const handleReorderActivity = async (activityId: string, newSortOrder: number, targetDate?: string) => {
     const activity = activities?.find(a => a.id === activityId);
     if (!activity) return;
@@ -259,6 +271,7 @@ const TripDetails: React.FC = () => {
                         mapViewRef.current?.focusActivity(activity.lat, activity.lng);
                       }
                     }}
+                    onToggleComplete={canEdit ? handleToggleComplete : undefined}
                     readOnly={!canEdit}
                   />
                 </div>

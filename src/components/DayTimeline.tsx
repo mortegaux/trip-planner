@@ -57,7 +57,22 @@ interface ActivityCardProps {
   style?: React.CSSProperties;
   /** Pans the map to this activity (rendered only when it has coords). */
   onFocus?: (activity: Activity) => void;
+  /** Check-off toggle; undefined renders a disabled (read-only) checkbox. */
+  onToggleComplete?: (activity: Activity) => void;
 }
+
+const CheckIcon: React.FC = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <rect x="1.5" y="1.5" width="13" height="13" rx="3" />
+    <polyline points="4.5,8.5 7,11 11.5,5.5" />
+  </svg>
+);
+
+const SquareIcon: React.FC = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <rect x="1.5" y="1.5" width="13" height="13" rx="3" />
+  </svg>
+);
 
 const ActivityCard: React.FC<ActivityCardProps> = ({
   activity,
@@ -69,15 +84,27 @@ const ActivityCard: React.FC<ActivityCardProps> = ({
   nodeRef,
   style,
   onFocus,
+  onToggleComplete,
 }) => {
+  const completed = activity.completedAt != null;
   return (
     <div
       ref={nodeRef}
       style={style}
-      className={`trip-card activity-item ${isConflicting ? 'activity-item--conflict' : ''}`}
+      className={`trip-card activity-item ${isConflicting ? 'activity-item--conflict' : ''} ${completed ? 'activity-item--done' : ''}`}
       data-testid="activity-item"
     >
       <div className="activity-item-content">
+        <button
+          className={`activity-check ${completed ? 'activity-check--done' : ''}`}
+          onClick={() => onToggleComplete?.(activity)}
+          disabled={!onToggleComplete}
+          aria-pressed={completed}
+          aria-label={completed ? `Mark "${activity.title}" not done` : `Mark "${activity.title}" done`}
+          title={completed ? 'Mark as not done' : 'Check off'}
+        >
+          {completed ? <CheckIcon /> : <SquareIcon />}
+        </button>
         {dragHandle}
         <div className="activity-item-left">
           {activity.category && activity.category !== 'Other' && (
@@ -131,6 +158,7 @@ const SortableActivityCard: React.FC<ActivityCardProps & { disabled?: boolean }>
   readOnly = false,
   disabled = false,
   onFocus,
+  onToggleComplete,
 }) => {
   const {
     attributes,
@@ -158,6 +186,7 @@ const SortableActivityCard: React.FC<ActivityCardProps & { disabled?: boolean }>
       isConflicting={isConflicting}
       readOnly={readOnly}
       onFocus={onFocus}
+      onToggleComplete={onToggleComplete}
       nodeRef={setNodeRef}
       style={style}
       dragHandle={
@@ -188,6 +217,8 @@ interface DayTimelineProps {
   onQuickAdd?: (date: string) => void;
   /** Pans the map to an activity (cards with coordinates only). */
   onFocusActivity?: (activity: Activity) => void;
+  /** Check-off toggle; undefined renders disabled (read-only) checkboxes. */
+  onToggleComplete?: (activity: Activity) => void;
   readOnly?: boolean;
 }
 
@@ -199,6 +230,7 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
   onReorder,
   onQuickAdd,
   onFocusActivity,
+  onToggleComplete,
   readOnly = false,
 }) => {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
@@ -264,6 +296,7 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
       isConflicting={isConflicting}
       readOnly={readOnly}
       onFocus={onFocusActivity}
+      onToggleComplete={onToggleComplete}
     />
   );
 
@@ -340,6 +373,7 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
                 onDelete={(id) => setDeleteTarget(id)}
                 readOnly={readOnly}
                 onFocus={onFocusActivity}
+                onToggleComplete={onToggleComplete}
               />
             ))}
           </section>
