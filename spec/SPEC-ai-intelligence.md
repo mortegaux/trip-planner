@@ -3,10 +3,15 @@
 Module: `ai-intelligence` (capability-map #7). Depends on: `client-identity`
 (done), `itinerary-planning` (done); builds on `shared-trips` (done) +
 `trip-execution` (done). Branch: `rearchitect-v2`.
-Status: APPROVED by Mike 2026-12-13. Decisions locked: (1) server-side feature
-registry + POST /api/ai/:feature; (2) packing = new synced `packingItems`
-entity (option A); (3) build all 7 tasks; packing surface = modal. Proceeding
-to PLAN.
+Status: SHIPPED - T1-T7 complete 2026-12-13 (branch rearchitect-v2). Decisions
+locked at approval: (1) server-side feature registry + POST /api/ai/:feature;
+(2) packing = new synced `packingItems` entity (option A); (3) build all 7
+tasks; packing surface = modal. Deviation on (2): the "rides sync free as a
+generic mirror" assumption was false - sync is entity-specific (trips /
+activities / documents only). Packing shipped V1 as a local-only Dexie v13
+`packingItems` table (generate + persisted check-off); wiring it into the
+frozen multi-tenant sync contract is a deliberate fast-follow, not silently
+dropped. Full gate green: 343/343 frontend, 66/66 server, tsc, lint, build.
 
 ## Goal
 
