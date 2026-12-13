@@ -7,7 +7,17 @@
   justify-content: flex-end;
   align-items: center;
   gap: var(--space-3);
+  /* Same gutter as the page containers, so controls never pin to the
+     viewport edge while content sits inset. */
+  max-width: var(--max-width);
+  margin: 0 auto;
   padding: var(--space-3) var(--space-6);
+}
+
+@media (min-width: 768px) {
+  .app-topbar {
+    padding-inline: var(--space-10);
+  }
 }
 
 .topbar-icon-btn {

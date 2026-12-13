@@ -26,7 +26,7 @@
 }
 
 .activity-item {
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4);
   margin-bottom: var(--space-2);
   cursor: default;
   animation: slideIn var(--transition-normal);
@@ -69,10 +69,13 @@
 .activity-actions {
   display: flex;
   gap: var(--space-1);
+  /* Right edge regardless of content width, so rows with and without
+     a price keep their buttons vertically aligned. */
+  margin-left: auto;
 }
 
 .activity-actions button {
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-3);
   font-size: var(--text-xs);
   background: transparent;
   border: 1px solid var(--color-border);
@@ -119,7 +122,7 @@
 .activity-item-left {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
   flex: 1;
 }

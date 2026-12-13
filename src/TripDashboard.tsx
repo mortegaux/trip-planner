@@ -4,6 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { db, deleteTripWithTombstone, getCurrentUserId, getScopedTrips } from './db';
 import { useToast } from './context/ToastContext';
 import { importTrip } from './utils/importTrip';
+import { parseLocalDate } from './utils/dates';
 import ConfirmDialog from './components/ConfirmDialog';
 import { WelcomeOverlay } from './components/WelcomeOverlay';
 import './TripDashboard.css';
@@ -158,7 +159,7 @@ const TripDashboard: React.FC = () => {
               <h3>{trip.name}</h3>
               {trip.destination && <p className="trip-destination">{trip.destination}</p>}
               <p className="trip-dates">
-                {new Date(trip.startDate).toLocaleDateString()} — {new Date(trip.endDate).toLocaleDateString()}
+                {parseLocalDate(trip.startDate).toLocaleDateString()} — {parseLocalDate(trip.endDate).toLocaleDateString()}
               </p>
               <div className="trip-card-meta">
                 {activityCounts?.[trip.id!] !== undefined && (

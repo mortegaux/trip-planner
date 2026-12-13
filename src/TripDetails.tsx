@@ -165,6 +165,7 @@ const TripDetails: React.FC = () => {
             className="magic-wand-btn"
             onClick={() => setIsMagicWandOpen(true)}
             title="Generate with AI"
+            aria-label="Generate itinerary with AI"
           >
             <Wand2 size={20} />
           </button>

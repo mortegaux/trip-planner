@@ -61,7 +61,23 @@
   height: calc(100vh - var(--space-16));
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-6);
+}
+
+@media (min-width: 768px) {
+  .vision-2-container {
+    padding-inline: var(--space-10);
+  }
+}
+
+/* Mobile: the fixed bottom nav (56px) overlays the viewport bottom,
+   so the page grows with content and reserves clearance for it. */
+@media (max-width: 768px) {
+  .vision-2-container {
+    height: auto;
+    min-height: calc(100vh - var(--space-16));
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .vision-2-layout {

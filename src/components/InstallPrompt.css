@@ -21,6 +21,28 @@
   gap: var(--space-2);
 }
 
+/* The banner is fixed to the viewport bottom: reserve space in the
+   scrollable surfaces so it never clips the last rows of content. */
+body:has(.install-prompt) #main-content {
+  padding-bottom: 88px;
+}
+
+body:has(.install-prompt) .pane-scroll-area {
+  padding-bottom: 72px;
+}
+
+/* Mobile: the banner (z-index above the bottom nav) would bury the
+   nav, so stack it above the nav and reserve both heights. */
+@media (max-width: 768px) {
+  body:has(.bottom-nav) .install-prompt {
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body:has(.bottom-nav) .vision-2-container {
+    padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 .install-btn {
   padding: var(--space-1) var(--space-3);
   background: var(--color-primary-text);

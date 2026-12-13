@@ -1,7 +1,13 @@
 .dashboard-container {
-  padding: var(--space-8) var(--space-10);
+  padding: var(--space-6);
   max-width: var(--max-width);
   margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+  .dashboard-container {
+    padding: var(--space-8) var(--space-10);
+  }
 }
 
 .dashboard-header {
@@ -174,8 +180,8 @@
 
 .trip-card-meta {
   display: flex;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
+  gap: var(--space-4);
+  margin-top: var(--space-3);
 }
 
 .trip-meta-item {

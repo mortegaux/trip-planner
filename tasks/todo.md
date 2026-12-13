@@ -63,3 +63,23 @@ Rule: one task = one commit = green gate (vitest + tsc + lint + build).
       picker, signal mobile (390px, bottom nav). Pixel + vision verified. Headless
       capture quirk documented: hidden pages pause CSS animations, so captures call
       animation.finish() before snapping. HERMES_ACTIVITY entry appended. Module closed.
+## Post-module polish: spacing & professional pass (Mike, 2026-12-12)
+
+- [x] Padding/spacing audit + fixes, vision-verified
+      Budget card rebuilt on CSS grid: true equal thirds (was flex tracks the
+      content stretched), progress bar is now a full-width row below the stats
+      (was a cramped 4th cell), Edit control is a 24px pencil icon inline on the
+      value baseline (was a text button wrapping under it), labels single-line,
+      all cells left-aligned. Dates: parseLocalDate utility fixes the UTC-parse
+      off-by-one (day pills showed Sep 30 for Oct 1 activities; trip cards showed
+      5/31 for 6/1); unit tests added. Activity rows: 16px padding, badge-to-text
+      8px, action buttons right-aligned (margin-left auto) + wider padding. Page
+      gutters: topbar now shares the content gutter (max-width + matching padding,
+      24px mobile / 40px desktop) instead of pinning to the viewport edge; dashboard
+      and trip-details containers aligned to the same scale. Install banner: no
+      longer clips content (padding reserved via :has) and on mobile stacks above
+      the bottom nav instead of burying it (136px clearance). Mobile: trip content
+      reserves 72px above the fixed nav. Sample data: activities got dates (were
+      missing -> "Invalid Date" groups) and valid categories (Art/Relaxation/Nature/
+      Adventure/Culture -> Sightseeing/Other). Magic-wand button got an aria-label.
+      Record screenshots recaptured. Full gate green: 166 tests, tsc, lint, build.

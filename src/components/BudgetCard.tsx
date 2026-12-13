@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Pencil } from 'lucide-react';
 import { formatCurrency, convertCurrency } from '../utils/currency';
 import './BudgetCard.css';
 
@@ -73,8 +74,9 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
               className="budget-edit-btn"
               onClick={() => { setTempBudget(String(budget || '')); setEditing(true); }}
               aria-label="Edit budget"
+              title="Edit budget"
             >
-              Edit
+              <Pencil size={14} aria-hidden="true" />
             </button>
           </h2>
         )}

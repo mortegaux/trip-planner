@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Activity } from '../db';
 import ConfirmDialog from './ConfirmDialog';
 import { detectConflicts } from '../utils/conflicts';
+import { parseLocalDate } from '../utils/dates';
 import { optimizeRoute } from '../utils/routeOptimizer';
 import {
   DndContext,
@@ -175,7 +176,7 @@ const ItineraryList: React.FC<ItineraryListProps> = ({ activities, onDelete, onE
             <div key={date} className="day-group">
               <div className="day-group-header">
                 <span className="day-group-date">
-                  {new Date(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+                  {parseLocalDate(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
                 </span>
                 <span className="day-group-count">{dayActivities.length} {dayActivities.length === 1 ? 'activity' : 'activities'}</span>
                 {dayActivities.filter(a => a.lat && a.lng).length >= 2 && (
