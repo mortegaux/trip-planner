@@ -51,7 +51,7 @@ test('push then pull round-trips records', async (t) => {
   assert.equal(pull.body.pull.activities.length, 1);
 });
 
-test('records are isolated per user even with colliding ids', async (t) => {
+test('trip ids are global: pushing an existing trip without access is rejected', async (t) => {
   const { app, cleanup } = createTestApp();
   t.after(cleanup);
   const a = await signUpUser(app);
@@ -61,18 +61,21 @@ test('records are isolated per user even with colliding ids', async (t) => {
     .send({ trips: [{ id: 'shared-id', updatedAt: T0 + 1000, name: 'Alice' }] })
     .expect(200);
 
+  // Trip-scoped storage: 'shared-id' now has exactly ONE server copy, owned
+  // by A. B pushing the same id without membership must be rejected, not
+  // create a shadow copy.
   const bPush = await post(app, b.cookie)
     .send({ trips: [{ id: 'shared-id', updatedAt: T0 + 2000, name: 'Bob' }] })
     .expect(200);
-  // With the composite (id, user_id) key this is B's own row, not a collision.
-  assert.equal(bPush.body.pushed.applied.trips, 1);
+  assert.equal(bPush.body.pushed.applied.trips, 0);
+  assert.equal(bPush.body.pushed.rejected.length, 1);
+  assert.equal(bPush.body.pushed.rejected[0].reason, 'no-write-access');
 
   const pullA = await get(app, a.cookie).expect(200);
   const pullB = await get(app, b.cookie).expect(200);
   assert.equal(pullA.body.pull.trips.length, 1);
   assert.equal(pullA.body.pull.trips[0].name, 'Alice');
-  assert.equal(pullB.body.pull.trips.length, 1);
-  assert.equal(pullB.body.pull.trips[0].name, 'Bob');
+  assert.equal(pullB.body.pull.trips.length, 0, 'strangers must see nothing');
 });
 
 test('client-supplied x-user-id header is ignored', async (t) => {
