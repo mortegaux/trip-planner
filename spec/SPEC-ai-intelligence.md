@@ -3,7 +3,10 @@
 Module: `ai-intelligence` (capability-map #7). Depends on: `client-identity`
 (done), `itinerary-planning` (done); builds on `shared-trips` (done) +
 `trip-execution` (done). Branch: `rearchitect-v2`.
-Status: SPECIFY gate - assumptions + 3 decisions below, correct me now or I proceed.
+Status: APPROVED by Mike 2026-12-13. Decisions locked: (1) server-side feature
+registry + POST /api/ai/:feature; (2) packing = new synced `packingItems`
+entity (option A); (3) build all 7 tasks; packing surface = modal. Proceeding
+to PLAN.
 
 ## Goal
 
