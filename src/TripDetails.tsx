@@ -11,6 +11,7 @@ import CurrencySettings from './components/CurrencySettings';
 import ActivityForm from './components/ActivityForm';
 import DayTimeline from './components/DayTimeline';
 import DayExecution from './components/DayExecution';
+import { useLiveSync } from './utils/useLiveSync';
 import DocumentPanel from './components/DocumentPanel';
 import MapView, { type MapViewHandle } from './MapView';
 import BottomNav from './components/BottomNav';
@@ -49,6 +50,9 @@ const TripDetails: React.FC = () => {
   );
 
   const [activeNavTab, setActiveNavTab] = useState('itinerary');
+  // Live updates while this trip page is open (trip-execution T4): 30s pull +
+  // visibility catch-up. No-ops in local-only mode.
+  useLiveSync();
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | undefined>();
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [isMagicWandOpen, setIsMagicWandOpen] = useState(false);
