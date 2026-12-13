@@ -1,16 +1,18 @@
-# Tasks: external-share V1
+# Tasks: itinerary-planning V1
 
-- [x] T1 Server: public link storage + API. trip_public_links table in
-      db.js (+ cascade), owner-only create/list/revoke on /api/shares,
-      unauthenticated GET /api/public/trips/:token with server-side
-      allowlist projection and uniform 404 for unknown/revoked/expired,
-      vite dev proxy. Tests: sharingPublic.test.js (lifecycle, ACL,
-      projection negatives, cascade, token shape).
-- [x] T2 Client: public link management + public view page. ShareDialog
-      "Public link" section (create with expiry, copy link, revoke),
-      same-origin publicClient, /share/:token route with standalone
-      read-only page + invalid/expired state, axe scan, token-only CSS.
-      Tests: ShareDialog public section, PublicShare page states.
-- [x] T3 Module close: full gate, HERMES_ACTIVITY.md entry, screenshots
-      (owner ShareDialog + public page, all 3 themes), spec/todo status,
-      push.
+- [ ] T1 Day-scaffold utility. `getTripDays(trip, activities)` in a new
+      utils module: all dates start..end inclusive (parseLocalDate, DST-safe),
+      per-day activities sorted by sortOrder then time, per-day cost total,
+      out-of-range bucket, invalid/missing-date fallback, today marker.
+      Unit tests incl. DST stepping.
+- [ ] T2 Timeline UI. `DayTimeline` component + token-only CSS: day sections
+      with headers (weekday + date, Today chip, count, day cost), time-rail
+      activity cards, empty-day quick-add, out-of-range section with warning,
+      dnd-kit reorder kept, readOnly gating. ActivityForm `initialDate` prop.
+      Wired into TripDetails (replaces ItineraryList). Tests: render states,
+      quick-add prefill, axe, token gate.
+- [ ] T3 Map focus. MapView imperative `focusActivity` handle; activity card
+      click pans map when coords exist. Tests with mocked map.
+- [ ] T4 Dashboard days chip. "N days" on trip cards. Test.
+- [ ] T5 Module close: full gate, HERMES_ACTIVITY.md, record screenshots,
+      spec/todo status, push.
