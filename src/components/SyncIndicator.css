@@ -48,8 +48,8 @@
 }
 
 .sync-indicator--signedout {
-  color: var(--color-warning, var(--color-text-secondary));
-  border-color: var(--color-warning-light, var(--color-border));
+  color: var(--color-warning);
+  border-color: var(--color-warning-light);
 }
 
 .sync-indicator-icon {

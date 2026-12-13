@@ -144,7 +144,12 @@
   border-radius: var(--radius-full);
   font-size: var(--text-xs);
   font-weight: var(--font-semibold);
-  color: var(--color-on-fill);
+  /* Soft tinted chip: the category hue shows through the tint and border,
+     while the label stays in theme text color. Contrast then rides on the
+     text/surface pair, which every theme already guarantees. */
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--badge-color) 16%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--badge-color) 45%, var(--color-surface));
   width: fit-content;
 }
 

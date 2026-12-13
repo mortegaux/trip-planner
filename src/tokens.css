@@ -18,6 +18,9 @@
   --color-bg-elevated:   #1a2540;
   --color-surface:       #141d30;
   --color-surface-hover: #1a2540;
+  /* Hover for secondary/ghost controls (cancel, icon buttons). Not --color-border:
+     themes may use border for ink (Signal), which would swallow control text. */
+  --color-control-hover: #26334d;
   --color-border:        #26334d;
   --color-border-strong: #33415e;
 
@@ -69,6 +72,8 @@
   --color-bg-elevated:   #fdfaf3;
   --color-surface:       #fdfaf3;
   --color-surface-hover: #f1ead9;
+  /* Hover for secondary/ghost controls: a step deeper than surface-hover. */
+  --color-control-hover: #e7dfcd;
   --color-border:        #d8cfbc;
   --color-border-strong: #c4b89e;
 
@@ -120,6 +125,9 @@
   --color-bg-elevated:   #ffffff;
   --color-surface:       #ffffff;
   --color-surface-hover: #eae7df;
+  /* Hover for secondary/ghost controls: deeper cream. Border is ink here, so it
+     must not double as a control hover fill (text would vanish). */
+  --color-control-hover: #d6d3cb;
   --color-border:        #111110;
   --color-border-strong: #111110;
 
@@ -224,6 +232,12 @@
   --color-print-bg:     #ffffff;
   --color-print-text:   #000000;
   --color-print-border: #dddddd;
+
+  /* ---- Component defaults (overridable inline) ---- */
+  /* Category badge accent. Components set --badge-color inline per category;
+     CSS tints the chip with it and keeps the label in --color-text, so badge
+     contrast holds in every theme (solid fills + one on-fill color cannot). */
+  --badge-color: var(--color-border-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {

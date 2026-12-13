@@ -76,7 +76,10 @@ const SortableActivityCard: React.FC<{
         </div>
         <div className="activity-item-left">
           {activity.category && activity.category !== 'Other' && (
-            <span className="category-badge" style={{ background: CATEGORY_COLORS[activity.category] }}>
+            <span
+              className="category-badge"
+              style={{ '--badge-color': CATEGORY_COLORS[activity.category] } as React.CSSProperties}
+            >
               {activity.category}
             </span>
           )}

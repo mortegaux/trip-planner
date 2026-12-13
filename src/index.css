@@ -44,6 +44,11 @@ a {
   text-decoration: none;
 }
 
+a:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 /* ---- Base Button Styles ---- */
 button {
   border-radius: var(--radius-md);
@@ -61,17 +66,26 @@ button {
   line-height: var(--leading-normal);
 }
 
-button:hover {
+button:hover:not(:disabled) {
   background-color: var(--color-primary-hover);
 }
 
-button:active {
+button:active:not(:disabled) {
   transform: scale(0.97);
 }
 
 button:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+/* ---- Disabled State ---- */
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 /* ---- Base Input/Select Styles ---- */
@@ -99,3 +113,18 @@ input:focus, select:focus, textarea:focus {
 .text-secondary { color: var(--color-text-secondary); }
 .text-danger { color: var(--color-danger); }
 .text-success { color: var(--color-success); }
+
+/* ---- Reduced Motion ----
+   tokens.css zeroes --transition-* vars; this blanket block also catches
+   hardcoded keyframe durations (spinners, fades) so nothing animates for
+   users who ask for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

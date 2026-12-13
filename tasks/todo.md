@@ -26,7 +26,19 @@ Rule: one task = one commit = green gate (vitest + tsc + lint + build).
       Accommodation badge hex moved to per-theme --color-accommodation. Gate verified
       to fail on a planted violation and pass clean. Full gate green: 149 tests, tsc,
       lint, build.
-- [ ] T4 Primitives: button/input/card/dialog/toast/badge/tab/list-row/empty-state on tokens,
+- [x] T4 Primitives: button/input/card/dialog/toast/badge/tab/list-row/empty-state on tokens,
       focus states, reduced motion
+      Done 2026-12-12: added --color-control-hover (secondary/ghost control hover; --color-border
+      is ink in Signal and would have swallowed cancel-btn text on hover) and fixed the 3
+      cancel-btn hovers to use it. Badge contrast was structurally broken (solid category fills +
+      one --color-on-fill cannot hold across 5 fills x 3 themes), so category badges became soft
+      tinted chips: --badge-color set inline per category, CSS tints the chip via color-mix and
+      keeps the label in --color-text, so contrast rides on the guaranteed text/surface pair.
+      Global disabled state (opacity + not-allowed, hover/active guarded with :not(:disabled));
+      link focus-visible; reduced-motion blanket block in index.css catches hardcoded keyframe
+      durations (TripDetails fadeIn tokenized, SyncIndicator dead fallbacks removed). Added
+      axe-core (frozen decision #5) + `primitivesA11y.test.tsx`: axe scan of all 9 primitives in
+      horizon/fieldnotes/signal, 0 serious/critical each. Full gate green: 152 tests, tsc, lint,
+      build.
 - [ ] T5 A11y verification: axe in 3 themes, contrast pairs, touch targets
 - [ ] T6 Module close: full gate, theme screenshots, HERMES_ACTIVITY, push

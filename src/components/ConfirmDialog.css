@@ -38,7 +38,7 @@
 }
 
 .confirm-actions .cancel-btn:hover {
-  background: var(--color-border);
+  background: var(--color-control-hover);
 }
 
 .confirm-actions .danger-btn {
