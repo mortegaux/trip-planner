@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Wand2, Users } from 'lucide-react';
+import { Wand2, Users, Sun } from 'lucide-react';
 import { db, deleteActivityWithTombstone, deleteDocumentWithTombstone, getCurrentUserId, getScopedActivities, getScopedDocuments, hasTripAccess } from './db';
 import type { Activity, Document, ActivityCategory } from './db';
 import { useToast } from './context/ToastContext';
@@ -10,6 +10,7 @@ import BudgetCard from './components/BudgetCard';
 import CurrencySettings from './components/CurrencySettings';
 import ActivityForm from './components/ActivityForm';
 import DayTimeline from './components/DayTimeline';
+import DayExecution from './components/DayExecution';
 import DocumentPanel from './components/DocumentPanel';
 import MapView, { type MapViewHandle } from './MapView';
 import BottomNav from './components/BottomNav';
@@ -116,6 +117,15 @@ const TripDetails: React.FC = () => {
     showToast(completing ? 'Checked off' : 'Marked as not done');
   };
 
+  // Quick notes append a timestamped line to the activity's notes
+  // (trip-execution T3); the panel formats "[HH:MM] text".
+  const handleSaveQuickNote = async (activity: Activity, line: string) => {
+    if (!canEdit) return;
+    const notes = activity.notes ? `${activity.notes}\n${line}` : line;
+    await db.activities.update(activity.id!, { notes, updatedAt: new Date().toISOString() });
+    showToast('Note added');
+  };
+
   const handleReorderActivity = async (activityId: string, newSortOrder: number, targetDate?: string) => {
     const activity = activities?.find(a => a.id === activityId);
     if (!activity) return;
@@ -191,6 +201,15 @@ const TripDetails: React.FC = () => {
         <button className="back-btn" onClick={() => navigate('/')}>&larr; Back to Trips</button>
         <h1 className="trip-title">{trip.name}</h1>
         <div className="trip-details-actions">
+          <button
+            className={`share-btn day-mode-btn ${activeNavTab === 'today' ? 'active' : ''}`}
+            onClick={() => handleTabChange(activeNavTab === 'today' ? 'itinerary' : 'today')}
+            aria-pressed={activeNavTab === 'today'}
+            title="Day mode"
+            aria-label="Day mode"
+          >
+            <Sun size={20} />
+          </button>
           <button
             className="share-btn"
             onClick={() => setIsShareOpen(true)}
@@ -275,6 +294,18 @@ const TripDetails: React.FC = () => {
                     readOnly={!canEdit}
                   />
                 </div>
+              </div>
+            )}
+
+            {activeNavTab === 'today' && (
+              <div className="pane-content fade-in">
+                <DayExecution
+                  trip={trip}
+                  activities={activities || []}
+                  canEdit={canEdit}
+                  onToggleComplete={handleToggleComplete}
+                  onSaveQuickNote={handleSaveQuickNote}
+                />
               </div>
             )}
 

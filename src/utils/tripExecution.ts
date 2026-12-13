@@ -88,6 +88,32 @@ function pickUpNext(todayActivities: Activity[], now: Date): UpNext | null {
   return upcoming[0] ?? overdue[0] ?? untimed[0] ?? null;
 }
 
+/** "[HH:MM] text" - the quick-note line format. */
+export function formatQuickNoteLine(text: string, now: Date): string {
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  return `[${hh}:${mm}] ${text}`;
+}
+
+/** Human badge text for an up-next entry (day-mode panel). */
+export function upNextBadge(up: UpNext): string {
+  switch (up.status) {
+    case 'now':
+      return 'Happening now';
+    case 'overdue':
+      return 'Overdue';
+    case 'untimed':
+      return 'No time set';
+    case 'upcoming': {
+      const m = up.minutesUntil ?? 0;
+      if (m < 60) return `in ${m} min`;
+      const h = Math.floor(m / 60);
+      const rem = m % 60;
+      return rem === 0 ? `in ${h} h` : `in ${h} h ${rem} min`;
+    }
+  }
+}
+
 /**
  * Compute the day-of execution state for a trip at a given moment.
  * Never throws; degrades to the 'undated' phase when the trip range is

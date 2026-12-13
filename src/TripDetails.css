@@ -74,6 +74,13 @@
   color: var(--color-text);
 }
 
+/* Day-mode header toggle (trip-execution): lit when the Today tab is active. */
+.day-mode-btn.active {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
 .view-only-banner {
   margin: 0;
   padding: var(--space-2) var(--space-6);

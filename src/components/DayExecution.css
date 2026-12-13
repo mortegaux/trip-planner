@@ -1,0 +1,272 @@
+/* Day-of execution panel (trip-execution T3). Token-only. */
+
+.day-execution {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.execution-phase-message {
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+}
+
+.execution-all-done {
+  color: var(--color-success);
+  border-color: var(--color-success);
+}
+
+/* Header: day chip + date + progress */
+.execution-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.execution-day-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.execution-day-chip {
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-primary-light);
+  color: var(--color-primary-text);
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.execution-date {
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+}
+
+.execution-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 180px;
+}
+
+.execution-progress-text {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.execution-progress-track {
+  flex: 1;
+  height: 8px;
+  background: var(--color-surface-hover);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.execution-progress-fill {
+  height: 100%;
+  background: var(--color-success);
+  border-radius: var(--radius-full);
+  transition: width var(--transition-normal);
+}
+
+/* Up-next card */
+.up-next-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+}
+
+.up-next-badge {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.up-next-badge--now {
+  background: var(--color-success);
+  color: var(--color-on-fill);
+}
+
+.up-next-badge--upcoming {
+  background: var(--color-primary-light);
+  color: var(--color-primary-text);
+}
+
+.up-next-badge--overdue {
+  background: var(--color-warning-light);
+  color: var(--color-warning);
+}
+
+.up-next-badge--untimed {
+  background: var(--color-surface-hover);
+  color: var(--color-text-secondary);
+}
+
+.up-next-title {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--color-text);
+}
+
+.up-next-meta {
+  margin: 0;
+  display: flex;
+  gap: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.up-next-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.up-next-check,
+.up-next-note {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.up-next-check {
+  background: var(--color-primary);
+  color: var(--color-on-fill);
+  border: none;
+}
+
+.up-next-check:hover {
+  background: var(--color-primary-hover);
+}
+
+.up-next-note {
+  background: transparent;
+  color: var(--color-accent-text);
+  border: 1px solid var(--color-border-strong);
+}
+
+.up-next-note:hover {
+  background: var(--color-control-hover);
+}
+
+/* Today's checklist */
+.execution-checklist-heading {
+  margin: var(--space-2) 0 0 0;
+  font-size: 1rem;
+  color: var(--color-text);
+}
+
+.execution-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.execution-checklist-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.execution-item-title {
+  flex: 1;
+  color: var(--color-text);
+}
+
+.execution-checklist-item.done .execution-item-title {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+
+.execution-item-time {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quick-note dialog (mirrors the ShareDialog native-dialog pattern) */
+.quick-note-dialog {
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  max-width: 440px;
+  width: 92%;
+  box-shadow: var(--shadow-xl);
+}
+
+.quick-note-dialog::backdrop {
+  background: var(--color-overlay);
+}
+
+.quick-note-dialog h2 {
+  margin: 0 0 var(--space-4) 0;
+  font-size: 1.125rem;
+  color: var(--color-text);
+}
+
+.quick-note-dialog textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  font: inherit;
+  resize: vertical;
+}
+
+.quick-note-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.quick-note-dialog .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 600px) {
+  .execution-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .execution-progress {
+    width: 100%;
+  }
+}

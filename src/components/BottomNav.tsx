@@ -9,6 +9,25 @@ const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onTabChange }) => {
   return (
     <nav className="bottom-nav" aria-label="Section navigation">
       <button
+        className={`bottom-nav-item ${activeTab === 'today' ? 'active' : ''}`}
+        onClick={() => onTabChange('today')}
+        aria-current={activeTab === 'today' ? 'true' : undefined}
+        aria-label="Today"
+      >
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="10" cy="10" r="4" />
+          <line x1="10" y1="1.5" x2="10" y2="3.5" />
+          <line x1="10" y1="16.5" x2="10" y2="18.5" />
+          <line x1="1.5" y1="10" x2="3.5" y2="10" />
+          <line x1="16.5" y1="10" x2="18.5" y2="10" />
+          <line x1="4" y1="4" x2="5.4" y2="5.4" />
+          <line x1="14.6" y1="14.6" x2="16" y2="16" />
+          <line x1="4" y1="16" x2="5.4" y2="14.6" />
+          <line x1="14.6" y1="5.4" x2="16" y2="4" />
+        </svg>
+        <span>Today</span>
+      </button>
+      <button
         className={`bottom-nav-item ${activeTab === 'itinerary' ? 'active' : ''}`}
         onClick={() => onTabChange('itinerary')}
         aria-current={activeTab === 'itinerary' ? 'true' : undefined}
