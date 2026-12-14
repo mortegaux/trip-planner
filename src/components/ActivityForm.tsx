@@ -45,6 +45,24 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
     if (initialDate) sectionRef.current?.scrollIntoView({ block: 'nearest' });
   }, [initialDate]);
 
+  // WCAG 2.4.3 Focus Order: expanding swaps the toggle button for the form,
+  // unmounting whatever had focus and dropping it to <body>. Move focus to the
+  // first field on expand and back to the toggle on collapse (Cancel/submit),
+  // measured 2026-12-13: without this, keyboard users lost their place every
+  // time the form opened. prevCollapsed keeps the initial mount (quick-add
+  // opens with initialDate) from stealing focus.
+  const titleRef = useRef<HTMLInputElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const prevCollapsed = useRef(collapsed);
+  useEffect(() => {
+    if (prevCollapsed.current && !collapsed) {
+      titleRef.current?.focus();
+    } else if (!prevCollapsed.current && collapsed) {
+      toggleRef.current?.focus();
+    }
+    prevCollapsed.current = collapsed;
+  }, [collapsed]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !date) return;
@@ -74,7 +92,7 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
   return (
     <section className="activity-form-section" ref={sectionRef}>
       {collapsed ? (
-        <button className="add-activity-toggle" onClick={() => setCollapsed(false)}>
+        <button ref={toggleRef} className="add-activity-toggle" onClick={() => setCollapsed(false)}>
           + Add Activity
         </button>
       ) : (
@@ -86,7 +104,7 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
           <form onSubmit={handleSubmit} className="add-trip-form activity-form">
             <div className="form-group">
               <label htmlFor="activity-title">Title</label>
-              <input id="activity-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required />
+              <input ref={titleRef} id="activity-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required />
             </div>
             <div className="form-row">
               <div className="form-group">

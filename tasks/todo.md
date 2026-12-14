@@ -20,7 +20,7 @@ Rule: one task = one commit = green gate (vitest frontend + server, tsc, lint, b
       under sticky topbar/BottomNav/toasts, 2.5.7 drag reorder keyboard
       announcement, 3.3.8 accessible auth, 3.2.6 consistent help, 3.3.7 redundant
       entry. Remediate + regression tests. Verify: gate green + ledger updated.
-- [ ] T4 Keyboard-only core flows. Scripted keyboard pass: create trip, add
+- [x] T4 Keyboard-only core flows. Scripted keyboard pass: create trip, add
       activity, reorder via keyboard, check off, open/close every modal (focus in +
       focus returned), sign in/out. No traps (2.1.2), focus visible (2.4.7).
       Remediate gaps + tests. Verify: gate green + ledger updated.

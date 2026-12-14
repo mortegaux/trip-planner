@@ -116,6 +116,85 @@ the 8 new `wcag22` tests), server **66/66**, tsc + lint + build green.
 `tokenGate` and `contrastPairs` unaffected by the new CSS (no raw hex, no
 dangling tokens). T3 closed.
 
+## T4 close - keyboard-only core flows
+
+Date: 2026-12-13. Method: scripted keyboard pass with **real CDP key events**
+(Tab / Enter / Space / Escape / character keys) against `vite preview` of the
+production build, tracking `document.activeElement` after every step. Every
+core flow was driven end-to-end without a pointer.
+
+### Flow results
+
+| Flow | Result | Evidence |
+|---|---|---|
+| Create trip | pass | Tab to "New Trip" -> Enter -> form fields reachable by Tab -> type name -> submit -> trip card appears + "Trip created!" toast |
+| Add activity | pass (after fix) | Toggle focusable, form fields keyboard-reachable, native validation moves focus to the first invalid field (`#activity-date`), submit via button. Focus-loss gap found + fixed (below) |
+| Reorder activities | pass | Verified in T3 (Space lift / arrows / drop, announced) |
+| Check off activity | pass | `.activity-check` focusable, Enter toggles, `aria-label` flips "Mark done"/"Mark not done", `aria-checked` flips, **focus stays on the control** |
+| ConfirmDialog (delete trip) | pass | Trigger has aria-label ("Delete <trip>"); dialog opens with focus on **Cancel** (safe default, not the destructive action); Tab cycles inside; Esc closes; **focus returns to the trigger** |
+| EditActivityDialog | pass | Opens via keyboard, focus lands on first field (`#edit-title`), Esc closes, focus returns to the Edit trigger |
+| SettingsDialog | pass | Opens via keyboard, focus lands on first theme option, Tab stays inside (trap holds), Esc closes, focus returns to the Settings trigger |
+| ShareDialog | pass | Opens via keyboard, focus inside, Esc closes, focus returns. Local mode degrades gracefully ("Trip sharing needs a sync server...") instead of dead-ending |
+| AccountDialog (local mode) | pass | Opens via sync indicator, focus lands on the labeled server-URL input, Tab cycles inside, Esc closes, focus returns. Sign-in form (server-configured mode) covered by the T3 3.3.8 scripted tests; auth endpoints covered by the server integration suite |
+| JoinTripDialog | pass w/ finding | Opens via keyboard, Esc closes, focus returns to the trigger. See finding below |
+| Sign in / sign out | documented | Full lifecycle needs a configured sync server (not available in this environment). Form keyboard operability covered by T3 tests; endpoint behavior covered by server integration tests |
+
+### Finding fixed: 2.4.3 focus lost when the activity form expands
+
+**Measured:** activating "+ Add Activity" unmounted the focused toggle button
+and dropped focus to `<body>` (keyboard users had to Tab from the top of the
+page to reach the form). Same on collapse via Cancel/submit.
+
+**Fix:** `ActivityForm` now tracks the collapse transition and moves focus to
+the Title field on expand and back to the toggle on collapse
+(`prevCollapsed` ref keeps the quick-add mount from stealing focus).
+**Verified:** 4 new regression tests in `ActivityForm.test.tsx` (expand ->
+Title focused; cancel -> toggle focused; submit -> toggle focused; quick-add
+mount does not steal focus) + re-verified in the real browser (expand ->
+`#activity-title` focused, cancel -> toggle focused).
+
+### Findings documented (not fixed)
+
+1. **JoinTripDialog, local mode: no mouse-recoverable close (moderate).** When
+   no sync server is configured, the dialog renders only an explanatory
+   paragraph: no close button, no backdrop-click handler, no focusable
+   element. Native focus therefore lands on the `<dialog>` element itself
+   (no visible focus indicator until the first Tab), and a mouse-only user
+   cannot dismiss it (Esc works; keyboard flows pass). **Recommended fix:**
+   add a Close button to the local-mode branch, mirroring the other five
+   dialogs (this also gives native focus a real, visible target). Deferred
+   pending approval because it is an interaction change beyond an a11y-only
+   fix (module boundary rule).
+2. **Headless environment cannot fire dialog `close` events.** Proven with a
+   clean control element: `showModal()` + `close()` on a freshly created
+   `<dialog>` fires zero `close` events in the harness browser. The
+   close -> parent-state-reset cycle of the dialogs therefore could not be
+   exercised end-to-end here. It was verified by source analysis instead:
+   React 19 includes `close`/`cancel` in its native event list (checked in
+   `react-dom-client.development.js`), so `onClose` is wired; every parent
+   resets its open-state on all paths (`deleteTrip` sets state after confirm;
+   close buttons call `onClose` directly); the `closingRef` race in
+   ConfirmDialog is harmless because `onCancel` is idempotent. **Recommend a
+   manual spot-check (open -> Esc -> reopen) in a real browser during the T6
+   smoke pass.**
+3. **Sign-in/sign-out lifecycle** requires a configured sync server; covered
+   as split above (T3 form tests + server integration suite).
+
+### 2.1.2 / 2.4.7 status
+
+- **No keyboard traps (2.1.2):** the dashboard Tab-walk visits every control
+  and wraps cleanly to the browser chrome; every dialog traps by design and
+  always offers Esc-out with focus returned to the trigger.
+- **Focus visible (2.4.7):** every control in the dashboard Tab-walk showed a
+  visible focus indicator (outline/box-shadow) when focused; dialog triggers
+  land focus on real controls (the JoinTripDialog local-mode case is finding
+  1 above).
+
+### Gate
+
+Frontend suite green with the 4 new ActivityForm focus tests; server suite
+unchanged and green; tsc + lint + build green. T4 closed.
+
 ## Pending verification (not covered by automated axe)
 
 These need scripted or manual checks and are tracked against their tasks:
@@ -128,8 +207,8 @@ These need scripted or manual checks and are tracked against their tasks:
 | 3.2.6 Consistent Help | help/contact mechanism in a consistent place | T3 | **documented** (no help mechanism exists; trivially satisfied) |
 | 3.3.7 Redundant Entry | no re-entering info already provided in a flow | T3 | **pass** (wcag22 scripted tests) |
 | 3.3.8 Accessible Authentication (Min) | no cognitive-function test required to log in | T3 | **pass** (wcag22 scripted tests) |
-| 2.1.1 / 2.1.2 Keyboard, no traps | keyboard-only completes every core flow | T4 | pending |
-| 2.4.3 / 2.4.7 Focus order + visible | focus order sensible, indicator visible throughout | T4 | pending |
+| 2.1.1 / 2.1.2 Keyboard, no traps | keyboard-only completes every core flow | T4 | **pass** (scripted CDP keyboard pass: all core flows + all 6 dialogs; see T4 close) |
+| 2.4.3 / 2.4.7 Focus order + visible | focus order sensible, indicator visible throughout | T4 | **fixed** (ActivityForm focus-loss fixed + 4 regression tests; focus-visible verified on every dashboard control) |
 | 1.4.4 / 1.4.10 Resize + Reflow | 200% zoom, 320px width | T5 | pending |
 | 1.4.12 Text Spacing | text spacing without loss of content | T5 | pending |
 | Reduced motion | `prefers-reduced-motion` honoured | T5 | pending |

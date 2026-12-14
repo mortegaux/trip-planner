@@ -85,4 +85,38 @@ describe('ActivityForm', () => {
     expect(dateInput).toHaveAttribute('min', '2026-03-01');
     expect(dateInput).toHaveAttribute('max', '2026-03-10');
   });
+
+  // WCAG 2.4.3 Focus Order regression (T4, measured 2026-12-13): expanding
+  // unmounted the focused toggle and dropped focus to <body>.
+  it('moves focus to the Title field when the form expands', async () => {
+    const user = userEvent.setup();
+    render(<ActivityForm {...defaultProps} />);
+    await user.click(screen.getByRole('button', { name: /add activity/i }));
+    expect(screen.getByLabelText('Title')).toHaveFocus();
+  });
+
+  it('returns focus to the toggle when the form is cancelled', async () => {
+    const user = userEvent.setup();
+    render(<ActivityForm {...defaultProps} />);
+    const toggle = screen.getByRole('button', { name: /add activity/i });
+    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: /cancel/i }));
+    expect(screen.getByRole('button', { name: /add activity/i })).toHaveFocus();
+  });
+
+  it('returns focus to the toggle after a successful submit', async () => {
+    const user = userEvent.setup();
+    render(<ActivityForm {...defaultProps} onSubmit={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: /add activity/i }));
+    await user.type(screen.getByLabelText('Title'), 'Visit Temple');
+    await user.type(screen.getByLabelText('Date'), '2026-03-05');
+    await user.click(screen.getByRole('button', { name: /add to itinerary/i }));
+    expect(screen.getByRole('button', { name: /add activity/i })).toHaveFocus();
+  });
+
+  it('does not steal focus on quick-add mount (initialDate)', () => {
+    render(<ActivityForm {...defaultProps} initialDate="2026-03-05" />);
+    // Form is open from mount; focus must stay where the user left it.
+    expect(screen.getByLabelText('Title')).not.toHaveFocus();
+  });
 });
