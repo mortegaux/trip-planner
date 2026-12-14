@@ -3,7 +3,7 @@
 Spec: `spec/SPEC-production-delivery.md` | Plan: `tasks/plan.md`
 Rule: one task = one commit = green gate where code is touched.
 
-- [ ] T1 Stack artifacts: Dockerfile.server, Dockerfile.web,
+- [x] T1 Stack artifacts: Dockerfile.server, Dockerfile.web,
       docker-compose.yml, nginx.conf, .dockerignore. Verify: compose parses
       under a real YAML parser; on-disk bytes clean (no `***`, no secret
       values); no host-path bind mounts; no Unraid paths; nginx prefix
