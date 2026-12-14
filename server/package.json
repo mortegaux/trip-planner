@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "start": "node index.js",
-    "test": "node --test __tests__/"
+    "test": "node --test __tests__/*.test.js"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.139",
