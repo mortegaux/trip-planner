@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main, rearchitect-v2]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests, lint, build, smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install frontend deps
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Frontend tests
+        run: npx vitest run
+
+      - name: Build (tsc + vite)
+        run: npm run build
+
+      - name: Server tests
+        working-directory: server
+        run: |
+          npm ci
+          npm test
+
+      - name: Production smoke (exact container CMD)
+        run: node scripts/smoke-deploy.mjs
+
+  images:
+    name: Image builds (no push)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build server image
+        run: docker build -f Dockerfile.server -t trip-planner-server:ci .
+
+      - name: Build web image
+        run: docker build -f Dockerfile.web -t trip-planner-web:ci .
+
+      - name: Server image smoke (run the built image)
+        run: |
+          # Throwaway value generated at runtime - nothing secret-shaped lives in this file.
+          TP_CI_SIGNING="$(openssl rand -hex 32)"
+          docker run -d --name tp-smoke -e BETTER_AUTH_SECRET="$TP_CI_SIGNING" -e PORT=3001 -p 127.0.0.1:38081:3001 trip-planner-server:ci
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:38081/health >/dev/null; then echo "healthy"; break; fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:38081/health
+          docker logs tp-smoke
+          docker rm -f tp-smoke
