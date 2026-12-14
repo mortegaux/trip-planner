@@ -79,4 +79,20 @@ describe('JoinTripDialog', () => {
     expect(screen.getByText(/joining shared trips needs a sync server/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/invite code/i)).not.toBeInTheDocument();
   });
+
+  // T4 finding regression: local mode had no focusable element at all, so
+  // native focus landed on the <dialog> and mouse-only users could not
+  // dismiss it. The Close button must exist, take focus, and call onClose.
+  it('offers a focusable, mouse-recoverable Close in local mode', async () => {
+    const user = userEvent.setup();
+    clearServerUrl();
+    const { onClose } = renderDialog();
+
+    const close = screen.getByRole('button', { name: /^close$/i });
+    close.focus();
+    expect(close).toHaveFocus();
+
+    await user.click(close);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

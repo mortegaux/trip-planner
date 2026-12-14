@@ -24,7 +24,7 @@ Rule: one task = one commit = green gate (vitest frontend + server, tsc, lint, b
       activity, reorder via keyboard, check off, open/close every modal (focus in +
       focus returned), sign in/out. No traps (2.1.2), focus visible (2.4.7).
       Remediate gaps + tests. Verify: gate green + ledger updated.
-- [ ] T5 Manual checks: reflow / text spacing / reduced motion / SR. In a real
+- [x] T5 Manual checks: reflow / text spacing / reduced motion / SR. In a real
       browser: reflow at 320px + 200% zoom (1.4.10/1.4.4), text spacing (1.4.12),
       reduced motion, best-effort NVDA/VoiceOver spot checks (landmarks, live
       regions). Record in the ledger; remediate + tests where actionable.

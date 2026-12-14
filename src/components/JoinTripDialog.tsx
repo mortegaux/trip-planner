@@ -74,9 +74,22 @@ const JoinTripDialog: React.FC<JoinTripDialogProps> = ({ open, onClose, initialC
       <h3 id="join-trip-dialog-title">Join a trip</h3>
 
       {!cloudEnabled ? (
-        <p className="join-note" role="status">
-          Joining shared trips needs a sync server. Add one in Settings first.
-        </p>
+        <>
+          <p className="join-note" role="status">
+            Joining shared trips needs a sync server. Add one in Settings first.
+          </p>
+          {/* WCAG T4 finding: without a server there were no focusable
+              elements at all, so native focus landed on the <dialog> itself
+              and mouse-only users could not dismiss the dialog (Esc only).
+              A real Close button gives focus a visible target and a
+              mouse-recoverable exit. onClick={onClose} (not dialog.close())
+              so dismissal does not depend on the native close event. */}
+          <div className="join-actions">
+            <button type="button" className="join-close" onClick={onClose}>
+              Close
+            </button>
+          </div>
+        </>
       ) : (
         <form onSubmit={handleSubmit}>
           <p className="join-note">

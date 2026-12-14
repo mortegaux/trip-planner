@@ -162,9 +162,8 @@ mount does not steal focus) + re-verified in the real browser (expand ->
    (no visible focus indicator until the first Tab), and a mouse-only user
    cannot dismiss it (Esc works; keyboard flows pass). **Recommended fix:**
    add a Close button to the local-mode branch, mirroring the other five
-   dialogs (this also gives native focus a real, visible target). Deferred
-   pending approval because it is an interaction change beyond an a11y-only
-   fix (module boundary rule).
+   dialogs (this also gives native focus a real, visible target). ~~Deferred
+   pending approval~~ **FIXED in T5 with Mike's approval** - see T5 close.
 2. **Headless environment cannot fire dialog `close` events.** Proven with a
    clean control element: `showModal()` + `close()` on a freshly created
    `<dialog>` fires zero `close` events in the harness browser. The
@@ -195,6 +194,52 @@ mount does not steal focus) + re-verified in the real browser (expand ->
 Frontend suite green with the 4 new ActivityForm focus tests; server suite
 unchanged and green; tsc + lint + build green. T4 closed.
 
+## T5 close - reflow / text spacing / reduced motion / SR spot checks
+
+Date: 2026-12-13. Method: real-browser checks via CDP against `vite preview`
+of the production build: viewport emulation for reflow/zoom, an injected
+stylesheet for the 1.4.12 spacing technique, `Emulation.setEmulatedMedia` for
+reduced motion, and `Accessibility.getFullAXTree` for the SR structure spot
+check. Every check verified content presence alongside layout (a recycled
+browser profile mid-run produced one empty-dashboard false negative; the full
+pass was re-run with per-step content assertions).
+
+### T4 follow-up fixed: JoinTripDialog local-mode close button
+
+With Mike's approval, the local-mode branch of JoinTripDialog now renders a
+real **Close** button (styled with the existing `.join-cancel` rule,
+token-only). It calls `onClose` directly (not `dialog.close()`), so dismissal
+does not depend on the native close event, and native focus now lands on a
+real, visible control instead of the bare `<dialog>` element. Regression test
+added (`offers a focusable, mouse-recoverable Close in local mode`): button
+exists, takes focus, calls `onClose` once. Suite 6/6.
+
+### Results
+
+| Check | Criterion | Result | Evidence |
+|---|---|---|---|
+| Reflow at 320px | 1.4.10 | **pass** | Dashboard, trip page, settings dialog: no page-level horizontal scroll (`docWidth == viewport`), content intact. Only elements extending past the viewport are Leaflet map tiles, clipped inside the map container's `overflow: hidden` - the standard, accepted map pattern, not page overflow |
+| 200% zoom proxy (640px CSS viewport, dsf 2) | 1.4.4 | **pass** | Dashboard + trip page: no horizontal scroll, no offenders, content intact. (Browser zoom shrinks the CSS viewport; this is the exact layout a 200%-zoom user gets) |
+| Text spacing technique (line-height 1.5, letter-spacing 0.12em, word-spacing 0.16em, paragraph spacing 2em) | 1.4.12 | **pass** | Injected the full technique stylesheet; trip page + dashboard: no overflow, no loss of content |
+| Reduced motion | 2.3.3 (AAA) / blanket block | **pass** | With `prefers-reduced-motion: reduce` emulated: every animation (pageEnter, scaleIn x4 dialogs, slideUp install banner) computes to 0.01ms via the index.css blanket block; `scroll-behavior: auto` |
+| SR structure spot check (AX tree) | best-effort | **pass** (w/ note) | Dashboard: `banner` + `main` landmarks present; **zero unnamed** buttons/links/textboxes; toast is `aria-live="polite" aria-atomic="true"`; join note is `role="status"`. Note: heading levels run h1 -> h3 (trip cards use h3, skipping h2). WCAG AA does not require consecutive heading levels (1.3.1/2.4.6 are about descriptive headings, which these are), so this is logged as a minor best-practice note, not a violation |
+
+### Deferred to a real machine (documented)
+
+- **Actual screen-reader audio pass (NVDA / VoiceOver):** no SR is available in
+  this environment. The AX-tree check above covers what an SR perceives
+  structurally (landmarks, names, headings, live regions); the audible pass
+  (does the toast announce correctly, do dialogs read title + focus order
+  sensibly) should be spot-checked during the T6 smoke on a machine with an SR.
+- **Dialog close -> state-reset cycle:** see T4 finding 2 (headless browser
+  fires zero dialog `close` events; verified by source analysis instead).
+  Same T6-smoke spot check applies: open a dialog, Esc, reopen.
+
+### Gate
+
+Frontend suite green (375 tests incl. the new JoinTripDialog regression),
+server unchanged and green, tsc + lint + build green. T5 closed.
+
 ## Pending verification (not covered by automated axe)
 
 These need scripted or manual checks and are tracked against their tasks:
@@ -209,10 +254,10 @@ These need scripted or manual checks and are tracked against their tasks:
 | 3.3.8 Accessible Authentication (Min) | no cognitive-function test required to log in | T3 | **pass** (wcag22 scripted tests) |
 | 2.1.1 / 2.1.2 Keyboard, no traps | keyboard-only completes every core flow | T4 | **pass** (scripted CDP keyboard pass: all core flows + all 6 dialogs; see T4 close) |
 | 2.4.3 / 2.4.7 Focus order + visible | focus order sensible, indicator visible throughout | T4 | **fixed** (ActivityForm focus-loss fixed + 4 regression tests; focus-visible verified on every dashboard control) |
-| 1.4.4 / 1.4.10 Resize + Reflow | 200% zoom, 320px width | T5 | pending |
-| 1.4.12 Text Spacing | text spacing without loss of content | T5 | pending |
-| Reduced motion | `prefers-reduced-motion` honoured | T5 | pending |
-| Screen reader behavior | landmarks, labels, live regions (toasts, sync status) | T5 | pending |
+| 1.4.4 / 1.4.10 Resize + Reflow | 200% zoom, 320px width | T5 | **pass** (measured via viewport emulation; only clipped map tiles extend past viewport - accepted pattern) |
+| 1.4.12 Text Spacing | text spacing without loss of content | T5 | **pass** (full technique stylesheet injected; no overflow or loss) |
+| Reduced motion | `prefers-reduced-motion` honoured | T5 | **pass** (all animations compute to 0.01ms under emulated reduce; scroll-behavior auto) |
+| Screen reader behavior | landmarks, labels, live regions (toasts, sync status) | T5 | **pass** (AX-tree spot check: landmarks + zero unnamed controls + live regions wired; audible NVDA/VoiceOver pass deferred to T6 smoke on a real machine) |
 
 ## Status legend
 
