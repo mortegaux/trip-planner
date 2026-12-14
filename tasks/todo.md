@@ -8,13 +8,13 @@ Rule: one task = one commit = green gate where code is touched.
       under a real YAML parser; on-disk bytes clean (no `***`, no secret
       values); no host-path bind mounts; no Unraid paths; nginx prefix
       preserved.
-- [ ] T2 Production smoke of the exact container CMD: foreground script that
+- [x] T2 Production smoke of the exact container CMD: foreground script that
       spawns `node server/index.js` the way the container does (temp data
       dir, free port) and asserts boot fails fast without BETTER_AUTH_SECRET,
       /health 200, protected routes 401 without a session, and the
       signup -> login -> sync round-trip happy path. Delete temp artifacts
       after. Verify: every assertion passes.
-- [ ] T3 DEPLOYMENT.md from the skill template: hosting requirements, Portainer
+- [x] T3 DEPLOYMENT.md from the skill template: hosting requirements, Portainer
       compose + bare compose install paths, env table, Cloudflare -> NPM ->
       container chain, bootstrap curls, WAL-aware backup/restore, update
       story, rollback rule, security checklist, known gaps. Verify: no real
