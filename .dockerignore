@@ -1,0 +1,19 @@
+# Build-context hygiene for both Dockerfiles (both use context: .).
+# Keep the context small: the images rebuild from lockfiles, not local state.
+node_modules
+**/node_modules
+dist
+**/dist
+.git
+.github
+coverage
+server/data
+*.sqlite
+*.sqlite3
+*.db
+.env
+.env.*
+spec
+docs
+tasks
+*.md

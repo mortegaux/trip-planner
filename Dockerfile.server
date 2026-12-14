@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1
+# Trip Planner server - multi-stage, non-root, node:24 (glibc).
+# The builder stage carries the native toolchain fallback so better-sqlite3
+# compiles from source if no prebuilt binary matches the runtime ABI.
+
+# ---- deps: production deps + native module build ----
+FROM node:24-bookworm-slim AS deps
+WORKDIR /app/server
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3 make g++ \
+ && rm -rf /var/lib/apt/lists/*
+COPY server/package*.json ./
+RUN npm ci --omit=dev
+
+# ---- runtime ----
+FROM node:24-bookworm-slim AS runtime
+WORKDIR /app/server
+ENV NODE_ENV=production \
+    PORT=3001
+# Named volumes inherit this directory's ownership, so the non-root user can
+# write /app/data with zero host-side setup.
+RUN mkdir -p /app/data && chown node:node /app/data
+COPY --from=deps /app/server/node_modules ./node_modules
+COPY server/ ./
+USER node
+EXPOSE 3001
+# slim images ship no curl/wget: use node's built-in fetch. Reads PORT so the
+# check survives a PORT override (a hardcoded port breaks when it changes).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3001)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node", "index.js"]

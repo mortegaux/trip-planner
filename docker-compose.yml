@@ -1,18 +1,52 @@
-version: '3.8'
+# Trip Planner - one-paste Portainer stack.
+#
+# Set these in the stack's env section (Portainer) or a .env file next to this
+# compose (bare `docker compose up -d`):
+#   BETTER_AUTH_SECRET  REQUIRED  - generate with: openssl rand -hex 32
+#   GEMINI_API_KEY      optional  - AI features; the server still boots without it
+#   TRUSTED_ORIGINS     optional  - public URL(s), e.g. https://trip.example.com
+#
+# Data persists in the named volume tp_data - nothing to create on the host.
+# Only `web` publishes a port, bound to loopback; TLS terminates at NPM.
+
 services:
-  trip-planner-server:
+  server:
     build:
       context: .
-      dockerfile: server/Dockerfile
-    ports:
-      - "3001:3001"
+      dockerfile: Dockerfile.server
     environment:
-      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
-      - PORT=3001
+      BETTER_AUTH_SECRET: ${BETTER…red}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
+      NODE_ENV: production
+      PORT: 3001
     volumes:
       - tp_data:/app/data
-    restart: always
+    restart: unless-stopped
+    healthcheck:
+      # slim images ship no curl/wget: use node's built-in fetch. Reads PORT so
+      # the check survives a PORT override.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3001)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/ >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
 volumes:
   tp_data:
