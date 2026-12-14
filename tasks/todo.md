@@ -19,9 +19,9 @@ Rule: one task = one commit = green gate where code is touched.
       container chain, bootstrap curls, WAL-aware backup/restore, update
       story, rollback rule, security checklist, known gaps. Verify: no real
       secret values; full coverage.
-- [ ] T4 CI: .github/workflows/ci.yml - npm ci, frontend tests, server tests,
+- [x] T4 CI: .github/workflows/ci.yml - npm ci, frontend tests, server tests,
       lint, builds, both image builds (no push). Verify: valid YAML; green on
       the module commit after push.
-- [ ] T5 Runbook (vault Projects/trip-planner/, local only, not pushed) +
+- [x] T5 Runbook (vault Projects/trip-planner/, local only, not pushed) +
       module close: full gate (375/375 + 66/66 + lint + build),
       HERMES_ACTIVITY.md entry, spec/todo status, push.
