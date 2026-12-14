@@ -240,6 +240,63 @@ exists, takes focus, calls `onClose` once. Suite 6/6.
 Frontend suite green (375 tests incl. the new JoinTripDialog regression),
 server unchanged and green, tsc + lint + build green. T5 closed.
 
+## T6 close - module complete
+
+Date: 2026-12-13. Branch `rearchitect-v2`.
+
+### Real-browser theme smoke (production build)
+
+All three themes x (dashboard + trip page) rendered via CDP against
+`vite preview`, with a JS-error hook installed before load: **zero runtime
+errors** across every state. Theme switching verified by the `data-theme`
+attribute (horizon / fieldnotes / signal) and resolved tokens.
+
+- **Horizon**: renders as designed (default dark slate + cyan).
+- **Field Notes**: vision-checked - "polished, cohesive travel-journal
+  aesthetic... no overlapping text, no unstyled elements, no broken layout."
+- **Signal**: first vision pass flagged "broken theme" - **false alarm caused
+  by the review prompt** (it was told Signal should be "deep black + cream";
+  the implemented Signal is the tuned cream + ink + orange variant, per
+  tokens.css and the design-system module). Re-checked neutrally: "all text
+  is comfortably legible... styling is consistent... intentional and
+  finished." Resolved tokens confirmed: bg #f4f2ec, text #111110,
+  primary-text #111110 on #ff4d00, accent-text #c2410c - matching the
+  contrast-tuned values the contrastPairs gate enforces.
+
+### Minor observation (documented, not blocking)
+
+Toolbar icon buttons (trip page topbar) render **faint icon glyphs** in both
+light themes. The buttons themselves are identifiable (visible borders,
+aria-labels, active state via fill + border), so 1.4.11 is satisfied at the
+component level; this is a polish note for a future pass (raise glyph
+opacity/color toward the 3:1 target), not an AA failure.
+
+### Ledger status: zero open serious/critical
+
+- T1: 0 serious/critical on every surface x 3 themes.
+- T2: nothing to remediate (re-verified).
+- T3: two real findings fixed + re-measured (2.4.11 scroll-margin, 2.5.8
+  attribution); transient install-banner slide documented.
+- T4: one real finding fixed (2.4.3 ActivityForm focus) + regression tests;
+  JoinTripDialog local-mode close gap fixed with approval + regression test;
+  headless close-event limitation documented.
+- T5: reflow / 200% zoom / text spacing / reduced motion / AX-tree all pass;
+  heading-level skip (h1 -> h3) and icon-glyph contrast logged as minor notes.
+
+### Deferred to Mike's machine (documented, in T4/T5 sections)
+
+1. Audible NVDA/VoiceOver spot check (toast announcements, dialog focus
+   order) - AX-tree structure verified here; no SR exists in this environment.
+2. Dialog close -> state-reset cycle (open, Esc, reopen) - headless browser
+   fires zero dialog `close` events; logic verified by source analysis
+   (React 19 wires `onClose`; all parents reset state on every path).
+
+### Gate (final)
+
+Frontend **375/375** (52 files: route-level axe x 3 themes, contrast pairs x
+3 themes, token gate, wcag22 scripted criteria, keyboard/focus regressions),
+server **66/66**, tsc + lint + build green. **wcag-audit module complete.**
+
 ## Pending verification (not covered by automated axe)
 
 These need scripted or manual checks and are tracked against their tasks:

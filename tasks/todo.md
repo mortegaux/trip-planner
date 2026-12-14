@@ -29,6 +29,6 @@ Rule: one task = one commit = green gate (vitest frontend + server, tsc, lint, b
       reduced motion, best-effort NVDA/VoiceOver spot checks (landmarks, live
       regions). Record in the ledger; remediate + tests where actionable.
       Verify: gate green + ledger updated.
-- [ ] T6 Module close: full gate (frontend + server + tsc + lint + build),
+- [x] T6 Module close: full gate (frontend + server + tsc + lint + build),
       real-browser smoke across themes, ledger has zero open serious/critical
       items, HERMES_ACTIVITY.md entry, spec/todo status, push.
