@@ -1,9 +1,22 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Document } from '../db';
 import ConfirmDialog from './ConfirmDialog';
 import './DocumentPanel.css';
 
 export const MAX_DOCUMENT_SIZE_BYTES = 25 * 1024 * 1024;
+
+const DOC_FILTERS = ['All', 'Flight', 'Hotel', 'Activity', 'Other'] as const;
+type DocFilter = (typeof DOC_FILTERS)[number];
+
+function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 1024) return `${Math.max(0, Math.round(bytes || 0))} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function isPreviewable(doc: Document): boolean {
+  return doc.type.startsWith('image/') || doc.type === 'application/pdf';
+}
 
 interface DocumentPanelProps {
   documents: Document[];
@@ -17,20 +30,53 @@ interface DocumentPanelProps {
 const DocumentPanel: React.FC<DocumentPanelProps> = ({ documents, onUpload, onDownload, onDelete, readOnly = false }) => {
   const [docFile, setDocFile] = useState<File | null>(null);
   const [docCategory, setDocCategory] = useState<Document['category']>('Other');
+  const [filter, setFilter] = useState<DocFilter>('All');
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState('');
+  const [previewDoc, setPreviewDoc] = useState<Document | null>(null);
+  const [previewUrl, setPreviewUrl] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const lightboxRef = useRef<HTMLDialogElement>(null);
+  const previewUrlRef = useRef('');
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] || null;
-    if (file && file.size > MAX_DOCUMENT_SIZE_BYTES) {
-      setUploadError(`"${file.name}" exceeds the 25 MB size limit`);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+  useEffect(() => () => {
+    if (previewUrlRef.current && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = '';
+    }
+  }, []);
+
+  const openPreview = (doc: Document) => {
+    if (previewUrlRef.current && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(previewUrlRef.current);
+    }
+    const url = typeof URL.createObjectURL === 'function' ? URL.createObjectURL(doc.data) : '';
+    previewUrlRef.current = url;
+    setPreviewDoc(doc);
+    setPreviewUrl(url);
+    lightboxRef.current?.showModal();
+  };
+
+  const closePreview = () => {
+    if (previewUrlRef.current && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = '';
+    }
+    setPreviewDoc(null);
+    setPreviewUrl('');
+    if (lightboxRef.current?.open) lightboxRef.current.close();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = e.target.files?.[0] || null;
+    if (selected && selected.size > MAX_DOCUMENT_SIZE_BYTES) {
+      setUploadError(`"${selected.name}" exceeds the 25 MB size limit`);
       setDocFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
     setUploadError('');
-    setDocFile(file);
+    setDocFile(selected);
   };
 
   const handleUpload = (e: React.FormEvent) => {
@@ -38,16 +84,18 @@ const DocumentPanel: React.FC<DocumentPanelProps> = ({ documents, onUpload, onDo
     if (!docFile) return;
     if (docFile.size > MAX_DOCUMENT_SIZE_BYTES) {
       setUploadError(`"${docFile.name}" exceeds the 25 MB size limit`);
-      if (fileInputRef.current) fileInputRef.current.value = '';
       setDocFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
+    setUploadError('');
     onUpload(docFile, docCategory);
     setDocFile(null);
     setDocCategory('Other');
-    setUploadError('');
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
+
+  const visibleDocuments = filter === 'All' ? documents : documents.filter((d) => d.category === filter);
 
   return (
     <section>
@@ -56,7 +104,7 @@ const DocumentPanel: React.FC<DocumentPanelProps> = ({ documents, onUpload, onDo
         <form onSubmit={handleUpload} className="add-trip-form upload-form">
           <div className="form-group">
             <label htmlFor="doc-upload">Upload File</label>
-            <input ref={fileInputRef} id="doc-upload" type="file" onChange={handleFileSelect} required />
+            <input ref={fileInputRef} id="doc-upload" type="file" onChange={handleFileChange} required />
           </div>
           <div className="form-group">
             <label htmlFor="doc-category">Category</label>
@@ -67,19 +115,42 @@ const DocumentPanel: React.FC<DocumentPanelProps> = ({ documents, onUpload, onDo
               <option value="Other">Other</option>
             </select>
           </div>
-          <button type="submit" className="btn-submit">Upload</button>
           {uploadError && <p className="form-error" role="alert">{uploadError}</p>}
+          <button type="submit" className="btn-submit">Upload</button>
         </form>
       )}
 
+      {documents.length > 0 && (
+        <div className="doc-filter-pills" role="group" aria-label="Filter documents">
+          {DOC_FILTERS.map((f) => {
+            const count = f === 'All' ? documents.length : documents.filter((d) => d.category === f).length;
+            return (
+              <button
+                key={f}
+                type="button"
+                className={`doc-filter-pill${filter === f ? ' doc-filter-pill--active' : ''}`}
+                aria-pressed={filter === f}
+                onClick={() => setFilter(f)}
+              >
+                {f} ({count})
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className="document-list">
-        {documents.map((doc) => (
+        {visibleDocuments.map((doc) => (
           <div key={doc.id} className="trip-card document-item">
-            <div>
+            <div className="document-meta">
               <span className="document-category">{doc.category}</span>
               <span className="document-name">{doc.name}</span>
+              <span className="document-size">{formatFileSize(doc.data.size)}</span>
             </div>
             <div className="document-actions">
+              {isPreviewable(doc) && (
+                <button type="button" className="doc-preview-btn" onClick={() => openPreview(doc)}>Quick Look</button>
+              )}
               <button type="button" onClick={() => onDownload(doc)}>View</button>
               {!readOnly && (
                 <button type="button" className="delete-btn" onClick={() => setDeleteTarget(doc.id!)}>Delete</button>
@@ -94,6 +165,23 @@ const DocumentPanel: React.FC<DocumentPanelProps> = ({ documents, onUpload, onDo
           </div>
         )}
       </div>
+
+      <dialog ref={lightboxRef} className="doc-lightbox" aria-label={previewDoc ? `Quick look: ${previewDoc.name}` : 'Document viewer'}>
+        {previewDoc && (
+          <div className="doc-lightbox-content">
+            <div className="doc-lightbox-header">
+              <span className="doc-lightbox-title">{previewDoc.name}</span>
+              <button type="button" className="cancel-btn" onClick={closePreview}>Close</button>
+            </div>
+            {previewDoc.type.startsWith('image/') && previewUrl && (
+              <img src={previewUrl} alt={previewDoc.name} className="doc-lightbox-img" />
+            )}
+            {previewDoc.type === 'application/pdf' && previewUrl && (
+              <iframe src={previewUrl} title={previewDoc.name} className="doc-lightbox-frame" />
+            )}
+          </div>
+        )}
+      </dialog>
 
       <ConfirmDialog
         open={deleteTarget !== null}

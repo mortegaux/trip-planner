@@ -4,6 +4,7 @@ import { db, ACTIVITY_CATEGORIES } from '../db';
 import type { Activity, ActivityCategory } from '../db';
 import { decodeSharePayload } from '../utils/shareLink';
 import { formatCurrency } from '../utils/currency';
+import { generateId } from '../utils/id';
 import './ShareImport.css';
 
 interface ShareData {
@@ -86,7 +87,7 @@ const ShareImport: React.FC = () => {
     setImporting(true);
     try {
       // Atomic import: the trip and its activities land together or not at all.
-      const tripId = crypto.randomUUID();
+      const tripId = generateId();
       await db.transaction('rw', [db.trips, db.activities], async () => {
         await db.trips.add({
           id: tripId,
@@ -107,7 +108,7 @@ const ShareImport: React.FC = () => {
           const activities = shareData!.a.map(a => {
             const raw = a as Record<string, unknown>;
             const activity: Activity = {
-              id: crypto.randomUUID(),
+              id: generateId(),
               tripId,
               title: a.title,
               date: a.date,

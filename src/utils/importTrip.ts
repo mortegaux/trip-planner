@@ -1,6 +1,7 @@
 import { db, ACTIVITY_CATEGORIES } from '../db';
 import type { Trip, Activity, Document, ActivityCategory } from '../db';
 import type { TripExportData } from './exportJson';
+import { generateId } from './id';
 
 /** Maximum accepted import file size: 50 MB. */
 export const MAX_IMPORT_FILE_SIZE = 50 * 1024 * 1024;
@@ -82,7 +83,7 @@ export function sanitizeActivity(
   tripId: string,
 ): Activity {
   const activity: Activity = {
-    id: crypto.randomUUID(),
+    id: generateId(),
     tripId,
     title: raw.title as string,
     date: raw.date as string,
@@ -146,7 +147,7 @@ export async function importTripFromJSON(jsonString: string): Promise<string> {
   await db.transaction('rw', [db.trips, db.activities], async () => {
     tripId = (await db.trips.add({
       ...sanitizeTrip(data.trip as Record<string, unknown>),
-      id: crypto.randomUUID(),
+      id: generateId(),
     } as Trip)) as string;
 
     if (data.activities.length > 0) {
@@ -190,7 +191,7 @@ export async function importTripFromZip(zipBlob: Blob): Promise<string> {
   await db.transaction('rw', [db.trips, db.activities, db.documents], async () => {
     tripId = (await db.trips.add({
       ...sanitizeTrip(data.trip as Record<string, unknown>),
-      id: crypto.randomUUID(),
+      id: generateId(),
     } as Trip)) as string;
 
     if (data.activities.length > 0) {
@@ -202,7 +203,7 @@ export async function importTripFromZip(zipBlob: Blob): Promise<string> {
 
     for (const { meta, blob } of docBlobs) {
       await db.documents.add({
-        id: crypto.randomUUID(),
+        id: generateId(),
         tripId,
         name: meta.name,
         type: typeof meta.type === 'string' ? meta.type : 'application/octet-stream',

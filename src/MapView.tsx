@@ -7,6 +7,7 @@ import type { Activity } from './db';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { focusMapOn } from './utils/mapFocus';
 import { formatCurrency } from './utils/currency';
+import './MapView.css';
 
 // Fix for default marker icons in Leaflet with React
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
@@ -25,11 +26,34 @@ interface MapViewProps {
   activities: Activity[];
   onLocationSelect?: (lat: number, lng: number) => void;
   selectedDate?: string;
+  /** Optional picked location (e.g. from the location picker) shown as a distinct pin. */
+  pickedLocation?: { lat: number; lng: number };
 }
 
 /** Imperative handle so the timeline can pan the map to an activity. */
 export interface MapViewHandle {
   focusActivity: (lat: number, lng: number) => void;
+}
+
+/** Numbered div-icon pin matching the itinerary order (1-based). */
+function numberedIcon(index: number): L.DivIcon {
+  return L.divIcon({
+    className: 'map-pin-wrapper',
+    html: `<span class="map-pin">${index + 1}</span>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+    popupAnchor: [0, -16],
+  });
+}
+
+/** Distinct pin for the picked location. */
+function pickedIcon(): L.DivIcon {
+  return L.divIcon({
+    className: 'map-pin-wrapper',
+    html: '<span class="map-pin map-pin--picked">+</span>',
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+  });
 }
 
 const LocationPicker: React.FC<{ onSelect: (lat: number, lng: number) => void }> = ({ onSelect }) => {
@@ -93,7 +117,29 @@ const AutoCenter: React.FC<{ activities: Activity[] }> = ({ activities }) => {
   return null;
 };
 
-const MapView = forwardRef<MapViewHandle, MapViewProps>(({ activities, onLocationSelect, selectedDate }, ref) => {
+/** Floating control that re-fits the map to all visible stops on demand. */
+const FitAllControl: React.FC<{ activities: Activity[] }> = ({ activities }) => {
+  const map = useMap();
+
+  const handleClick = useCallback(() => {
+    const points = activities
+      .filter(hasValidCoords)
+      .map(a => [a.lat, a.lng] as [number, number]);
+    if (points.length === 0) return;
+    const bounds = L.latLngBounds(points);
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [48, 48] });
+    }
+  }, [activities, map]);
+
+  return (
+    <button type="button" className="map-fit-btn" onClick={handleClick}>
+      Fit all stops
+    </button>
+  );
+};
+
+const MapView = forwardRef<MapViewHandle, MapViewProps>(({ activities, onLocationSelect, selectedDate, pickedLocation }, ref) => {
   const isOnline = useOnlineStatus();
   const [tileErrors, setTileErrors] = useState(false);
   const mapRef = useRef<LeafletMap | null>(null);
@@ -116,9 +162,17 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(({ activities, onLocatio
     setTileErrors(false);
   }, []);
 
-  const filteredActivities = selectedDate
-    ? activities.filter(a => a.date === selectedDate && hasValidCoords(a))
-    : activities.filter(hasValidCoords);
+  // Sorted by itinerary order (date, then sortOrder) so the numbered pins,
+  // the Polyline, and the timeline all agree on the same sequence.
+  const filteredActivities = useMemo(
+    () =>
+      (selectedDate
+        ? activities.filter(a => a.date === selectedDate && hasValidCoords(a))
+        : activities.filter(hasValidCoords))
+        .slice()
+        .sort((a, b) => a.date.localeCompare(b.date) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
+    [activities, selectedDate],
+  );
 
   return (
     <div className="map-container" aria-label="Map showing activity locations" role="region">
@@ -136,8 +190,12 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(({ activities, onLocatio
             tileload: handleTileLoad,
           }}
         />
-        {filteredActivities.map((activity) => (
-          <Marker key={activity.id} position={[activity.lat!, activity.lng!]}>
+        {filteredActivities.map((activity, index) => (
+          <Marker
+            key={activity.id}
+            position={[activity.lat!, activity.lng!]}
+            icon={numberedIcon(index)}
+          >
             <Popup>
               <strong>{activity.title}</strong><br />
               {activity.time && <span>Time: {activity.time}<br /></span>}
@@ -145,16 +203,23 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(({ activities, onLocatio
             </Popup>
           </Marker>
         ))}
+        {pickedLocation && (
+          <Marker
+            position={[pickedLocation.lat, pickedLocation.lng]}
+            icon={pickedIcon()}
+          >
+            <Popup><strong>Picked location</strong></Popup>
+          </Marker>
+        )}
         {filteredActivities.length >= 2 && (
           <Polyline
-            positions={[...filteredActivities]
-              .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-              .map(a => [a.lat!, a.lng!] as [number, number])}
+            positions={filteredActivities.map(a => [a.lat!, a.lng!] as [number, number])}
             pathOptions={{ color: '#3b82f6', weight: 3, opacity: 0.6, dashArray: '8 4' }}
           />
         )}
         {onLocationSelect && <LocationPicker onSelect={onLocationSelect} />}
         <AutoCenter activities={filteredActivities} />
+        {filteredActivities.length > 0 && <FitAllControl activities={filteredActivities} />}
       </MapContainer>
       {onLocationSelect && <p className="map-hint">Click on the map to set location for new activity</p>}
     </div>

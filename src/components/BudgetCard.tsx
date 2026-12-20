@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { Pencil, Calculator } from 'lucide-react';
+import type { Activity, ActivityCategory } from '../db';
 import { formatCurrency, convertCurrency } from '../utils/currency';
 import './BudgetCard.css';
 
 interface BudgetCardProps {
   budget: number;
   totalSpent: number;
+  activities?: Activity[];
+  tripDaysCount?: number;
   onBudgetUpdate: (newBudget: number) => void;
   tripCurrency?: string;
   homeCurrency?: string;
@@ -16,7 +19,31 @@ interface BudgetCardProps {
   onEstimate?: () => void;
 }
 
-const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpdate, tripCurrency, homeCurrency, exchangeRate, readOnly = false, onEstimate }) => {
+const CATEGORY_ORDER: ActivityCategory[] = [
+  'Food', 'Accommodation', 'Transport', 'Sightseeing', 'Shopping', 'Other',
+];
+
+const CATEGORY_TOKENS: Record<ActivityCategory, string> = {
+  Food: 'var(--color-warning)',
+  Accommodation: 'var(--color-accommodation)',
+  Transport: 'var(--color-text-muted)',
+  Sightseeing: 'var(--color-primary)',
+  Shopping: 'var(--color-success)',
+  Other: 'var(--color-border-strong)',
+};
+
+const BudgetCard: React.FC<BudgetCardProps> = ({
+  budget,
+  totalSpent,
+  activities,
+  tripDaysCount,
+  onBudgetUpdate,
+  tripCurrency,
+  homeCurrency,
+  exchangeRate,
+  readOnly = false,
+  onEstimate,
+}) => {
   const [editing, setEditing] = useState(false);
   const [tempBudget, setTempBudget] = useState('');
   const [error, setError] = useState('');
@@ -25,6 +52,13 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
   const barClass = pct >= 100 ? 'budget-bar-fill--over' : pct >= 75 ? 'budget-bar-fill--warn' : 'budget-bar-fill--ok';
 
   const hasDualCurrency = tripCurrency && homeCurrency && tripCurrency !== homeCurrency && exchangeRate && exchangeRate > 0;
+
+  const formatSingle = (amount: number) => {
+    if (tripCurrency && tripCurrency !== 'USD') {
+      return formatCurrency(amount, tripCurrency);
+    }
+    return `$${amount}`;
+  };
 
   const displayAmount = (amount: number) => {
     if (hasDualCurrency) {
@@ -36,10 +70,7 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
         </>
       );
     }
-    if (tripCurrency && tripCurrency !== 'USD') {
-      return formatCurrency(amount, tripCurrency);
-    }
-    return `$${amount}`;
+    return formatSingle(amount);
   };
 
   const handleSave = () => {
@@ -56,6 +87,16 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
     onBudgetUpdate(value);
     setEditing(false);
   };
+
+  const categoryTotals = CATEGORY_ORDER.map((cat) => ({
+    category: cat,
+    total: (activities || [])
+      .filter((a) => (a.category || 'Other') === cat)
+      .reduce((sum, a) => sum + (Number(a.cost) || 0), 0),
+  })).filter((c) => c.total > 0);
+
+  const breakdownTotal = categoryTotals.reduce((sum, c) => sum + c.total, 0);
+  const avgPerDay = tripDaysCount && tripDaysCount > 0 ? Math.round((totalSpent / tripDaysCount) * 100) / 100 : null;
 
   return (
     <div className="trip-card budget-card">
@@ -74,7 +115,7 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
                 aria-describedby={error ? 'budget-error' : undefined}
               />
               <button type="button" onClick={handleSave}>Save</button>
-              <button type="button" className="cancel-btn" onClick={() => { setError(''); setEditing(false); }}>Cancel</button>
+              <button type="button" className="cancel-btn" onClick={() => { setEditing(false); setError(''); }}>Cancel</button>
             </div>
             {error && <p className="budget-error" id="budget-error" role="alert">{error}</p>}
           </>
@@ -104,10 +145,38 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
         <h2 className={`budget-value ${remaining < 0 ? 'budget-value--negative' : 'budget-value--positive'}`}>
           {displayAmount(remaining)}
         </h2>
+        {remaining < 0 && <span className="budget-over-badge">Over budget</span>}
       </div>
       {budget > 0 && (
         <div className="budget-bar" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Budget usage">
           <div className={`budget-bar-fill ${barClass}`} style={{ width: `${pct}%` }} />
+        </div>
+      )}
+      {breakdownTotal > 0 && (
+        <div className="budget-breakdown">
+          <div className="budget-breakdown-bar" aria-hidden="true">
+            {categoryTotals.map((c) => (
+              <div
+                key={c.category}
+                className="budget-breakdown-segment"
+                style={{ width: `${(c.total / breakdownTotal) * 100}%`, background: CATEGORY_TOKENS[c.category] }}
+                title={`${c.category}: ${formatSingle(c.total)}`}
+              />
+            ))}
+          </div>
+          <ul className="budget-breakdown-list">
+            {categoryTotals.map((c) => (
+              <li key={c.category} className="budget-breakdown-item">
+                <span className="budget-breakdown-dot" style={{ background: CATEGORY_TOKENS[c.category] }} aria-hidden="true" />
+                <span className="budget-breakdown-name">{c.category}</span>
+                <span className="budget-breakdown-amt">{formatSingle(c.total)}</span>
+                <span className="budget-breakdown-pct">{Math.round((c.total / breakdownTotal) * 100)}%</span>
+              </li>
+            ))}
+          </ul>
+          {avgPerDay !== null && (
+            <p className="budget-breakdown-avg">Average per day: {formatSingle(avgPerDay)}</p>
+          )}
         </div>
       )}
       {onEstimate && !readOnly && (

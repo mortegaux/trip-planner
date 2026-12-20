@@ -1,6 +1,7 @@
 import { db, ACTIVITY_CATEGORIES } from '../db';
 import type { Activity, Trip, ActivityCategory, PackingItem as PackingItemRecord } from '../db';
 import { getServerUrl } from './cloudConfig';
+import { generateId } from './id';
 
 export interface AIPlanningPrompt {
   destination: string;
@@ -282,7 +283,7 @@ export async function applyRefineSuggestions(
         ? (a.category as ActivityCategory)
         : 'Other';
       return {
-        id: crypto.randomUUID(),
+        id: generateId(),
         tripId,
         title: a.title.trim(),
         date: a.date || fallbackDate,
@@ -350,7 +351,7 @@ export async function applyPackingList(
   const items: PackingItemRecord[] = (result.items || [])
     .filter((i) => i && typeof i.name === 'string' && i.name.trim() !== '')
     .map((i) => ({
-      id: crypto.randomUUID(),
+      id: generateId(),
       tripId,
       name: i.name.trim(),
       category: (i.category || 'Other').trim() || 'Other',

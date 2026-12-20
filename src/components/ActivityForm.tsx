@@ -22,10 +22,12 @@ interface ActivityFormProps {
   selectedLocation?: { lat: number; lng: number };
   /** Pre-fills the date and opens the form (day-timeline quick-add). */
   initialDate?: string;
+  /** Clears the map-picked location when provided (renders a Clear button). */
+  onClearLocation?: () => void;
   onSubmit: (data: ActivityFormData) => void;
 }
 
-const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate, selectedLocation, initialDate, onSubmit }) => {
+const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate, selectedLocation, initialDate, onClearLocation, onSubmit }) => {
   // Quick-add remounts this form with a fresh key (see TripDetails), so the
   // initial date/open state is read once at mount - no effect needed.
   const [collapsed, setCollapsed] = useState(!initialDate);
@@ -128,6 +130,18 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
               <div className="form-group">
                 <label htmlFor="activity-duration">Duration (min)</label>
                 <input id="activity-duration" type="number" min="1" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="60" />
+                <div className="duration-presets" role="group" aria-label="Duration presets">
+                  {([['30m', '30'], ['1h', '60'], ['2h', '120'], ['3h', '180']] as const).map(([label, value]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={`duration-preset${duration === value ? ' duration-preset--active' : ''}`}
+                      onClick={() => setDuration(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="form-group">
                 <label htmlFor="activity-category">Category</label>
@@ -143,6 +157,9 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
             {selectedLocation && (
               <p className="location-indicator">
                 Location set: {selectedLocation.lat.toFixed(4)}, {selectedLocation.lng.toFixed(4)}
+                {onClearLocation && (
+                  <button type="button" className="location-clear-btn" onClick={onClearLocation}>Clear</button>
+                )}
               </p>
             )}
             <button type="submit" className="btn-submit">Add to Itinerary</button>

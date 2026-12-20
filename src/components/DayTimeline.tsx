@@ -32,6 +32,16 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import './DayTimeline.css';
 
+const FILTER_CATEGORIES = [
+  'All',
+  'Food',
+  'Transport',
+  'Sightseeing',
+  'Shopping',
+  'Accommodation',
+  'Other',
+] as const;
+
 const CATEGORY_COLORS: Record<string, string> = {
   Food: 'var(--color-warning)',
   Transport: 'var(--color-text-muted)',
@@ -252,6 +262,8 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
   readOnly = false,
 }) => {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<string>('All');
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -310,6 +322,19 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
     onReorder(activeActivity.id!, newSortOrder, targetDate !== activeActivity.date ? targetDate : undefined);
   };
 
+  // Search + category filter. With the default query ('') and category
+  // ('All') every activity passes, so behavior is identical to unfiltered.
+  const matchesFilters = (activity: Activity): boolean => {
+    if (categoryFilter !== 'All' && activity.category !== categoryFilter) return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (activity.title ?? '').toLowerCase().includes(q) ||
+      (activity.location ?? '').toLowerCase().includes(q) ||
+      (activity.notes ?? '').toLowerCase().includes(q)
+    );
+  };
+
   const renderCard = (activity: Activity, isConflicting: boolean) => (
     <SortableActivityCard
       key={activity.id}
@@ -326,7 +351,33 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <div className="itinerary-list">
+        {activities.length > 0 && (
+          <search className="timeline-toolbar" aria-label="Filter activities">
+            <input
+              type="search"
+              className="timeline-search"
+              aria-label="Filter activities"
+              placeholder="Search activities, places, notes…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <div className="timeline-chips" role="group" aria-label="Filter by category">
+              {FILTER_CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`timeline-chip ${categoryFilter === cat ? 'timeline-chip--active' : ''}`}
+                  aria-pressed={categoryFilter === cat}
+                  onClick={() => setCategoryFilter(cat)}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </search>
+        )}
         {days.map((day) => {
+          const visibleActivities = day.activities.filter(matchesFilters);
           const dayConflicts = detectConflicts(day.activities);
           const conflictingIds = new Set(dayConflicts.flat());
           const dayLabel = parseLocalDate(day.date).toLocaleDateString(undefined, {
@@ -367,12 +418,16 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
                     </button>
                   )}
                 </div>
+              ) : visibleActivities.length === 0 ? (
+                <div className="day-empty" data-testid="day-empty">
+                  <p className="day-empty-text">No matching activities</p>
+                </div>
               ) : (
                 <SortableContext
-                  items={day.activities.map((a) => a.id!)}
+                  items={visibleActivities.map((a) => a.id!)}
                   strategy={verticalListSortingStrategy}
                 >
-                  {day.activities.map((activity) => renderCard(activity, conflictingIds.has(activity.id!)))}
+                  {visibleActivities.map((activity) => renderCard(activity, conflictingIds.has(activity.id!)))}
                 </SortableContext>
               )}
             </section>

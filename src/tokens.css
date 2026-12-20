@@ -253,6 +253,18 @@
      CSS tints the chip with it and keeps the label in --color-text, so badge
      contrast holds in every theme (solid fills + one on-fill color cannot). */
   --badge-color: var(--color-border-strong);
+
+  /* ---- Editorial cover gradients & glass chrome (theme-neutral) ---- */
+  --cover-ocean:       linear-gradient(135deg, #0c4a6e 0%, #0f766e 100%);
+  --cover-terracotta:  linear-gradient(135deg, #9a3412 0%, #c2410c 100%);
+  --cover-forest:      linear-gradient(135deg, #14532d 0%, #15803d 100%);
+  --cover-sunset:      linear-gradient(135deg, #7c2d12 0%, #b45309 100%);
+  --cover-slate:       linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  --cover-plum:        linear-gradient(135deg, #4c1d95 0%, #6d28d9 100%);
+  --cover-text:        #ffffff;
+  --cover-scrim:       rgba(0, 0, 0, 0.34);
+  --color-glass:       color-mix(in srgb, var(--color-surface) 86%, transparent);
+  --color-surface-alt: color-mix(in srgb, var(--color-bg) 55%, var(--color-surface));
 }
 
 @media (prefers-reduced-motion: reduce) {

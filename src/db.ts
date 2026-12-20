@@ -1,4 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { generateId } from './utils/id';
+
+/** Editorial cover gradient tone for trip cards (additive, theme-neutral). */
+export type TripCoverTone = 'ocean' | 'terracotta' | 'forest' | 'sunset' | 'slate' | 'plum';
 
 export interface Trip {
   id: string; // Changed to UUID for Sync
@@ -12,6 +16,10 @@ export interface Trip {
   homeCurrency?: string;
   exchangeRate?: number;
   updatedAt?: string;
+  /** Editorial cover gradient tone (additive; no schema version change). */
+  coverTone?: TripCoverTone;
+  /** Free-form trip notes (additive; no schema version change). */
+  notes?: string;
 }
 
 export type ActivityCategory = 'Food' | 'Transport' | 'Sightseeing' | 'Shopping' | 'Accommodation' | 'Other';
@@ -192,18 +200,18 @@ db.version(9).stores({
 }).upgrade(tx => {
   return Promise.all([
     tx.table('trips').toCollection().modify(t => {
-      if (typeof t.id === 'number') t.id = crypto.randomUUID();
+      if (typeof t.id === 'number') t.id = generateId();
     }),
     tx.table('activities').toCollection().modify(a => {
-      if (typeof a.id === 'number') a.id = crypto.randomUUID();
+      if (typeof a.id === 'number') a.id = generateId();
       if (typeof a.tripId === 'number') a.tripId = 'unknown';
     }),
     tx.table('documents').toCollection().modify(d => {
-      if (typeof d.id === 'number') d.id = crypto.randomUUID();
+      if (typeof d.id === 'number') d.id = generateId();
       if (typeof d.tripId === 'number') d.tripId = 'unknown';
     }),
     tx.table('aiSessions').toCollection().modify(s => {
-      if (typeof s.id === 'number') s.id = crypto.randomUUID();
+      if (typeof s.id === 'number') s.id = generateId();
     })
   ]);
 });
@@ -308,7 +316,7 @@ db.version(13).stores({
 
 // Automatic ID, userId, and updatedAt timestamp hooks
 db.trips.hook('creating', function (primKey, obj: Trip) {
-  if (!obj.id) obj.id = (typeof primKey === 'string' && primKey) ? primKey : crypto.randomUUID();
+  if (!obj.id) obj.id = (typeof primKey === 'string' && primKey) ? primKey : generateId();
   if (!obj.userId) obj.userId = getCurrentUserId();
   if (!obj.updatedAt) obj.updatedAt = new Date().toISOString();
   return obj.id;
@@ -321,7 +329,7 @@ db.trips.hook('updating', function (this: unknown, modifications: unknown) {
 });
 
 db.activities.hook('creating', function (primKey, obj: Activity) {
-  if (!obj.id) obj.id = (typeof primKey === 'string' && primKey) ? primKey : crypto.randomUUID();
+  if (!obj.id) obj.id = (typeof primKey === 'string' && primKey) ? primKey : generateId();
   if (!obj.userId) obj.userId = getCurrentUserId();
   if (!obj.updatedAt) obj.updatedAt = new Date().toISOString();
   return obj.id;
@@ -334,7 +342,7 @@ db.activities.hook('updating', function (this: unknown, modifications: unknown) 
 });
 
 db.documents.hook('creating', function (primKey, obj: Document) {
-  if (!obj.id) obj.id = (typeof primKey === 'string' && primKey) ? primKey : crypto.randomUUID();
+  if (!obj.id) obj.id = (typeof primKey === 'string' && primKey) ? primKey : generateId();
   if (!obj.userId) obj.userId = getCurrentUserId();
   if (!obj.updatedAt) obj.updatedAt = new Date().toISOString();
   return obj.id;
@@ -347,7 +355,7 @@ db.documents.hook('updating', function (this: unknown, modifications: unknown) {
 });
 
 db.packingItems.hook('creating', function (primKey, obj: PackingItem) {
-  if (!obj.id) obj.id = (typeof primKey === 'string' && primKey) ? primKey : crypto.randomUUID();
+  if (!obj.id) obj.id = (typeof primKey === 'string' && primKey) ? primKey : generateId();
   if (!obj.userId) obj.userId = getCurrentUserId();
   if (!obj.updatedAt) obj.updatedAt = new Date().toISOString();
   return obj.id;
@@ -360,13 +368,13 @@ db.packingItems.hook('updating', function (this: unknown, modifications: unknown
 });
 
 db.aiSessions.hook('creating', function (primKey, obj: AISession) {
-  if (!obj.id) obj.id = (typeof primKey === 'string' && primKey) ? primKey : crypto.randomUUID();
+  if (!obj.id) obj.id = (typeof primKey === 'string' && primKey) ? primKey : generateId();
   if (!obj.userId) obj.userId = getCurrentUserId();
   return obj.id;
 });
 
 db.deletedRecords.hook('creating', function (primKey, obj: DeletedRecord) {
-  if (!obj.id) obj.id = (typeof primKey === 'string' && primKey) ? primKey : crypto.randomUUID();
+  if (!obj.id) obj.id = (typeof primKey === 'string' && primKey) ? primKey : generateId();
   if (!obj.userId) obj.userId = getCurrentUserId();
   return obj.id;
 });

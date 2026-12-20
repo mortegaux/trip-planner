@@ -2,22 +2,60 @@
   min-height: 100vh;
 }
 
+/* Full-width sticky frosted-glass editorial navigation bar. */
 .app-topbar {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--space-3);
-  /* Same gutter as the page containers, so controls never pin to the
-     viewport edge while content sits inset. */
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  background: var(--color-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Inner container: same max width and gutter as the page containers, so the
+   brand and controls never pin to the viewport edge while content sits inset. */
+.app-topbar-inner {
   max-width: var(--max-width);
   margin: 0 auto;
   padding: var(--space-3) var(--space-6);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 @media (min-width: 768px) {
-  .app-topbar {
+  .app-topbar-inner {
     padding-inline: var(--space-10);
   }
+}
+
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-heading);
+  font-weight: var(--font-bold);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.brand-link svg {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-family: var(--font-heading);
+  font-weight: var(--font-bold);
+  color: var(--color-text);
+}
+
+.app-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .topbar-icon-btn {

@@ -1,9 +1,13 @@
 import { useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Wand2, Users, Sun, Sparkles, ClipboardList } from 'lucide-react';
+import { Wand2, Users, Sun, Sparkles, ClipboardList, Pencil, MapPin, Calendar, FileText, ListTodo } from 'lucide-react';
 import { db, deleteActivityWithTombstone, deleteDocumentWithTombstone, getCurrentUserId, getScopedActivities, getScopedDocuments, hasTripAccess } from './db';
-import type { Activity, Document, ActivityCategory } from './db';
+import type { Activity, Document, ActivityCategory, Trip, TripCoverTone } from './db';
+import { generateId } from './utils/id';
+import { parseLocalDate } from './utils/dates';
+import { countTripDays, getTripDays } from './utils/tripDays';
+import EditTripDialog from './components/EditTripDialog';
 import { useToast } from './context/ToastContext';
 import { useTripAccess } from './hooks/useTripAccess';
 import BudgetCard from './components/BudgetCard';
@@ -23,6 +27,17 @@ import { RefineModal } from './components/RefineModal';
 import { BudgetEstimateModal } from './components/BudgetEstimateModal';
 import { PackingModal } from './components/PackingModal';
 import './TripDetails.css';
+
+const COVER_TONES: TripCoverTone[] = ['ocean', 'terracotta', 'forest', 'sunset', 'slate', 'plum'];
+
+/** Deterministic cover tone from a trip id (stable across renders). */
+function toneFromId(id: string): TripCoverTone {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  }
+  return COVER_TONES[hash % COVER_TONES.length];
+}
 
 const TripDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -63,6 +78,8 @@ const TripDetails: React.FC = () => {
   const [isBudgetEstimateOpen, setIsBudgetEstimateOpen] = useState(false);
   const [isPackingOpen, setIsPackingOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isEditTripOpen, setIsEditTripOpen] = useState(false);
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
   // Day-timeline quick-add: date handed to ActivityForm's initialDate.
   const [quickAddDate, setQuickAddDate] = useState<string | undefined>();
   const { showToast } = useToast();
@@ -93,7 +110,7 @@ const TripDetails: React.FC = () => {
     const dayActivities = activities?.filter(a => a.date === data.date) || [];
     const maxSort = dayActivities.reduce((max, a) => Math.max(max, a.sortOrder ?? 0), -1);
     await db.activities.add({ 
-      id: crypto.randomUUID(),
+      id: generateId(),
       tripId: tripId!, 
       userId: currentUserId,
       ...data, 
@@ -215,7 +232,7 @@ const TripDetails: React.FC = () => {
   const handleUploadDocument = async (file: File, category: Document['category']) => {
     if (!canEdit) return;
     await db.documents.add({ 
-      id: crypto.randomUUID(),
+      id: generateId(),
       tripId: tripId!, 
       userId: currentUserId,
       name: file.name, 
@@ -251,12 +268,61 @@ const TripDetails: React.FC = () => {
     setActiveNavTab(tab);
   };
 
+  const handleSaveTrip = async (updates: Partial<Trip>) => {
+    if (!canEdit || !tripId) return;
+    await db.trips.update(tripId, updates);
+    showToast('Trip updated');
+    setIsEditTripOpen(false);
+  };
+
+  const coverTone = trip.coverTone ?? toneFromId(trip.id);
+  const tripDaysCount = countTripDays(trip.startDate, trip.endDate) ?? undefined;
+  const { days: tripDays } = getTripDays(trip, activities || []);
+  const visibleTimelineActivities = selectedDay
+    ? (activities || []).filter((a) => a.date === selectedDay)
+    : (activities || []);
+  const visibleTimelineTrip = selectedDay
+    ? { startDate: selectedDay, endDate: selectedDay }
+    : trip;
+
   return (
     <div className="vision-2-container">
-      <header className="trip-details-header">
-        <button className="back-btn" onClick={() => navigate('/')}>&larr; Back to Trips</button>
-        <h1 className="trip-title">{trip.name}</h1>
-        <div className="trip-details-actions">
+      <header className="trip-hero">
+        <div className="trip-hero-ribbon" style={{ background: `var(--cover-${coverTone})` }} aria-hidden="true" />
+        <div className="trip-hero-main">
+          <div className="trip-hero-left">
+            <button type="button" className="back-btn" onClick={() => navigate('/')}>&larr; Back to Trips</button>
+            <div className="trip-hero-title-group">
+              <h1 className="trip-title">{trip.name}</h1>
+              <div className="trip-meta-row">
+                {trip.destination && (
+                  <span className="trip-meta-chip">
+                    <MapPin size={14} aria-hidden="true" /> {trip.destination}
+                  </span>
+                )}
+                {trip.startDate && trip.endDate && (
+                  <span className="trip-meta-chip">
+                    <Calendar size={14} aria-hidden="true" />{' '}
+                    {parseLocalDate(trip.startDate).toLocaleDateString()} — {parseLocalDate(trip.endDate).toLocaleDateString()}
+                    {tripDaysCount ? ` · ${tripDaysCount} ${tripDaysCount === 1 ? 'day' : 'days'}` : ''}
+                  </span>
+                )}
+              </div>
+              {trip.notes && <p className="trip-notes-preview">{trip.notes}</p>}
+            </div>
+          </div>
+          <div className="trip-details-actions">
+            {canEdit && (
+              <button
+                type="button"
+                className="share-btn"
+                onClick={() => setIsEditTripOpen(true)}
+                title="Edit trip"
+                aria-label="Edit trip"
+              >
+                <Pencil size={18} aria-hidden="true" />
+              </button>
+            )}
           <button
             className={`share-btn day-mode-btn ${activeNavTab === 'today' ? 'active' : ''}`}
             onClick={() => handleTabChange(activeNavTab === 'today' ? 'itinerary' : 'today')}
@@ -310,6 +376,36 @@ const TripDetails: React.FC = () => {
             documents={documents || []}
             mapRef={mapContainerRef}
           />
+          </div>
+        </div>
+        <div className="workspace-tabs" role="tablist" aria-label="Trip sections">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeNavTab === 'itinerary'}
+            className={`workspace-tab${activeNavTab === 'itinerary' ? ' workspace-tab--active' : ''}`}
+            onClick={() => handleTabChange('itinerary')}
+          >
+            <ListTodo size={15} aria-hidden="true" /> Itinerary
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeNavTab === 'today'}
+            className={`workspace-tab${activeNavTab === 'today' ? ' workspace-tab--active' : ''}`}
+            onClick={() => handleTabChange('today')}
+          >
+            <Sun size={15} aria-hidden="true" /> Day Mode
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeNavTab === 'documents'}
+            className={`workspace-tab${activeNavTab === 'documents' ? ' workspace-tab--active' : ''}`}
+            onClick={() => handleTabChange('documents')}
+          >
+            <FileText size={15} aria-hidden="true" /> Documents ({documents?.length ?? 0})
+          </button>
         </div>
       </header>
 
@@ -327,6 +423,8 @@ const TripDetails: React.FC = () => {
                 <BudgetCard
                   budget={trip.budget || 0}
                   totalSpent={totalSpent}
+                  activities={activities || []}
+                  tripDaysCount={tripDaysCount}
                   onBudgetUpdate={handleBudgetUpdate}
                   tripCurrency={trip.currency}
                   homeCurrency={trip.homeCurrency}
@@ -342,6 +440,29 @@ const TripDetails: React.FC = () => {
                     onUpdate={handleCurrencyUpdate}
                   />
                 )}
+                {tripDays.length > 1 && (
+                  <div className="day-rail" role="group" aria-label="Jump to trip day">
+                    <button
+                      type="button"
+                      className={`day-rail-pill${selectedDay === null ? ' day-rail-pill--active' : ''}`}
+                      aria-pressed={selectedDay === null}
+                      onClick={() => setSelectedDay(null)}
+                    >
+                      All Days
+                    </button>
+                    {tripDays.map((d, i) => (
+                      <button
+                        key={d.date}
+                        type="button"
+                        className={`day-rail-pill${selectedDay === d.date ? ' day-rail-pill--active' : ''}`}
+                        aria-pressed={selectedDay === d.date}
+                        onClick={() => setSelectedDay(selectedDay === d.date ? null : d.date)}
+                      >
+                        Day {i + 1} · {parseLocalDate(d.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="itinerary-section">
                   {canEdit && (
                     <ActivityForm
@@ -351,13 +472,14 @@ const TripDetails: React.FC = () => {
                       tripStartDate={trip.startDate}
                       tripEndDate={trip.endDate}
                       selectedLocation={selectedLocation}
+                      onClearLocation={() => setSelectedLocation(undefined)}
                       initialDate={quickAddDate}
                       onSubmit={handleAddActivity}
                     />
                   )}
                   <DayTimeline
-                    trip={trip}
-                    activities={activities || []}
+                    trip={visibleTimelineTrip}
+                    activities={visibleTimelineActivities}
                     onDelete={handleDeleteActivity}
                     onEdit={handleEditActivity}
                     onReorder={handleReorderActivity}
@@ -405,6 +527,8 @@ const TripDetails: React.FC = () => {
           <MapView
             ref={mapViewRef}
             activities={activities || []}
+            selectedDate={selectedDay ?? undefined}
+            pickedLocation={selectedLocation}
             onLocationSelect={(lat, lng) => setSelectedLocation({ lat, lng })}
           />
         </main>
@@ -413,6 +537,13 @@ const TripDetails: React.FC = () => {
       <BottomNav
         activeTab={activeNavTab}
         onTabChange={handleTabChange}
+      />
+
+      <EditTripDialog
+        open={isEditTripOpen}
+        trip={trip}
+        onSave={handleSaveTrip}
+        onClose={() => setIsEditTripOpen(false)}
       />
 
       <EditActivityDialog

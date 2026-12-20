@@ -1,0 +1,126 @@
+.edit-trip-dialog {
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  max-width: 560px;
+  width: 90%;
+  box-shadow: var(--shadow-xl);
+  animation: editTripScaleIn var(--transition-normal);
+}
+
+.edit-trip-dialog::backdrop {
+  background: var(--color-overlay);
+  animation: editTripFadeIn var(--transition-fast);
+}
+
+.edit-trip-dialog h2 {
+  margin: 0 0 var(--space-4) 0;
+}
+
+.edit-trip-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.edit-trip-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+}
+
+.edit-trip-form .form-row {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.edit-trip-form label {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  font-weight: var(--font-medium);
+}
+
+.edit-trip-form input,
+.edit-trip-form select,
+.edit-trip-form textarea {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+}
+
+.edit-trip-form input:focus,
+.edit-trip-form select:focus,
+.edit-trip-form textarea:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.edit-trip-error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.edit-trip-cover-label {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  font-weight: var(--font-medium);
+}
+
+.edit-trip-swatches {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.edit-trip-swatch {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--color-border);
+  cursor: pointer;
+  padding: 0;
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+
+.edit-trip-swatch:hover {
+  transform: scale(1.08);
+}
+
+.edit-trip-swatch[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-light);
+}
+
+.edit-trip-actions {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+}
+
+.edit-trip-actions .cancel-btn {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.edit-trip-actions .cancel-btn:hover {
+  background: var(--color-control-hover);
+}
+
+@keyframes editTripScaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes editTripFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
