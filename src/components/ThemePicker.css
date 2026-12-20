@@ -30,8 +30,15 @@
 }
 
 .theme-picker-option.active {
+  background: var(--color-primary-light);
+  color: var(--color-text);
   border-color: var(--color-primary);
   box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.theme-picker-option.active:hover {
+  background: var(--color-primary-light);
+  color: var(--color-text);
 }
 
 .theme-picker-preview {

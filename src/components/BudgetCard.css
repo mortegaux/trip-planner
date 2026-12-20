@@ -1,11 +1,16 @@
 .budget-card {
-  /* Grid, not flex: 1fr tracks guarantee true equal thirds. Flex tracks
-     let content stretch a column, which pushed the dividers to arbitrary
-     positions and made the stat labels wrap unevenly. */
+  /* Grid, not flex: 1fr tracks guarantee true equal thirds. Explicit card
+     padding/border/surface so it stays styled regardless of lazy-loaded routes
+     or .trip-card full-bleed cover overrides. */
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   row-gap: var(--space-3);
-  align-items: center;
+  align-items: start;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: visible;
   cursor: default;
   box-shadow: var(--shadow-sm);
 }
@@ -20,10 +25,18 @@
   min-width: 0;
 }
 
+.budget-section:first-child {
+  padding-right: var(--space-4);
+}
+
 .budget-section--center {
   border-left: 1px solid var(--color-border);
   border-right: 1px solid var(--color-border);
   padding: 0 var(--space-4);
+}
+
+.budget-section--right {
+  padding-left: var(--space-4);
 }
 
 .budget-label {
@@ -36,14 +49,25 @@
 }
 
 .budget-value {
-  /* Baseline row so the inline Edit control sits beside the amount
-     instead of wrapping under it. */
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   margin: var(--space-2) 0 var(--space-1);
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-value-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.budget-currency-tag {
+  margin-left: var(--space-1);
+  color: var(--color-accent-text);
+  font-weight: var(--font-semibold);
 }
 
 .budget-value--primary {
@@ -133,9 +157,11 @@
 }
 
 .budget-home-equivalent {
-  font-size: var(--text-sm);
+  display: block;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
-  font-weight: normal;
+  font-weight: var(--font-normal);
+  line-height: var(--leading-tight);
 }
 
 .budget-actions {
@@ -170,6 +196,10 @@
     gap: var(--space-4);
   }
 
+  .budget-section:first-child {
+    padding-right: 0;
+  }
+
   .budget-section--center {
     border-left: none;
     border-right: none;
@@ -177,6 +207,10 @@
     border-bottom: 1px solid var(--color-border);
     padding: var(--space-3) 0;
     text-align: left;
+  }
+
+  .budget-section--right {
+    padding-left: 0;
   }
 }
 

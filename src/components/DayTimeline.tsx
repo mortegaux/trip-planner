@@ -14,6 +14,7 @@ import { detectConflicts } from '../utils/conflicts';
 import { parseLocalDate } from '../utils/dates';
 import { getTripDays } from '../utils/tripDays';
 import { optimizeRoute } from '../utils/routeOptimizer';
+import { convertCurrency, formatCurrency } from '../utils/currency';
 import {
   DndContext,
   closestCenter,
@@ -51,7 +52,8 @@ const CATEGORY_COLORS: Record<string, string> = {
   Other: 'var(--color-border-strong)',
 };
 
-function formatCost(amount: number): string {
+function formatCost(amount: number, currency?: string): string {
+  if (currency && currency !== 'USD') return formatCurrency(amount, currency);
   return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
 }
 
@@ -84,6 +86,9 @@ interface ActivityCardProps {
   onFocus?: (activity: Activity) => void;
   /** Check-off toggle; undefined renders a disabled (read-only) checkbox. */
   onToggleComplete?: (activity: Activity) => void;
+  currency?: string;
+  homeCurrency?: string;
+  exchangeRate?: number;
 }
 
 const CheckIcon: React.FC = () => (
@@ -110,6 +115,9 @@ const ActivityCard: React.FC<ActivityCardProps> = ({
   style,
   onFocus,
   onToggleComplete,
+  currency,
+  homeCurrency,
+  exchangeRate,
 }) => {
   const completed = activity.completedAt != null;
   return (
@@ -156,7 +164,18 @@ const ActivityCard: React.FC<ActivityCardProps> = ({
               <MapPin size={16} aria-hidden="true" />
             </button>
           )}
-          {activity.cost ? <span className="activity-cost">{formatCost(activity.cost)}</span> : null}
+          {activity.cost ? (
+            <span
+              className="activity-cost"
+              title={
+                currency && homeCurrency && currency !== homeCurrency && exchangeRate && exchangeRate > 0
+                  ? `≈ ${formatCurrency(convertCurrency(activity.cost, 1 / exchangeRate), homeCurrency)}`
+                  : undefined
+              }
+            >
+              {formatCost(activity.cost, currency)}
+            </span>
+          ) : null}
           <span className="activity-time">
             {activity.time}
             {activity.duration && activity.duration !== 60 && (
@@ -184,6 +203,9 @@ const SortableActivityCard: React.FC<ActivityCardProps & { disabled?: boolean }>
   disabled = false,
   onFocus,
   onToggleComplete,
+  currency,
+  homeCurrency,
+  exchangeRate,
 }) => {
   const {
     attributes,
@@ -212,6 +234,9 @@ const SortableActivityCard: React.FC<ActivityCardProps & { disabled?: boolean }>
       readOnly={readOnly}
       onFocus={onFocus}
       onToggleComplete={onToggleComplete}
+      currency={currency}
+      homeCurrency={homeCurrency}
+      exchangeRate={exchangeRate}
       nodeRef={setNodeRef}
       style={style}
       dragHandle={
@@ -246,20 +271,16 @@ interface DayTimelineProps {
   onToggleComplete?: (activity: Activity) => void;
   /** Applies a fully optimized day order in one atomic transaction. */
   onOptimizeDay?: (date: string, orderedIds: string[]) => void;
+  currency?: string;
+  homeCurrency?: string;
+  exchangeRate?: number;
   readOnly?: boolean;
 }
 
 const DayTimeline: React.FC<DayTimelineProps> = ({
-  trip,
-  activities,
-  onDelete,
-  onEdit,
-  onReorder,
-  onQuickAdd,
-  onFocusActivity,
-  onToggleComplete,
-  onOptimizeDay,
-  readOnly = false,
+  trip, activities, onDelete, onEdit, onReorder, onQuickAdd,
+  onFocusActivity, onToggleComplete, onOptimizeDay,
+  currency, homeCurrency, exchangeRate, readOnly = false,
 }) => {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -345,6 +366,9 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
       readOnly={readOnly}
       onFocus={onFocusActivity}
       onToggleComplete={onToggleComplete}
+      currency={currency}
+      homeCurrency={homeCurrency}
+      exchangeRate={exchangeRate}
     />
   );
 
@@ -396,7 +420,7 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
                 </span>
                 {day.totalCost > 0 && (
                   <span className="day-cost-total" data-testid="day-cost">
-                    {formatCost(day.totalCost)}
+                    {formatCost(day.totalCost, currency)}
                   </span>
                 )}
                 {geoCount >= 2 && !readOnly && (
@@ -452,6 +476,9 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
                 readOnly={readOnly}
                 onFocus={onFocusActivity}
                 onToggleComplete={onToggleComplete}
+                currency={currency}
+                homeCurrency={homeCurrency}
+                exchangeRate={exchangeRate}
               />
             ))}
           </section>

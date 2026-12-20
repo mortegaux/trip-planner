@@ -9,12 +9,12 @@ import { importTrip } from './utils/importTrip';
 import { parseLocalDate } from './utils/dates';
 import { countTripDays } from './utils/tripDays';
 import { runSync } from './utils/syncEngine';
-import { COMMON_CURRENCIES, formatCurrency } from './utils/currency';
+import { COMMON_CURRENCIES, convertCurrency, formatCurrency } from './utils/currency';
 import { SAMPLE_TRIPS } from './data/samples';
 import ConfirmDialog from './components/ConfirmDialog';
 import JoinTripDialog from './components/JoinTripDialog';
 import { WelcomeOverlay } from './components/WelcomeOverlay';
-import { MapPin, Calendar, Plus, Search, Upload, Users, Sparkles } from 'lucide-react';
+import { MapPin, Calendar, Plus, X, Search, Upload, Users, Sparkles } from 'lucide-react';
 import './TripDashboard.css';
 
 const COVER_TONES: TripCoverTone[] = ['ocean', 'terracotta', 'forest', 'sunset', 'slate', 'plum'];
@@ -226,14 +226,47 @@ const TripDashboard: React.FC = () => {
     if (!trips) return null;
     let upcoming = 0;
     let daysPlanned = 0;
-    let totalBudget = 0;
+    const byCurrency = new Map<string, number>();
+    const budgetedTrips: Trip[] = [];
     for (const trip of trips) {
       if (getTripStatus(trip, today) === 'upcoming') upcoming++;
       const days = countTripDays(trip.startDate, trip.endDate);
       if (days !== null) daysPlanned += days;
-      if (trip.budget) totalBudget += trip.budget;
+      if (trip.budget && trip.budget > 0) {
+        const code = trip.currency || 'USD';
+        byCurrency.set(code, (byCurrency.get(code) ?? 0) + trip.budget);
+        budgetedTrips.push(trip);
+      }
     }
-    return { count: trips.length, upcoming, daysPlanned, totalBudget };
+    let budgetDisplay: string;
+    if (byCurrency.size === 0) {
+      budgetDisplay = formatCurrency(0, 'USD');
+    } else if (byCurrency.size === 1) {
+      const [[code, total]] = [...byCurrency.entries()];
+      budgetDisplay = formatCurrency(total, code);
+    } else {
+      const homes = new Set(budgetedTrips.map((t) => t.homeCurrency || 'USD'));
+      const commonHome = homes.size === 1 ? [...homes][0] : null;
+      const allConvertible = Boolean(
+        commonHome && budgetedTrips.every((t) => {
+          const code = t.currency || 'USD';
+          return code === commonHome || (t.exchangeRate && t.exchangeRate > 0 && t.exchangeRate !== 1);
+        }),
+      );
+      if (allConvertible && commonHome) {
+        const converted = budgetedTrips.reduce((sum, t) => {
+          const code = t.currency || 'USD';
+          const amt = t.budget || 0;
+          return sum + (code === commonHome ? amt : convertCurrency(amt, 1 / t.exchangeRate!));
+        }, 0);
+        budgetDisplay = `≈ ${formatCurrency(converted, commonHome)}`;
+      } else {
+        const entries = [...byCurrency.entries()];
+        const shown = entries.slice(0, 2).map(([c, v]) => formatCurrency(v, c)).join(' · ');
+        budgetDisplay = entries.length > 2 ? `${shown} +${entries.length - 2}` : shown;
+      }
+    }
+    return { count: trips.length, upcoming, daysPlanned, budgetDisplay };
   }, [trips, today]);
 
   const visibleTrips = useMemo(() => {
@@ -276,7 +309,7 @@ const TripDashboard: React.FC = () => {
             style={{ display: 'none' }}
           />
           <button type="button" className="btn-new-trip" onClick={() => setShowAddForm(!showAddForm)}>
-            <Plus size={16} aria-hidden="true" /> {showAddForm ? 'Cancel' : 'New Trip'}
+            {showAddForm ? (<><X size={16} aria-hidden="true" /> Cancel</>) : (<><Plus size={16} aria-hidden="true" /> New Trip</>)}
           </button>
         </div>
       </header>
@@ -394,7 +427,7 @@ const TripDashboard: React.FC = () => {
             <span className="stat-label">Days Planned</span>
           </div>
           <div className="stat-card">
-            <span className="stat-value">{formatCurrency(stats.totalBudget, 'USD')}</span>
+            <span className="stat-value">{stats.budgetDisplay}</span>
             <span className="stat-label">Total Budget</span>
           </div>
         </section>

@@ -60,18 +60,15 @@ const BudgetCard: React.FC<BudgetCardProps> = ({
     return `$${amount}`;
   };
 
-  const displayAmount = (amount: number) => {
-    if (hasDualCurrency) {
-      const homeAmount = convertCurrency(amount, 1 / exchangeRate);
-      return (
-        <>
-          {formatCurrency(amount, tripCurrency)}{' '}
-          <span className="budget-home-equivalent">({formatCurrency(homeAmount, homeCurrency)})</span>
-        </>
-      );
-    }
-    return formatSingle(amount);
-  };
+  const primaryAmount = (amount: number) =>
+    hasDualCurrency ? formatCurrency(amount, tripCurrency) : formatSingle(amount);
+
+  const homeEquivalent = (amount: number) =>
+    hasDualCurrency ? (
+      <span className="budget-home-equivalent">
+        ≈ {formatCurrency(convertCurrency(amount, 1 / exchangeRate), homeCurrency)}
+      </span>
+    ) : null;
 
   const handleSave = () => {
     const value = Number(tempBudget);
@@ -101,7 +98,12 @@ const BudgetCard: React.FC<BudgetCardProps> = ({
   return (
     <div className="trip-card budget-card">
       <div className="budget-section">
-        <span className="budget-label">Trip Budget</span>
+        <span className="budget-label">
+          Trip Budget
+          {tripCurrency && tripCurrency !== 'USD' && (
+            <span className="budget-currency-tag">{tripCurrency}</span>
+          )}
+        </span>
         {editing ? (
           <>
             <div className="budget-edit-row">
@@ -121,29 +123,36 @@ const BudgetCard: React.FC<BudgetCardProps> = ({
           </>
         ) : (
           <h2 className="budget-value budget-value--primary">
-            {displayAmount(budget)}
-            {!readOnly && (
-              <button
-                type="button"
-                className="budget-edit-btn"
-                onClick={() => { setTempBudget(String(budget || '')); setEditing(true); }}
-                aria-label="Edit budget"
-                title="Edit budget"
-              >
-                <Pencil size={14} aria-hidden="true" />
-              </button>
-            )}
+            <span className="budget-value-row">
+              {primaryAmount(budget)}
+              {!readOnly && (
+                <button
+                  type="button"
+                  className="budget-edit-btn"
+                  onClick={() => { setTempBudget(String(budget || '')); setEditing(true); }}
+                  aria-label="Edit budget"
+                  title="Edit budget"
+                >
+                  <Pencil size={14} aria-hidden="true" />
+                </button>
+              )}
+            </span>
+            {homeEquivalent(budget)}
           </h2>
         )}
       </div>
       <div className="budget-section budget-section--center">
         <span className="budget-label">Total Spent</span>
-        <h2 className="budget-value">{displayAmount(totalSpent)}</h2>
+        <h2 className="budget-value">
+          <span className="budget-value-row">{primaryAmount(totalSpent)}</span>
+          {homeEquivalent(totalSpent)}
+        </h2>
       </div>
       <div className="budget-section budget-section--right">
         <span className="budget-label">Remaining</span>
         <h2 className={`budget-value ${remaining < 0 ? 'budget-value--negative' : 'budget-value--positive'}`}>
-          {displayAmount(remaining)}
+          <span className="budget-value-row">{primaryAmount(remaining)}</span>
+          {homeEquivalent(remaining)}
         </h2>
         {remaining < 0 && <span className="budget-over-badge">Over budget</span>}
       </div>
@@ -175,7 +184,10 @@ const BudgetCard: React.FC<BudgetCardProps> = ({
             ))}
           </ul>
           {avgPerDay !== null && (
-            <p className="budget-breakdown-avg">Average per day: {formatSingle(avgPerDay)}</p>
+            <p className="budget-breakdown-avg">
+              Average per day: {formatSingle(avgPerDay)}
+              {hasDualCurrency && ` (≈ ${formatCurrency(convertCurrency(avgPerDay, 1 / exchangeRate), homeCurrency)})`}
+            </p>
           )}
         </div>
       )}

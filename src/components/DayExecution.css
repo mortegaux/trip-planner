@@ -38,7 +38,7 @@
 .execution-day-chip {
   padding: var(--space-1) var(--space-3);
   background: var(--color-primary-light);
-  color: var(--color-primary-text);
+  color: var(--color-text);
   border-radius: var(--radius-full);
   font-weight: 600;
   font-size: 0.875rem;
@@ -105,7 +105,7 @@
 
 .up-next-badge--upcoming {
   background: var(--color-primary-light);
-  color: var(--color-primary-text);
+  color: var(--color-text);
 }
 
 .up-next-badge--overdue {
@@ -148,7 +148,7 @@
 
 .up-next-check {
   background: var(--color-primary);
-  color: var(--color-on-fill);
+  color: var(--color-primary-text);
   border: none;
 }
 
@@ -278,7 +278,7 @@
   gap: var(--space-1);
   padding: var(--space-1) var(--space-3);
   background: var(--color-primary-light);
-  color: var(--color-primary-text);
+  color: var(--color-accent-text);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
   font-size: 0.8125rem;
@@ -309,7 +309,7 @@
   margin: 0;
   padding: var(--space-3);
   background: var(--color-primary-light);
-  color: var(--color-primary-text);
+  color: var(--color-text);
   border-radius: var(--radius-md);
   font-size: 0.9375rem;
 }

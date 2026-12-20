@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ActivityCategory } from '../db';
 import { ACTIVITY_CATEGORIES } from '../db';
+import { COMMON_CURRENCIES, convertCurrency, formatCurrency } from '../utils/currency';
 import './ActivityForm.css';
 
 interface ActivityFormData {
@@ -24,13 +25,24 @@ interface ActivityFormProps {
   initialDate?: string;
   /** Clears the map-picked location when provided (renders a Clear button). */
   onClearLocation?: () => void;
+  /** Increment to programmatically open & focus the form (e.g. from map pin). */
+  openSignal?: number;
+  currency?: string;
+  homeCurrency?: string;
+  exchangeRate?: number;
   onSubmit: (data: ActivityFormData) => void;
 }
 
-const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate, selectedLocation, initialDate, onClearLocation, onSubmit }) => {
-  // Quick-add remounts this form with a fresh key (see TripDetails), so the
-  // initial date/open state is read once at mount - no effect needed.
+const ActivityForm: React.FC<ActivityFormProps> = ({
+  tripStartDate, tripEndDate, selectedLocation, initialDate, onClearLocation,
+  openSignal, currency, homeCurrency, exchangeRate, onSubmit,
+}) => {
   const [collapsed, setCollapsed] = useState(!initialDate);
+  const [prevOpenSignal, setPrevOpenSignal] = useState(openSignal ?? 0);
+  if ((openSignal ?? 0) !== prevOpenSignal) {
+    setPrevOpenSignal(openSignal ?? 0);
+    if (openSignal) setCollapsed(false);
+  }
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(initialDate ?? '');
   const [time, setTime] = useState('');
@@ -44,8 +56,8 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
   // scrollIntoView touches the DOM, not React state, so an effect is right.
   const sectionRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (initialDate) sectionRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [initialDate]);
+    if (initialDate || openSignal) sectionRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [initialDate, openSignal]);
 
   // WCAG 2.4.3 Focus Order: expanding swaps the toggle button for the form,
   // unmounting whatever had focus and dropping it to <body>. Move focus to the
@@ -118,8 +130,20 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
                 <input id="activity-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
               </div>
               <div className="form-group">
-                <label htmlFor="activity-cost">Cost ($)</label>
+                <label htmlFor="activity-cost">
+                  {(() => {
+                    const code = currency || 'USD';
+                    if (code === 'USD') return 'Cost ($)';
+                    const info = COMMON_CURRENCIES.find((c) => c.code === code);
+                    return `Cost (${code}${info ? ` ${info.symbol}` : ''})`;
+                  })()}
+                </label>
                 <input id="activity-cost" type="number" min="0" step="any" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" />
+                {currency && homeCurrency && currency !== homeCurrency && exchangeRate && exchangeRate > 0 && Number(cost) > 0 && (
+                  <span className="cost-conversion-hint">
+                    ≈ {formatCurrency(convertCurrency(Number(cost), 1 / exchangeRate), homeCurrency)}
+                  </span>
+                )}
               </div>
             </div>
             <div className="form-row">

@@ -80,6 +80,7 @@ const TripDetails: React.FC = () => {
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isEditTripOpen, setIsEditTripOpen] = useState(false);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [addFormOpenSignal, setAddFormOpenSignal] = useState(0);
   // Day-timeline quick-add: date handed to ActivityForm's initialDate.
   const [quickAddDate, setQuickAddDate] = useState<string | undefined>();
   const { showToast } = useToast();
@@ -227,6 +228,33 @@ const TripDetails: React.FC = () => {
   const handleCurrencyUpdate = async (homeCurrency: string, tripCurrency: string, exchangeRate: number) => {
     if (!canEdit) return;
     await db.trips.update(tripId!, { homeCurrency, currency: tripCurrency, exchangeRate });
+  };
+
+  const handleConvertAmounts = async (fromCurrency: string, toCurrency: string, multiplier: number) => {
+    if (!canEdit || !tripId || !Number.isFinite(multiplier) || multiplier <= 0) return;
+    const decimals = toCurrency === 'JPY' || toCurrency === 'KRW' ? 0 : 2;
+    const factor = 10 ** decimals;
+    const round = (v: number) => Math.round(v * factor) / factor;
+    await db.transaction('rw', [db.trips, db.activities], async () => {
+      const currentTrip = await db.trips.get(tripId);
+      if (currentTrip && typeof currentTrip.budget === 'number' && currentTrip.budget > 0) {
+        await db.trips.update(tripId, { budget: round(currentTrip.budget * multiplier) });
+      }
+      const rows = await db.activities.where({ tripId }).toArray();
+      for (const row of rows) {
+        if (row.id && typeof row.cost === 'number' && row.cost > 0) {
+          await db.activities.update(row.id, { cost: round(row.cost * multiplier) });
+        }
+      }
+    });
+    showToast(`Converted amounts from ${fromCurrency} to ${toCurrency}`);
+  };
+
+  const handleAddAtLocation = (lat: number, lng: number) => {
+    if (!canEdit) return;
+    setSelectedLocation({ lat, lng });
+    setActiveNavTab('itinerary');
+    setAddFormOpenSignal((n) => n + 1);
   };
 
   const handleUploadDocument = async (file: File, category: Document['category']) => {
@@ -415,7 +443,7 @@ const TripDetails: React.FC = () => {
         </p>
       )}
 
-      <div className="vision-2-layout">
+      <div className={`vision-2-layout vision-2-layout--tab-${activeNavTab}`}>
         <aside className="left-pane">
           <div className="pane-scroll-area">
             {activeNavTab === 'itinerary' && (
@@ -438,6 +466,8 @@ const TripDetails: React.FC = () => {
                     tripCurrency={trip.currency || 'USD'}
                     exchangeRate={trip.exchangeRate || 1}
                     onUpdate={handleCurrencyUpdate}
+                    hasAmounts={(trip.budget ?? 0) > 0 || (activities || []).some((a) => (a.cost ?? 0) > 0)}
+                    onConvertAmounts={handleConvertAmounts}
                   />
                 )}
                 {tripDays.length > 1 && (
@@ -473,6 +503,10 @@ const TripDetails: React.FC = () => {
                       tripEndDate={trip.endDate}
                       selectedLocation={selectedLocation}
                       onClearLocation={() => setSelectedLocation(undefined)}
+                      openSignal={addFormOpenSignal}
+                      currency={trip.currency}
+                      homeCurrency={trip.homeCurrency}
+                      exchangeRate={trip.exchangeRate}
                       initialDate={quickAddDate}
                       onSubmit={handleAddActivity}
                     />
@@ -491,6 +525,9 @@ const TripDetails: React.FC = () => {
                       }
                     }}
                     onToggleComplete={canEdit ? handleToggleComplete : undefined}
+                    currency={trip.currency}
+                    homeCurrency={trip.homeCurrency}
+                    exchangeRate={trip.exchangeRate}
                     readOnly={!canEdit}
                   />
                 </div>
@@ -506,6 +543,33 @@ const TripDetails: React.FC = () => {
                   onToggleComplete={handleToggleComplete}
                   onSaveQuickNote={handleSaveQuickNote}
                 />
+              </div>
+            )}
+
+            {activeNavTab === 'budget' && (
+              <div className="pane-content fade-in">
+                <BudgetCard
+                  budget={trip.budget || 0}
+                  totalSpent={totalSpent}
+                  activities={activities || []}
+                  tripDaysCount={tripDaysCount}
+                  onBudgetUpdate={handleBudgetUpdate}
+                  tripCurrency={trip.currency}
+                  homeCurrency={trip.homeCurrency}
+                  exchangeRate={trip.exchangeRate}
+                  readOnly={!canEdit}
+                  onEstimate={canEdit ? () => setIsBudgetEstimateOpen(true) : undefined}
+                />
+                {canEdit && (
+                  <CurrencySettings
+                    homeCurrency={trip.homeCurrency || 'USD'}
+                    tripCurrency={trip.currency || 'USD'}
+                    exchangeRate={trip.exchangeRate || 1}
+                    onUpdate={handleCurrencyUpdate}
+                    hasAmounts={(trip.budget ?? 0) > 0 || (activities || []).some((a) => (a.cost ?? 0) > 0)}
+                    onConvertAmounts={handleConvertAmounts}
+                  />
+                )}
               </div>
             )}
 
@@ -529,7 +593,10 @@ const TripDetails: React.FC = () => {
             activities={activities || []}
             selectedDate={selectedDay ?? undefined}
             pickedLocation={selectedLocation}
-            onLocationSelect={(lat, lng) => setSelectedLocation({ lat, lng })}
+            currency={trip.currency}
+            onLocationSelect={canEdit ? (lat, lng) => setSelectedLocation({ lat, lng }) : undefined}
+            onAddAtLocation={canEdit ? handleAddAtLocation : undefined}
+            onClearPickedLocation={() => setSelectedLocation(undefined)}
           />
         </main>
       </div>
@@ -550,6 +617,9 @@ const TripDetails: React.FC = () => {
         activity={editingActivity}
         tripStartDate={trip.startDate}
         tripEndDate={trip.endDate}
+        currency={trip.currency}
+        homeCurrency={trip.homeCurrency}
+        exchangeRate={trip.exchangeRate}
         onSave={handleSaveActivity}
         onClose={() => setEditingActivity(null)}
       />

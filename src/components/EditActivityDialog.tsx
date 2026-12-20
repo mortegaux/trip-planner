@@ -1,12 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
 import type { Activity, ActivityCategory } from '../db';
 import { ACTIVITY_CATEGORIES } from '../db';
+import { COMMON_CURRENCIES, convertCurrency, formatCurrency } from '../utils/currency';
 import './EditActivityDialog.css';
 
 interface EditActivityDialogProps {
   activity: Activity | null;
   tripStartDate: string;
   tripEndDate: string;
+  currency?: string;
+  homeCurrency?: string;
+  exchangeRate?: number;
   onSave: (id: string, updates: Partial<Activity>) => void;
   onClose: () => void;
 }
@@ -15,11 +19,14 @@ interface EditActivityFormProps {
   activity: Activity;
   tripStartDate: string;
   tripEndDate: string;
+  currency?: string;
+  homeCurrency?: string;
+  exchangeRate?: number;
   onSave: (id: string, updates: Partial<Activity>) => void;
   onCancel: () => void;
 }
 
-const EditActivityForm: React.FC<EditActivityFormProps> = ({ activity, tripStartDate, tripEndDate, onSave, onCancel }) => {
+const EditActivityForm: React.FC<EditActivityFormProps> = ({ activity, tripStartDate, tripEndDate, currency, homeCurrency, exchangeRate, onSave, onCancel }) => {
   const [title, setTitle] = useState(activity.title);
   const [date, setDate] = useState(activity.date);
   const [time, setTime] = useState(activity.time || '');
@@ -60,8 +67,20 @@ const EditActivityForm: React.FC<EditActivityFormProps> = ({ activity, tripStart
           <input id="edit-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
         </div>
         <div className="form-group">
-          <label htmlFor="edit-cost">Cost ($)</label>
+          <label htmlFor="edit-cost">
+            {(() => {
+              const code = currency || 'USD';
+              if (code === 'USD') return 'Cost ($)';
+              const info = COMMON_CURRENCIES.find((c) => c.code === code);
+              return `Cost (${code}${info ? ` ${info.symbol}` : ''})`;
+            })()}
+          </label>
           <input id="edit-cost" type="number" min="0" step="any" value={cost} onChange={(e) => setCost(e.target.value)} />
+          {currency && homeCurrency && currency !== homeCurrency && exchangeRate && exchangeRate > 0 && Number(cost) > 0 && (
+            <span className="cost-conversion-hint">
+              ≈ {formatCurrency(convertCurrency(Number(cost), 1 / exchangeRate), homeCurrency)}
+            </span>
+          )}
         </div>
       </div>
       <div className="form-row">
@@ -92,7 +111,7 @@ const EditActivityForm: React.FC<EditActivityFormProps> = ({ activity, tripStart
   );
 };
 
-const EditActivityDialog: React.FC<EditActivityDialogProps> = ({ activity, tripStartDate, tripEndDate, onSave, onClose }) => {
+const EditActivityDialog: React.FC<EditActivityDialogProps> = ({ activity, tripStartDate, tripEndDate, currency, homeCurrency, exchangeRate, onSave, onClose }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closingRef = useRef(false);
 
@@ -135,6 +154,9 @@ const EditActivityDialog: React.FC<EditActivityDialogProps> = ({ activity, tripS
           activity={activity}
           tripStartDate={tripStartDate}
           tripEndDate={tripEndDate}
+          currency={currency}
+          homeCurrency={homeCurrency}
+          exchangeRate={exchangeRate}
           onSave={onSave}
           onCancel={handleCancel}
         />

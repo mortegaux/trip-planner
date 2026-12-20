@@ -28,6 +28,9 @@ interface MapViewProps {
   selectedDate?: string;
   /** Optional picked location (e.g. from the location picker) shown as a distinct pin. */
   pickedLocation?: { lat: number; lng: number };
+  currency?: string;
+  onAddAtLocation?: (lat: number, lng: number) => void;
+  onClearPickedLocation?: () => void;
 }
 
 /** Imperative handle so the timeline can pan the map to an activity. */
@@ -139,10 +142,31 @@ const FitAllControl: React.FC<{ activities: Activity[] }> = ({ activities }) => 
   );
 };
 
-const MapView = forwardRef<MapViewHandle, MapViewProps>(({ activities, onLocationSelect, selectedDate, pickedLocation }, ref) => {
+const MapView = forwardRef<MapViewHandle, MapViewProps>(({
+  activities, onLocationSelect, selectedDate, pickedLocation,
+  currency, onAddAtLocation, onClearPickedLocation,
+}, ref) => {
   const isOnline = useOnlineStatus();
   const [tileErrors, setTileErrors] = useState(false);
   const mapRef = useRef<LeafletMap | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const pickedMarkerRef = useRef<L.Marker | null>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      mapRef.current?.invalidateSize();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (pickedLocation && pickedMarkerRef.current) {
+      pickedMarkerRef.current.openPopup();
+    }
+  }, [pickedLocation]);
 
   useImperativeHandle(
     ref,
@@ -175,7 +199,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(({ activities, onLocatio
   );
 
   return (
-    <div className="map-container" aria-label="Map showing activity locations" role="region">
+    <div ref={containerRef} className="map-container" aria-label="Map showing activity locations" role="region">
       {(!isOnline && tileErrors) && (
         <div className="map-offline-overlay" role="status" aria-live="polite">
           Some map tiles unavailable offline
@@ -199,16 +223,46 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(({ activities, onLocatio
             <Popup>
               <strong>{activity.title}</strong><br />
               {activity.time && <span>Time: {activity.time}<br /></span>}
-              {activity.cost ? <span>Cost: {formatCurrency(activity.cost, 'USD')}</span> : null}
+              {activity.cost ? <span>Cost: {formatCurrency(activity.cost, currency || 'USD')}</span> : null}
             </Popup>
           </Marker>
         ))}
         {pickedLocation && (
           <Marker
+            ref={pickedMarkerRef}
             position={[pickedLocation.lat, pickedLocation.lng]}
             icon={pickedIcon()}
           >
-            <Popup><strong>Picked location</strong></Popup>
+            <Popup>
+              <div className="map-picked-popup">
+                <strong>Pinned location</strong>
+                <span className="map-picked-coords">
+                  {pickedLocation.lat.toFixed(4)}, {pickedLocation.lng.toFixed(4)}
+                </span>
+                {(onAddAtLocation || onClearPickedLocation) && (
+                  <div className="map-popup-actions">
+                    {onAddAtLocation && (
+                      <button
+                        type="button"
+                        className="map-popup-add-btn"
+                        onClick={() => onAddAtLocation(pickedLocation.lat, pickedLocation.lng)}
+                      >
+                        + Add activity here
+                      </button>
+                    )}
+                    {onClearPickedLocation && (
+                      <button
+                        type="button"
+                        className="map-popup-clear-btn"
+                        onClick={onClearPickedLocation}
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </Popup>
           </Marker>
         )}
         {filteredActivities.length >= 2 && (
@@ -221,7 +275,34 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(({ activities, onLocatio
         <AutoCenter activities={filteredActivities} />
         {filteredActivities.length > 0 && <FitAllControl activities={filteredActivities} />}
       </MapContainer>
-      {onLocationSelect && <p className="map-hint">Click on the map to set location for new activity</p>}
+      {pickedLocation ? (
+        <div className="map-pin-banner" role="status" aria-live="polite">
+          <span className="map-pin-banner-text">
+            Pinned: {pickedLocation.lat.toFixed(4)}, {pickedLocation.lng.toFixed(4)}
+          </span>
+          {onAddAtLocation && (
+            <button
+              type="button"
+              className="map-pin-banner-add"
+              onClick={() => onAddAtLocation(pickedLocation.lat, pickedLocation.lng)}
+            >
+              + Add activity here
+            </button>
+          )}
+          {onClearPickedLocation && (
+            <button
+              type="button"
+              className="map-pin-banner-clear"
+              onClick={onClearPickedLocation}
+              aria-label="Clear map pin"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      ) : onLocationSelect ? (
+        <p className="map-hint">Click anywhere on the map to pin a new activity</p>
+      ) : null}
     </div>
   );
 });

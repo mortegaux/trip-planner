@@ -41,9 +41,9 @@
 
 .map-fit-btn {
   position: absolute;
-  bottom: var(--space-4);
-  right: var(--space-4);
-  z-index: 1000;
+  bottom: var(--space-8);
+  right: var(--space-3);
+  z-index: 500;
   background: var(--color-glass);
   color: var(--color-text);
   border: 1px solid var(--color-border);
@@ -66,4 +66,99 @@
 .map-fit-btn:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+/* ---- Pinned location banner & popup actions ---- */
+.map-pin-banner {
+  position: absolute;
+  top: var(--space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-glass);
+  color: var(--color-text);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(8px);
+  font-size: var(--text-xs);
+  max-width: calc(100% - 96px);
+}
+
+.map-pin-banner-text {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  font-weight: var(--font-medium);
+}
+
+.map-pin-banner-add,
+.map-popup-add-btn {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.map-pin-banner-add:hover,
+.map-popup-add-btn:hover {
+  background: var(--color-primary-hover);
+  color: var(--color-primary-text);
+}
+
+.map-pin-banner-clear,
+.map-popup-clear-btn {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  background: transparent;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.map-pin-banner-clear:hover,
+.map-popup-clear-btn:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.map-picked-popup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.map-picked-coords {
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.map-popup-actions {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+/* Theme-aware Leaflet popups across Horizon, Field Notes, and Signal */
+.map-container .leaflet-popup-content-wrapper,
+.map-container .leaflet-popup-tip {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
+}
+
+.map-container .leaflet-popup-close-button {
+  color: var(--color-text-secondary);
 }

@@ -103,3 +103,10 @@
   background: var(--color-surface-hover);
   color: var(--color-text);
 }
+
+.cost-conversion-hint {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
