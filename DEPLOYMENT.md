@@ -89,7 +89,9 @@ reference. `systemctl enable --now trip-planner`.
 | `BETTER_AUTH_SECRET` | yes (prod) | Generate: `openssl rand -hex 32`; min 32 chars; **boot fails fast without it** (no silent default). Loss = all sessions invalidate; users sign in again. |
 | `GEMINI_API_KEY` | no | Enables the AI features (refine, packing, budget). Server boots without it; AI endpoints return a clear 503 message. |
 | `TRUSTED_ORIGINS` | recommended | Public origin(s), comma-separated, e.g. `https://trip.example.com`. Used for CORS + better-auth origin checks. Set it whenever the app is reached via a domain; same-origin `/api` calls work without it, but cross-origin share links need it. |
-| `PORT` | no | Default `3001` (internal; the published web port is fixed at 8080). |
+| `APP_PORT` | no | Default `8080`. Host port published by the `web` container (docker-compose only). |
+| `BIND_ADDRESS` | no | Default `127.0.0.1`. Set to `0.0.0.0` for LAN access (docker-compose only). |
+| `PORT` | no | Default `3001` (internal server port; the host port published by `web` is configurable via `APP_PORT`). |
 | `DATABASE_PATH` | no | Default `/app/data/database.sqlite` (the volume). Bare installs set this to their own path. |
 | `NODE_ENV` | no | Set `production`. (`test` enables a fixed test-only auth secret — never in prod.) |
 

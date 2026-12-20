@@ -3,6 +3,8 @@
 # Set these in the stack's env section (Portainer) or a .env file next to this
 # compose (bare `docker compose up -d`):
 #   BETTER_AUTH_SECRET  REQUIRED  - generate with: openssl rand -hex 32
+#   APP_PORT            optional  - host port to publish web on (default: 8080)
+#   BIND_ADDRESS        optional  - host bind IP (default: 127.0.0.1; use 0.0.0.0 for LAN)
 #   GEMINI_API_KEY      optional  - AI features; the server still boots without it
 #   TRUSTED_ORIGINS     optional  - public URL(s), e.g. https://trip.example.com
 #
@@ -37,7 +39,7 @@ services:
       context: .
       dockerfile: Dockerfile.web
     ports:
-      - "127.0.0.1:8080:8080"
+      - "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8080}:8080"
     restart: unless-stopped
     depends_on:
       server:
