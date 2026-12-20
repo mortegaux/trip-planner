@@ -15,7 +15,7 @@ services:
       context: .
       dockerfile: Dockerfile.server
     environment:
-      BETTER_AUTH_SECRET: ${BETTER…red}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET is required}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
       NODE_ENV: production
