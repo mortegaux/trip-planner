@@ -45,6 +45,21 @@ function formatCost(amount: number): string {
   return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
 }
 
+/**
+ * True when an activity has usable numeric coordinates. 0 is a valid
+ * coordinate (equator/prime meridian), so truthiness checks are wrong here;
+ * only non-finite or missing values disqualify an activity.
+ */
+function hasValidCoords(a: Activity): a is Activity & { id: string; lat: number; lng: number } {
+  return (
+    a.id != null &&
+    typeof a.lat === 'number' &&
+    typeof a.lng === 'number' &&
+    Number.isFinite(a.lat) &&
+    Number.isFinite(a.lng)
+  );
+}
+
 interface ActivityCardProps {
   activity: Activity;
   onEdit: (activity: Activity) => void;
@@ -121,7 +136,7 @@ const ActivityCard: React.FC<ActivityCardProps> = ({
           {activity.notes && <p className="activity-notes">{activity.notes}</p>}
         </div>
         <div className="activity-item-info">
-          {activity.lat != null && activity.lng != null && onFocus && (
+          {hasValidCoords(activity) && onFocus && (
             <button
               className="map-focus-btn"
               onClick={() => onFocus(activity)}
@@ -219,6 +234,8 @@ interface DayTimelineProps {
   onFocusActivity?: (activity: Activity) => void;
   /** Check-off toggle; undefined renders disabled (read-only) checkboxes. */
   onToggleComplete?: (activity: Activity) => void;
+  /** Applies a fully optimized day order in one atomic transaction. */
+  onOptimizeDay?: (date: string, orderedIds: string[]) => void;
   readOnly?: boolean;
 }
 
@@ -231,6 +248,7 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
   onQuickAdd,
   onFocusActivity,
   onToggleComplete,
+  onOptimizeDay,
   readOnly = false,
 }) => {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
@@ -252,19 +270,24 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
     );
   }
 
-  const handleOptimizeDay = (dayActivities: Activity[]) => {
+  const handleOptimizeDay = (date: string, dayActivities: Activity[]) => {
     const geoActivities = dayActivities
-      .filter((a) => a.lat && a.lng)
-      .map((a) => ({ id: a.id!, lat: a.lat!, lng: a.lng! }));
+      .filter(hasValidCoords)
+      .map((a) => ({ id: a.id!, lat: a.lat, lng: a.lng }));
     const optimizedIds = optimizeRoute(geoActivities);
 
     // Optimized geo activities first, then non-geo activities keep their slot.
-    const nonGeo = dayActivities.filter((a) => !a.lat || !a.lng);
-    const allIds = [...optimizedIds, ...nonGeo.map((a) => a.id!)];
+    const geoIdSet = new Set(optimizedIds);
+    const nonGeoIds = dayActivities
+      .filter((a) => !geoIdSet.has(a.id!))
+      .map((a) => a.id!);
+    const allIds = [...optimizedIds, ...nonGeoIds];
 
-    allIds.forEach((id, index) => {
-      onReorder(id, index);
-    });
+    if (onOptimizeDay) {
+      onOptimizeDay(date, allIds);
+    } else {
+      allIds.forEach((id, index) => onReorder(id, index));
+    }
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -311,7 +334,7 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
             month: 'short',
             day: 'numeric',
           });
-          const geoCount = day.activities.filter((a) => a.lat && a.lng).length;
+          const geoCount = day.activities.filter(hasValidCoords).length;
           return (
             <section key={day.date} className="day-group" data-testid="day-section" aria-label={dayLabel}>
               <div className="day-group-header" data-testid="day-header">
@@ -326,7 +349,7 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
                   </span>
                 )}
                 {geoCount >= 2 && !readOnly && (
-                  <button className="optimize-route-btn" onClick={() => handleOptimizeDay(day.activities)}>
+                  <button className="optimize-route-btn" onClick={() => handleOptimizeDay(day.date, day.activities)}>
                     Optimize Route
                   </button>
                 )}

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useRef } from 'react';
+import { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import Toast from '../components/Toast';
 
@@ -25,6 +25,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setMessage(msg);
     setVisible(true);
     timerRef.current = setTimeout(() => setVisible(false), 3000);
+  }, []);
+
+  // Clear the pending hide timer on unmount so it can never fire a state
+  // update on an unmounted provider.
+  useEffect(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
   }, []);
 
   return (

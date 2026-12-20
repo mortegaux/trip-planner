@@ -65,12 +65,12 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !date) return;
+    if (!title.trim() || !date) return;
     onSubmit({
-      title,
+      title: title.trim(),
       date,
       time,
-      cost: Number(cost) || 0,
+      cost: Math.max(0, Number(cost) || 0),
       lat: selectedLocation?.lat,
       lng: selectedLocation?.lng,
       location,
@@ -92,7 +92,7 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
   return (
     <section className="activity-form-section" ref={sectionRef}>
       {collapsed ? (
-        <button ref={toggleRef} className="add-activity-toggle" onClick={() => setCollapsed(false)}>
+        <button ref={toggleRef} type="button" className="add-activity-toggle" onClick={() => setCollapsed(false)}>
           + Add Activity
         </button>
       ) : (
@@ -117,7 +117,7 @@ const ActivityForm: React.FC<ActivityFormProps> = ({ tripStartDate, tripEndDate,
               </div>
               <div className="form-group">
                 <label htmlFor="activity-cost">Cost ($)</label>
-                <input id="activity-cost" type="number" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" />
+                <input id="activity-cost" type="number" min="0" step="any" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="0" />
               </div>
             </div>
             <div className="form-row">

@@ -36,11 +36,18 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
         </>
       );
     }
+    if (tripCurrency && tripCurrency !== 'USD') {
+      return formatCurrency(amount, tripCurrency);
+    }
     return `$${amount}`;
   };
 
   const handleSave = () => {
     const value = Number(tempBudget);
+    if (tempBudget.trim() === '' || !Number.isFinite(value)) {
+      setError('Please enter a valid budget amount');
+      return;
+    }
     if (value < 0) {
       setError('Budget cannot be negative');
       return;
@@ -66,8 +73,8 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
                 aria-label="Trip budget amount"
                 aria-describedby={error ? 'budget-error' : undefined}
               />
-              <button onClick={handleSave}>Save</button>
-              <button className="cancel-btn" onClick={() => setEditing(false)}>Cancel</button>
+              <button type="button" onClick={handleSave}>Save</button>
+              <button type="button" className="cancel-btn" onClick={() => { setError(''); setEditing(false); }}>Cancel</button>
             </div>
             {error && <p className="budget-error" id="budget-error" role="alert">{error}</p>}
           </>
@@ -76,6 +83,7 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
             {displayAmount(budget)}
             {!readOnly && (
               <button
+                type="button"
                 className="budget-edit-btn"
                 onClick={() => { setTempBudget(String(budget || '')); setEditing(true); }}
                 aria-label="Edit budget"
@@ -105,6 +113,7 @@ const BudgetCard: React.FC<BudgetCardProps> = ({ budget, totalSpent, onBudgetUpd
       {onEstimate && !readOnly && (
         <div className="budget-actions">
           <button
+            type="button"
             className="budget-estimate-btn"
             onClick={onEstimate}
             title="Estimate costs with AI"

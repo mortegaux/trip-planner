@@ -5,7 +5,10 @@ import './OfflineIndicator.css';
 const OfflineIndicator: React.FC = () => {
   const isOnline = useOnlineStatus();
   const [showReconnected, setShowReconnected] = useState(false);
-  const wasOfflineRef = useRef(false);
+  // Start from the actual connectivity state so that launching offline and
+  // then reconnecting still shows "Back online".
+  const wasOfflineRef = useRef(!isOnline);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const handleOffline = () => {
@@ -16,7 +19,9 @@ const OfflineIndicator: React.FC = () => {
       if (wasOfflineRef.current) {
         wasOfflineRef.current = false;
         setShowReconnected(true);
-        setTimeout(() => setShowReconnected(false), 3000);
+        // Clear any pending reconnect timer before re-triggering (no leaks).
+        if (timerRef.current) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => setShowReconnected(false), 3000);
       }
     };
 
@@ -26,6 +31,7 @@ const OfflineIndicator: React.FC = () => {
     return () => {
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
+      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
 

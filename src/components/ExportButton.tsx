@@ -70,10 +70,14 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
 
   const handleExportPDF = async () => {
     closeMenu();
-    const mapEl = mapRef?.current?.querySelector('.leaflet-container') as HTMLElement | null;
-    const pdf = await generateTripPDF(trip, activities, mapEl);
-    const safeName = trip.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
-    pdf.save(`${safeName}.pdf`);
+    try {
+      const mapEl = mapRef?.current?.querySelector('.leaflet-container') as HTMLElement | null;
+      const pdf = await generateTripPDF(trip, activities, mapEl);
+      const safeName = trip.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+      pdf.save(`${safeName}.pdf`);
+    } catch {
+      showToast('Export failed');
+    }
   };
 
   const handleExportJSON = () => {
@@ -86,9 +90,13 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
 
   const handleExportZIP = async () => {
     closeMenu();
-    const safeName = trip.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
-    const blob = await exportTripAsZip(trip, activities, documents);
-    downloadBlob(blob, `${safeName}.zip`);
+    try {
+      const safeName = trip.name.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+      const blob = await exportTripAsZip(trip, activities, documents);
+      downloadBlob(blob, `${safeName}.zip`);
+    } catch {
+      showToast('Export failed');
+    }
   };
 
   const handleShareLink = () => {
@@ -117,11 +125,38 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
     };
     const encoded = encodeSharePayload(shareData);
     const url = `${window.location.origin}/share/${encoded}`;
-    navigator.clipboard.writeText(url).then(() => {
-      showToast('Link copied to clipboard!');
-    }).catch(() => {
-      showToast('Could not copy link');
-    });
+    if (url.length > 8000) {
+      showToast('Trip is too large for a share link — use Export JSON/ZIP instead');
+      return;
+    }
+    const copyWithFallback = () => {
+      // HTTP / insecure contexts have no navigator.clipboard; fall back to
+      // a hidden textarea + execCommand('copy').
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch {
+        copied = false;
+      }
+      textarea.remove();
+      showToast(copied ? 'Link copied to clipboard!' : 'Could not copy link');
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(url).then(() => {
+        showToast('Link copied to clipboard!');
+      }).catch(() => {
+        copyWithFallback();
+      });
+    } else {
+      copyWithFallback();
+    }
   };
 
   const handlePrint = () => {
@@ -138,6 +173,7 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
   return (
     <div className="export-button" ref={dropdownRef}>
       <button
+        type="button"
         ref={triggerRef}
         className="export-trigger"
         onClick={() => setOpen(!open)}
@@ -148,14 +184,14 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
       </button>
       {open && (
         <div className="export-dropdown" role="menu" aria-label="Export options" onKeyDown={handleMenuKeyDown}>
-          <button role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleExportPDF}>Export PDF</button>
-          <button role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleExportJSON}>Export JSON</button>
+          <button type="button" role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleExportPDF}>Export PDF</button>
+          <button type="button" role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleExportJSON}>Export JSON</button>
           {documents.length > 0 && (
-            <button role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleExportZIP}>Export ZIP (with docs)</button>
+            <button type="button" role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleExportZIP}>Export ZIP (with docs)</button>
           )}
           <hr />
-          <button role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleShareLink}>Share Link</button>
-          <button role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handlePrint}>Print</button>
+          <button type="button" role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleShareLink}>Share Link</button>
+          <button type="button" role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handlePrint}>Print</button>
         </div>
       )}
     </div>

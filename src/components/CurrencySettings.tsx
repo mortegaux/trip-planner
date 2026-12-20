@@ -16,6 +16,15 @@ const CurrencySettings: React.FC<CurrencySettingsProps> = ({
   const [error, setError] = useState('');
   const [manualRate, setManualRate] = useState(String(exchangeRate));
 
+  // Sync manualRate when the exchangeRate prop changes externally (e.g. a
+  // successful fetch elsewhere). Render-phase prop-change adjustment, not an
+  // effect, so no extra commit cycle.
+  const [prevRate, setPrevRate] = useState(exchangeRate);
+  if (exchangeRate !== prevRate) {
+    setPrevRate(exchangeRate);
+    setManualRate(String(exchangeRate));
+  }
+
   const handleFetchRate = async () => {
     setLoading(true);
     setError('');
@@ -44,7 +53,8 @@ const CurrencySettings: React.FC<CurrencySettingsProps> = ({
     if (num > 0) onUpdate(homeCurrency, tripCurrency, num);
   };
 
-  if (homeCurrency === tripCurrency) return null;
+  const parsed = Number(manualRate);
+  const rateInvalid = manualRate.trim() === '' || !Number.isFinite(parsed) || parsed <= 0;
 
   return (
     <div className="currency-settings">
@@ -62,16 +72,23 @@ const CurrencySettings: React.FC<CurrencySettingsProps> = ({
           </select>
         </div>
       </div>
-      <div className="currency-rate-row">
-        <div className="form-group">
-          <label htmlFor="exchange-rate">1 {homeCurrency} =</label>
-          <input id="exchange-rate" type="number" step="any" min="0" value={manualRate} onChange={(e) => handleRateChange(e.target.value)} />
-        </div>
-        <span className="rate-label">{tripCurrency}</span>
-        <button className="fetch-rate-btn" onClick={handleFetchRate} disabled={loading}>
-          {loading ? 'Fetching...' : 'Refresh Rate'}
-        </button>
-      </div>
+      {homeCurrency === tripCurrency ? (
+        <p className="currency-note">Select a different Trip Currency to enable exchange-rate conversion.</p>
+      ) : (
+        <>
+          <div className="currency-rate-row">
+            <div className="form-group">
+              <label htmlFor="exchange-rate">1 {homeCurrency} =</label>
+              <input id="exchange-rate" type="number" step="any" min="0" value={manualRate} onChange={(e) => handleRateChange(e.target.value)} />
+            </div>
+            <span className="rate-label">{tripCurrency}</span>
+            <button type="button" className="fetch-rate-btn" onClick={handleFetchRate} disabled={loading}>
+              {loading ? 'Fetching...' : 'Refresh Rate'}
+            </button>
+          </div>
+          {rateInvalid && <p className="form-error" role="alert">Exchange rate must be a positive number</p>}
+        </>
+      )}
       {error && <p className="form-error">{error}</p>}
     </div>
   );

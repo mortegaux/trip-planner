@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef, useImperativeHandle, forwardRef } from 'react';
+import React, { useEffect, useMemo, useState, useCallback, useRef, useImperativeHandle, forwardRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents, useMap, Polyline } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
@@ -6,6 +6,7 @@ import type { Map as LeafletMap } from 'leaflet';
 import type { Activity } from './db';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { focusMapOn } from './utils/mapFocus';
+import { formatCurrency } from './utils/currency';
 
 // Fix for default marker icons in Leaflet with React
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
@@ -40,16 +41,55 @@ const LocationPicker: React.FC<{ onSelect: (lat: number, lng: number) => void }>
   return null;
 };
 
+/**
+ * Type guard for activities with usable coordinates. Uses `typeof` checks so
+ * valid `(0, 0)` equator/prime-meridian coordinates are NOT dropped (the old
+ * truthiness check `a.lat && a.lng` silently discarded them).
+ */
+function hasValidCoords(a: Activity): a is Activity & { lat: number; lng: number } {
+  return (
+    typeof a.lat === 'number' &&
+    typeof a.lng === 'number' &&
+    Number.isFinite(a.lat) &&
+    Number.isFinite(a.lng)
+  );
+}
+
 const AutoCenter: React.FC<{ activities: Activity[] }> = ({ activities }) => {
   const map = useMap();
+
+  // Stable string key of the geocoded points. `fitBounds` fires ONLY when the
+  // actual coordinates change — never on unrelated re-renders, so it never
+  // fights user clicks/pans.
+  const coordsKey = useMemo(
+    () =>
+      activities
+        .filter(hasValidCoords)
+        .map(a => `${a.id}:${a.lat},${a.lng}`)
+        .join('|'),
+    [activities],
+  );
+
+  // Points are derived from the stable key, so the effect below depends only
+  // on primitives ([coordsKey, map]) and satisfies exhaustive-deps/refs rules.
+  const points = useMemo(() => {
+    if (!coordsKey) return [];
+    return coordsKey.split('|').map(entry => {
+      const sep = entry.indexOf(':');
+      const [latStr, lngStr] = entry.slice(sep + 1).split(',');
+      return [Number(latStr), Number(lngStr)] as [number, number];
+    });
+  }, [coordsKey]);
+
   useEffect(() => {
-    if (activities.length > 0) {
-      const bounds = L.latLngBounds(activities.filter(a => a.lat && a.lng).map(a => [a.lat!, a.lng!] as [number, number]));
+    if (points.length > 0) {
+      const bounds = L.latLngBounds(points);
       if (bounds.isValid()) {
         map.fitBounds(bounds, { padding: [50, 50] });
       }
     }
-  }, [activities, map]);
+  }, [coordsKey, points, map]);
+
   return null;
 };
 
@@ -77,8 +117,8 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(({ activities, onLocatio
   }, []);
 
   const filteredActivities = selectedDate
-    ? activities.filter(a => a.date === selectedDate && a.lat && a.lng)
-    : activities.filter(a => a.lat && a.lng);
+    ? activities.filter(a => a.date === selectedDate && hasValidCoords(a))
+    : activities.filter(hasValidCoords);
 
   return (
     <div className="map-container" aria-label="Map showing activity locations" role="region">
@@ -101,7 +141,7 @@ const MapView = forwardRef<MapViewHandle, MapViewProps>(({ activities, onLocatio
             <Popup>
               <strong>{activity.title}</strong><br />
               {activity.time && <span>Time: {activity.time}<br /></span>}
-              {activity.cost ? <span>Cost: ${activity.cost}</span> : null}
+              {activity.cost ? <span>Cost: {formatCurrency(activity.cost, 'USD')}</span> : null}
             </Popup>
           </Marker>
         ))}

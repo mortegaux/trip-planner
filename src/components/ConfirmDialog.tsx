@@ -24,16 +24,19 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ open, title, message, con
       dialog.showModal();
       cancelRef.current?.focus();
     } else if (!open && dialog.open) {
+      // The native <dialog> fires `close` asynchronously; keep the flag set
+      // until that event arrives so it isn't mistaken for a user cancel.
       closingRef.current = true;
       dialog.close();
-      closingRef.current = false;
     }
   }, [open]);
 
   const handleClose = () => {
-    if (!closingRef.current) {
-      onCancel();
+    if (closingRef.current) {
+      closingRef.current = false;
+      return;
     }
+    onCancel();
   };
 
   return (
@@ -47,8 +50,8 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({ open, title, message, con
       <h3 id="confirm-dialog-title">{title}</h3>
       <p id="confirm-dialog-message">{message}</p>
       <div className="confirm-actions">
-        <button ref={cancelRef} className="cancel-btn" onClick={() => dialogRef.current?.close()}>Cancel</button>
-        <button className={danger ? 'danger-btn' : ''} onClick={onConfirm}>{confirmLabel}</button>
+        <button type="button" ref={cancelRef} className="cancel-btn" onClick={() => dialogRef.current?.close()}>Cancel</button>
+        <button type="button" className={danger ? 'danger-btn' : ''} onClick={onConfirm}>{confirmLabel}</button>
       </div>
     </dialog>
   );

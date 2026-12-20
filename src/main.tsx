@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
+import { registerAppServiceWorker } from './hooks/useServiceWorker'
 // Self-hosted typefaces (Fontsource). Browsers only download the faces a
 // theme actually renders; no CDN at runtime.
 import '@fontsource-variable/inter'
@@ -25,13 +26,5 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
-// Register service worker
-registerSW({
-  onNeedRefresh() {
-    // Dispatch custom event for UpdatePrompt component to handle
-    window.dispatchEvent(new CustomEvent('sw-update-available'))
-  },
-  onOfflineReady() {
-    console.log('App ready for offline use')
-  },
-})
+// Register service worker (module-level store keeps early update events)
+registerAppServiceWorker(registerSW)

@@ -32,10 +32,10 @@ const TripDetails: React.FC = () => {
 
   // Access-aware: shared trips are visible to members, not just the owner.
   const trip = useLiveQuery(async () => {
-    if (!tripId) return undefined;
+    if (!tripId) return null;
     const t = await db.trips.get(tripId);
-    if (!t) return undefined;
-    if (!(await hasTripAccess(tripId, currentUserId))) return undefined;
+    if (!t) return null;
+    if (!(await hasTripAccess(tripId, currentUserId))) return null;
     return t;
   }, [tripId, currentUserId]);
 
@@ -71,11 +71,19 @@ const TripDetails: React.FC = () => {
 
   const totalSpent = activities?.reduce((sum, act) => sum + (Number(act.cost) || 0), 0) || 0;
 
-  if (!trip) {
+  if (trip === undefined) {
+    return (
+      <div className="dashboard-container" role="status">
+        Loading trip...
+      </div>
+    );
+  }
+
+  if (trip === null) {
     return (
       <div className="dashboard-container">
         <h1>Trip not found</h1>
-        <button onClick={() => navigate('/')}>Back</button>
+        <button type="button" onClick={() => navigate('/')}>Back</button>
       </div>
     );
   }
@@ -137,27 +145,59 @@ const TripDetails: React.FC = () => {
   };
 
   const handleReorderActivity = async (activityId: string, newSortOrder: number, targetDate?: string) => {
-    const activity = activities?.find(a => a.id === activityId);
-    if (!activity) return;
-
-    const date = targetDate || activity.date;
-    const dayActivities = (activities || [])
-      .filter(a => a.date === date && a.id !== activityId)
-      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-
-    dayActivities.splice(newSortOrder, 0, { ...activity, date, sortOrder: newSortOrder });
+    if (!canEdit || !tripId) return;
 
     await db.transaction('rw', db.activities, async () => {
+      // Read fresh rows INSIDE the transaction so concurrent writes can't
+      // produce a stale reorder.
+      const rows = await db.activities.where({ tripId }).toArray();
+      const activity = rows.find(a => a.id === activityId);
+      if (!activity) return;
+
+      const date = targetDate || activity.date;
+      const dayActivities = rows
+        .filter(a => a.date === date && a.id !== activityId)
+        .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+
+      dayActivities.splice(newSortOrder, 0, { ...activity, date, sortOrder: newSortOrder });
+
       for (let i = 0; i < dayActivities.length; i++) {
         await db.activities.update(dayActivities[i].id!, { sortOrder: i, date: dayActivities[i].date });
       }
       if (targetDate && targetDate !== activity.date) {
-        const sourceDayActivities = (activities || [])
+        const sourceDayActivities = rows
           .filter(a => a.date === activity.date && a.id !== activityId)
           .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
         for (let i = 0; i < sourceDayActivities.length; i++) {
           await db.activities.update(sourceDayActivities[i].id!, { sortOrder: i });
         }
+      }
+    });
+  };
+
+  const handleOptimizeDay = async (date: string, orderedIds: string[]) => {
+    if (!canEdit || !tripId) return;
+
+    // Re-index the whole day atomically in ONE transaction: orderedIds first,
+    // then any unlisted rows for (tripId, date) keep their existing order.
+    await db.transaction('rw', db.activities, async () => {
+      const rows = await db.activities.where({ tripId }).toArray();
+      const dayRows = rows.filter(a => a.date === date);
+      const byId = new Map(dayRows.map(a => [a.id!, a]));
+
+      const ordered: Activity[] = [];
+      for (const id of orderedIds) {
+        const row = byId.get(id);
+        if (row) {
+          ordered.push(row);
+          byId.delete(id);
+        }
+      }
+      const rest = [...byId.values()].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+      const finalOrder = [...ordered, ...rest];
+
+      for (let i = 0; i < finalOrder.length; i++) {
+        await db.activities.update(finalOrder[i].id!, { sortOrder: i });
       }
     });
   };
@@ -191,8 +231,14 @@ const TripDetails: React.FC = () => {
     const a = document.createElement('a');
     a.href = url;
     a.download = doc.name;
+    a.style.display = 'none';
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    // Defer cleanup so the browser has time to start the download.
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+      a.remove();
+    }, 1000);
   };
 
   const handleDeleteDocument = async (docId: string) => {
@@ -288,7 +334,7 @@ const TripDetails: React.FC = () => {
                   readOnly={!canEdit}
                   onEstimate={canEdit ? () => setIsBudgetEstimateOpen(true) : undefined}
                 />
-                {canEdit && trip?.budget && (
+                {canEdit && (
                   <CurrencySettings
                     homeCurrency={trip.homeCurrency || 'USD'}
                     tripCurrency={trip.currency || 'USD'}
@@ -315,6 +361,7 @@ const TripDetails: React.FC = () => {
                     onDelete={handleDeleteActivity}
                     onEdit={handleEditActivity}
                     onReorder={handleReorderActivity}
+                    onOptimizeDay={handleOptimizeDay}
                     onQuickAdd={canEdit ? setQuickAddDate : undefined}
                     onFocusActivity={(activity) => {
                       if (activity.lat != null && activity.lng != null) {

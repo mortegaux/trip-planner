@@ -53,4 +53,25 @@ describe('detectConflicts', () => {
     const conflicts = detectConflicts(activities);
     expect(conflicts).toHaveLength(1);
   });
+
+  it('does not conflict for same time on different dates', () => {
+    const activities = [
+      makeActivity({ id: 'act-1', date: '2026-03-15', time: '09:00', duration: 60 }),
+      makeActivity({ id: 'act-2', date: '2026-03-16', time: '09:00', duration: 60 }),
+    ];
+    expect(detectConflicts(activities)).toEqual([]);
+  });
+
+  it('skips malformed times without breaking detection on valid overlaps', () => {
+    const activities = [
+      makeActivity({ id: 'act-bad-1', time: 'invalid', duration: 60 }),
+      makeActivity({ id: 'act-bad-2', time: '25:99', duration: 60 }),
+      makeActivity({ id: 'act-bad-3', time: '', duration: 60 }),
+      makeActivity({ id: 'act-1', time: '09:00', duration: 90 }),
+      makeActivity({ id: 'act-2', time: '10:00', duration: 60 }),
+    ];
+    const conflicts = detectConflicts(activities);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0]).toEqual(['act-1', 'act-2']);
+  });
 });

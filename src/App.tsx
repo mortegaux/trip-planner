@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
 import SettingsDialog from './components/SettingsDialog'
 import SyncIndicator from './components/SyncIndicator'
 import AccountDialog from './components/AccountDialog'
@@ -16,6 +16,17 @@ const TripDashboard = lazy(() => import('./TripDashboard'))
 const TripDetails = lazy(() => import('./TripDetails'))
 const ShareImport = lazy(() => import('./components/ShareImport'))
 const PublicSharePage = lazy(() => import('./PublicShare'))
+
+/** Catch-all route: unknown paths get a clean, navigable 404 instead of a blank pane. */
+export function NotFound() {
+  return (
+    <div className="dashboard-container">
+      <h1>Page not found</h1>
+      <p>The page you&apos;re looking for doesn&apos;t exist or has been moved.</p>
+      <Link to="/">Back to My Adventures</Link>
+    </div>
+  )
+}
 
 export function AppRoutes() {
   const [accountOpen, setAccountOpen] = useState(false)
@@ -72,6 +83,7 @@ export function AppRoutes() {
             <Route path="/" element={<TripDashboard />} />
             <Route path="/trip/:id" element={<TripDetails />} />
             <Route path="/share/:data" element={<ShareImport />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
       </main>

@@ -36,7 +36,7 @@ export async function generateTripPDF(
     const curr = trip.currency || 'USD';
     const homeCurr = trip.homeCurrency;
     const rate = trip.exchangeRate;
-    const hasDual = homeCurr && curr !== homeCurr && rate && rate > 0;
+    const hasDual = !!homeCurr && curr !== homeCurr && Number.isFinite(rate) && (rate as number) > 0;
 
     const formatAmt = (amount: number) => {
       if (hasDual) {
@@ -49,12 +49,16 @@ export async function generateTripPDF(
     autoTable(doc, {
       startY: y,
       head: [['Budget', 'Spent', 'Remaining']],
-      body: [[formatAmt(trip.budget), formatAmt(totalSpent), formatAmt(remaining)]],
+      body: [[
+        formatAmt(trip.budget),
+        formatAmt(totalSpent),
+        remaining < 0 ? `${formatAmt(remaining)} (Over budget)` : formatAmt(remaining),
+      ]],
       theme: 'grid',
       headStyles: { fillColor: [59, 130, 246] },
       margin: { left: margin, right: margin },
     });
-    y = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+    y = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y + 20;
   }
 
   // --- Map Snapshot ---
@@ -62,16 +66,20 @@ export async function generateTripPDF(
     try {
       const html2canvas = (await import('html2canvas')).default;
       const canvas = await html2canvas(mapElement, { useCORS: true, scale: 1 });
-      const imgData = canvas.toDataURL('image/jpeg', 0.7);
-      const imgWidth = pageWidth - margin * 2;
-      const imgHeight = (canvas.height / canvas.width) * imgWidth;
+      // Empty canvas — skip ONLY the map snapshot (never the itinerary!)
+      // instead of dividing by zero.
+      if (canvas.width > 0 && canvas.height > 0) {
+        const imgData = canvas.toDataURL('image/jpeg', 0.7);
+        const imgWidth = pageWidth - margin * 2;
+        const imgHeight = (canvas.height / canvas.width) * imgWidth;
 
-      if (y + imgHeight > doc.internal.pageSize.getHeight() - 20) {
-        doc.addPage();
-        y = 20;
+        if (y + imgHeight > doc.internal.pageSize.getHeight() - 20) {
+          doc.addPage();
+          y = 20;
+        }
+        doc.addImage(imgData, 'JPEG', margin, y, imgWidth, imgHeight);
+        y += imgHeight + 10;
       }
-      doc.addImage(imgData, 'JPEG', margin, y, imgWidth, imgHeight);
-      y += imgHeight + 10;
     } catch {
       // Map capture failed — continue without it
     }
@@ -125,7 +133,7 @@ export async function generateTripPDF(
         5: { cellWidth: 25 },
       },
     });
-    y = (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
+    y = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y + 20;
   }
 
   return doc;

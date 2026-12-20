@@ -31,12 +31,12 @@ const EditActivityForm: React.FC<EditActivityFormProps> = ({ activity, tripStart
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activity.id || !title || !date) return;
+    if (!activity.id || !title.trim() || !date) return;
     onSave(activity.id, {
-      title,
+      title: title.trim(),
       date,
       time,
-      cost: Number(cost) || 0,
+      cost: Math.max(0, Number(cost) || 0),
       location,
       notes,
       duration: Number(duration) || 60,
@@ -61,7 +61,7 @@ const EditActivityForm: React.FC<EditActivityFormProps> = ({ activity, tripStart
         </div>
         <div className="form-group">
           <label htmlFor="edit-cost">Cost ($)</label>
-          <input id="edit-cost" type="number" value={cost} onChange={(e) => setCost(e.target.value)} />
+          <input id="edit-cost" type="number" min="0" step="any" value={cost} onChange={(e) => setCost(e.target.value)} />
         </div>
       </div>
       <div className="form-row">
@@ -102,16 +102,19 @@ const EditActivityDialog: React.FC<EditActivityDialogProps> = ({ activity, tripS
     if (activity && !dialog.open) {
       dialog.showModal();
     } else if (!activity && dialog.open) {
+      // The native <dialog> fires `close` asynchronously; keep the flag set
+      // until that event arrives so it isn't mistaken for a user cancel.
       closingRef.current = true;
       dialog.close();
-      closingRef.current = false;
     }
   }, [activity]);
 
   const handleClose = () => {
-    if (!closingRef.current) {
-      onClose();
+    if (closingRef.current) {
+      closingRef.current = false;
+      return;
     }
+    onClose();
   };
 
   const handleCancel = () => {

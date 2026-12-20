@@ -1,31 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useServiceWorker } from '../hooks/useServiceWorker';
 import './UpdatePrompt.css';
 
 const UpdatePrompt: React.FC = () => {
-  const [showUpdate, setShowUpdate] = useState(false);
+  const { needRefresh, updateApp, dismissUpdate } = useServiceWorker();
 
-  useEffect(() => {
-    const handler = () => setShowUpdate(true);
-    window.addEventListener('sw-update-available', handler);
-    return () => window.removeEventListener('sw-update-available', handler);
-  }, []);
-
-  const handleUpdate = () => {
-    window.location.reload();
-  };
-
-  const handleDismiss = () => {
-    setShowUpdate(false);
-  };
-
-  if (!showUpdate) return null;
+  if (!needRefresh) return null;
 
   return (
-    <div className="update-prompt">
+    <div className="update-prompt" role="status" aria-live="polite">
       <span>A new version is available</span>
       <div className="update-prompt-actions">
-        <button className="update-btn" onClick={handleUpdate}>Update</button>
-        <button className="update-dismiss-btn" onClick={handleDismiss}>Later</button>
+        <button type="button" className="update-btn" onClick={() => void updateApp()}>Update</button>
+        <button type="button" className="update-dismiss-btn" onClick={dismissUpdate}>Later</button>
       </div>
     </div>
   );
