@@ -1,15 +1,17 @@
 # Trip Planner - one-paste Portainer stack.
 #
-# Set these in the stack's env section (Portainer) or a .env file next to this
-# compose (bare `docker compose up -d`):
-#   BETTER_AUTH_SECRET  REQUIRED  - generate with: openssl rand -hex 32
+# Zero-config deployment: paste this file and deploy - every env var is
+# optional. Set any of these in the stack's env section (Portainer) or a .env
+# file next to this compose (bare `docker compose up -d`) only if you need to:
 #   APP_PORT            optional  - host port to publish web on (default: 8080)
 #   BIND_ADDRESS        optional  - host bind IP (default: 127.0.0.1; use 0.0.0.0 for LAN)
-#   GEMINI_API_KEY      optional  - AI features; the server still boots without it
+#   GEMINI_API_KEY      optional  - enables the AI proxy; the server boots fine without it
 #   TRUSTED_ORIGINS     optional  - public URL(s), e.g. https://trip.example.com
 #
-# Data persists in the named volume tp_data - nothing to create on the host.
-# Only `web` publishes a port, bound to loopback; TLS terminates at NPM.
+# No accounts, no secrets required: the app is an offline-first SPA with
+# SQLite-backed safe external share snapshots. Data persists in the named
+# volume tp_data - nothing to create on the host. Only `web` publishes a
+# port, bound to loopback; TLS terminates at NPM.
 
 services:
   server:
@@ -17,7 +19,6 @@ services:
       context: .
       dockerfile: Dockerfile.server
     environment:
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET is required}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
       NODE_ENV: production

@@ -18,12 +18,10 @@ import { ThemeProvider } from '../context/ThemeContext';
 import { AppRoutes } from '../App';
 import PublicSharePage from '../PublicShare';
 import SettingsDialog from '../components/SettingsDialog';
-import AccountDialog from '../components/AccountDialog';
+import ShareDialog from '../components/ShareDialog';
 import { db } from '../db';
 import type { Trip, Activity } from '../db';
-import { clearServerUrl } from '../utils/cloudConfig';
 import { encodeSharePayload } from '../utils/shareLink';
-import * as authClient from '../utils/authClient';
 import axe from 'axe-core';
 
 const THEMES = ['horizon', 'fieldnotes', 'signal'] as const;
@@ -66,11 +64,8 @@ function blocking(results: axe.AxeResults): string[] {
 
 describe('route-level a11y audit (wcag-audit T1)', () => {
   beforeEach(async () => {
-    clearServerUrl();
     localStorage.clear();
     vi.restoreAllMocks();
-    // No network in tests: boot hydration sees "not signed in".
-    vi.spyOn(authClient, 'getSession').mockResolvedValue(null);
     await seedTrip();
   });
 
@@ -193,12 +188,34 @@ describe('route-level a11y audit (wcag-audit T1)', () => {
       expect(blocking(await axe.run(container))).toEqual([]);
     });
 
-    it(`account dialog (${theme}): no serious/critical violations`, async () => {
+    it(`share dialog (${theme}): no serious/critical violations`, async () => {
       document.documentElement.setAttribute('data-theme', theme);
+      const trip: Trip = {
+        id: TRIP_ID,
+        name: 'Audit Trip',
+        startDate: '2027-04-02',
+        endDate: '2027-04-06',
+        destination: 'Reykjavik, Iceland',
+        budget: 2000,
+      };
+      const activities: Activity[] = [
+        {
+          id: 'act-1',
+          tripId: TRIP_ID,
+          title: 'Blue Lagoon',
+          date: '2027-04-02',
+          time: '10:00',
+          location: 'Grindavik',
+          category: 'Sightseeing',
+          cost: 80,
+          status: 'confirmed',
+          source: 'user',
+        },
+      ];
       const { container } = render(
         <ThemeProvider>
           <ToastProvider>
-            <AccountDialog open onClose={vi.fn()} onSignedIn={vi.fn()} />
+            <ShareDialog open onClose={vi.fn()} trip={trip} activities={activities} />
           </ToastProvider>
         </ThemeProvider>
       );

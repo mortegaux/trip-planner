@@ -1,7 +1,7 @@
 /**
  * Settings dialog: app preferences. For now it hosts appearance (theme
  * selection); more settings land here as the product grows. Same native
- * dialog pattern as AccountDialog.
+ * dialog pattern.
  */
 import { useEffect, useRef } from 'react';
 import ThemePicker from './ThemePicker';

@@ -96,6 +96,16 @@ describe('PublicSharePage', () => {
     expect(await screen.findByText(/no activities have been added/i)).toBeInTheDocument();
   });
 
+  it('renders visitor action buttons on the ready page', async () => {
+    vi.mocked(fetchPublicTrip).mockResolvedValue({ ok: true, data: validData });
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'Lisbon Long Weekend', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /add to calendar \(\.ics\)/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /copy itinerary/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^print$/i })).toBeInTheDocument();
+  });
+
   it('adopts the visitor\'s saved theme when present', async () => {
     localStorage.setItem('tp-theme', 'signal');
     vi.mocked(fetchPublicTrip).mockResolvedValue({ ok: true, data: validData });

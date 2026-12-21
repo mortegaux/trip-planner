@@ -86,12 +86,12 @@ function respondWithProviderError(res, error) {
 }
 
 /**
- * @param {{ requireAuth: Function, generate?: Function }} deps
+ * @param {{ generate?: Function }} [deps]
  */
-function createAIRouter({ requireAuth, generate = generateWithGoogle }) {
+function createAIRouter({ generate = generateWithGoogle } = {}) {
   const router = express.Router();
 
-  router.post('/generate', requireAuth, async (req, res) => {
+  router.post('/generate', async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return res
@@ -142,7 +142,7 @@ function createAIRouter({ requireAuth, generate = generateWithGoogle }) {
    * returns parsed JSON as `{ data, model }`. The prompt and output schema live
    * in aiFeatures.js; the client never supplies them.
    */
-  router.post('/ai/:feature', requireAuth, async (req, res) => {
+  router.post('/ai/:feature', async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return res

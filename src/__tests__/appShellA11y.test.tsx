@@ -14,8 +14,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { ToastProvider } from '../context/ToastContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { AppRoutes } from '../App';
-import { clearServerUrl } from '../utils/cloudConfig';
-import * as authClient from '../utils/authClient';
 import axe from 'axe-core';
 
 // Keep the scan on the shell: lazy routes stay out of it.
@@ -27,11 +25,8 @@ const THEMES = ['horizon', 'fieldnotes', 'signal'] as const;
 
 describe('app shell: axe scan per theme', () => {
   beforeEach(() => {
-    clearServerUrl();
     localStorage.clear();
     vi.restoreAllMocks();
-    // No network in tests: boot hydration sees "not signed in".
-    vi.spyOn(authClient, 'getSession').mockResolvedValue(null);
   });
 
   afterEach(() => {

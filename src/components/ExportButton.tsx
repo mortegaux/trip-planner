@@ -3,7 +3,8 @@ import type { Trip, Activity, Document } from '../db';
 import { useToast } from '../context/ToastContext';
 import { generateTripPDF } from '../utils/exportPdf';
 import { serializeTripJSON, exportTripAsZip, downloadBlob } from '../utils/exportJson';
-import { encodeSharePayload } from '../utils/shareLink';
+import { downloadTripICS } from '../utils/exportIcs';
+import { copyToClipboard, formatItineraryText } from '../utils/shareFormat';
 import './ExportButton.css';
 
 interface ExportButtonProps {
@@ -11,9 +12,10 @@ interface ExportButtonProps {
   activities: Activity[];
   documents: Document[];
   mapRef?: React.RefObject<HTMLDivElement | null>;
+  onOpenShare?: () => void;
 }
 
-const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents, mapRef }) => {
+const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents, mapRef, onOpenShare }) => {
   const [open, setOpen] = useState(false);
   const { showToast } = useToast();
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -80,6 +82,18 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
     }
   };
 
+  const handleExportICS = () => {
+    closeMenu();
+    downloadTripICS(trip, activities);
+    showToast('Calendar file downloaded');
+  };
+
+  const handleCopyText = async () => {
+    closeMenu();
+    const ok = await copyToClipboard(formatItineraryText(trip, activities));
+    showToast(ok ? 'Itinerary copied to clipboard!' : 'Could not copy itinerary');
+  };
+
   const handleExportJSON = () => {
     closeMenu();
     const json = serializeTripJSON(trip, activities, documents);
@@ -96,66 +110,6 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
       downloadBlob(blob, `${safeName}.zip`);
     } catch {
       showToast('Export failed');
-    }
-  };
-
-  const handleShareLink = () => {
-    closeMenu();
-    const shareData = {
-      v: 1,
-      t: {
-        name: trip.name,
-        startDate: trip.startDate,
-        endDate: trip.endDate,
-        destination: trip.destination,
-        budget: trip.budget,
-        currency: trip.currency,
-      },
-      a: activities.map(a => ({
-        title: a.title,
-        date: a.date,
-        time: a.time,
-        cost: a.cost,
-        lat: a.lat,
-        lng: a.lng,
-        location: a.location,
-        duration: a.duration,
-        category: a.category,
-      })),
-    };
-    const encoded = encodeSharePayload(shareData);
-    const url = `${window.location.origin}/share/${encoded}`;
-    if (url.length > 8000) {
-      showToast('Trip is too large for a share link — use Export JSON/ZIP instead');
-      return;
-    }
-    const copyWithFallback = () => {
-      // HTTP / insecure contexts have no navigator.clipboard; fall back to
-      // a hidden textarea + execCommand('copy').
-      const textarea = document.createElement('textarea');
-      textarea.value = url;
-      textarea.setAttribute('readonly', '');
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      let copied = false;
-      try {
-        copied = document.execCommand('copy');
-      } catch {
-        copied = false;
-      }
-      textarea.remove();
-      showToast(copied ? 'Link copied to clipboard!' : 'Could not copy link');
-    };
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(url).then(() => {
-        showToast('Link copied to clipboard!');
-      }).catch(() => {
-        copyWithFallback();
-      });
-    } else {
-      copyWithFallback();
     }
   };
 
@@ -185,12 +139,24 @@ const ExportButton: React.FC<ExportButtonProps> = ({ trip, activities, documents
       {open && (
         <div className="export-dropdown" role="menu" aria-label="Export options" onKeyDown={handleMenuKeyDown}>
           <button type="button" role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleExportPDF}>Export PDF</button>
+          <button type="button" role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleExportICS}>Export Calendar (.ics)</button>
+          <button type="button" role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleCopyText}>Copy Itinerary Text</button>
+          <hr />
           <button type="button" role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleExportJSON}>Export JSON</button>
           {documents.length > 0 && (
             <button type="button" role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleExportZIP}>Export ZIP (with docs)</button>
           )}
           <hr />
-          <button type="button" role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handleShareLink}>Share Link</button>
+          {onOpenShare && (
+            <button
+              type="button"
+              role="menuitem"
+              ref={setMenuItemRef(itemIndex++)}
+              onClick={() => { closeMenu(); onOpenShare(); }}
+            >
+              Share Trip…
+            </button>
+          )}
           <button type="button" role="menuitem" ref={setMenuItemRef(itemIndex++)} onClick={handlePrint}>Print</button>
         </div>
       )}

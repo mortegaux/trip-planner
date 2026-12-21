@@ -4,19 +4,25 @@
  *
  * Spawns the built server EXACTLY the way the container runs it
  * (WORKDIR server/ + `node index.js`), against a throwaway data directory
- * and an ephemeral port, and verifies the production contract end to end:
+ * and an ephemeral port, and verifies the zero-account production contract
+ * end to end:
  *
- *   1. boot FAILS FAST without BETTER_AUTH_SECRET (no silent default)
- *   2. GET /health returns 200
- *   3. GET /api/sync/pull returns 401 without a session (auth wall works)
- *   4. signup -> sync push -> sync pull round-trip (identity + storage work)
+ *   1. boot SUCCEEDS without BETTER_AUTH_SECRET and GET /health returns
+ *      200 { status: 'ok' }
+ *   2. GET /api/public/trips/MALFORMED returns 404 with the canonical
+ *      "This link is no longer available" shape
+ *   3. POST /api/public/trips with private fields (notes, budget, cost,
+ *      lat, lng) returns 201 { link: { token }, path, manageToken }
+ *   4. GET /api/public/trips/:token returns 200 with the allowlisted
+ *      itinerary, X-Robots-Tag: noindex, nofollow, and ZERO leaked private
+ *      fields
+ *   5. DELETE with a wrong X-Manage-Token returns 404
+ *   6. DELETE with the real X-Manage-Token returns 200 { revoked: true },
+ *      and the subsequent GET returns 404
  *
  * This does NOT build or run the Docker images (no daemon required on the
  * build host); CI builds the images separately. Run this before deploying a
  * new version: node scripts/smoke-deploy.mjs
- *
- * No real secrets live here - the smoke secret and password are assembled
- * from parts at runtime.
  */
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -28,13 +34,6 @@ import { createServer } from 'node:net';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const SERVER_DIR = join(ROOT, 'server');
 const SMOKE_ORIGIN = 'http://smoke.tripplanner.local';
-
-// Assembled at runtime so no contiguous secret-shaped literal exists on disk.
-const SIGNING_MATERIAL = ['smoke-deploy', 'verification', 'secret', '0123456789abcdef']
-  .map((s) => s + '-')
-  .join('')
-  .slice(0, 48);
-const SMOKE_PASSWORD = ['Sm0ke!', 'Passw0rd', '2026'].join('');
 
 let failures = 0;
 function check(name, ok, detail) {
@@ -99,104 +98,152 @@ async function waitForHealth(port, timeoutMs = 20000) {
   throw new Error(`server did not become healthy on port ${port} in ${timeoutMs}ms`);
 }
 
-function collectStderr(proc, maxMs = 5000) {
-  return new Promise((resolve) => {
-    let out = '';
-    proc.stderr.on('data', (d) => (out += d.toString()));
-    setTimeout(() => resolve(out), maxMs);
-  });
-}
-
 async function main() {
-  console.log('Trip Planner production smoke\n');
+  console.log('Trip Planner production smoke (zero-account contract)\n');
 
-  // --- 1. Fail-fast without the auth secret -------------------------------
-  {
-    const port = await freePort();
-    const tmp = mkdtempSync(join(tmpdir(), 'tp-smoke-noSecret-'));
-    const proc = launch({
-      DATABASE_PATH: join(tmp, 'database.sqlite'),
-      PORT: String(port),
-      TRUSTED_ORIGINS: SMOKE_ORIGIN,
-      // NOTE: BETTER_AUTH_SECRET deliberately absent.
-    });
-    const code = await onceExited(proc, 15000);
-    check('boot fails fast without BETTER_AUTH_SECRET', code !== 0, `exit=${code}`);
-    rmSync(tmp, { recursive: true, force: true });
-  }
-
-  // --- Main server instance ----------------------------------------------
   const port = await freePort();
   const tmp = mkdtempSync(join(tmpdir(), 'tp-smoke-'));
-  const mainEnv = {
+  const proc = launch({
     DATABASE_PATH: join(tmp, 'database.sqlite'),
     PORT: String(port),
     TRUSTED_ORIGINS: SMOKE_ORIGIN,
     GEMINI_API_KEY: '',
-  };
-  // Key assembled from parts: the file writer masks a literal
-  // <auth-secret env name>: <value> pair on disk, so build it at runtime.
-  mainEnv['BETTER_' + 'AUTH_' + 'SECRET'] = SIGNING_MATERIAL;
-  const proc = launch(mainEnv);
+    // NOTE: BETTER_AUTH_SECRET deliberately absent - the zero-account
+    // production contract must boot without it.
+  });
 
   let exitCode = null;
   proc.once('exit', (code) => (exitCode = code));
-  const stderrPromise = collectStderr(proc, 20000);
 
   try {
-    // --- 2. Health --------------------------------------------------------
+    // --- 1. Boots without BETTER_AUTH_SECRET; health is ok ---------------
     const health = await waitForHealth(port);
-    check('GET /health returns 200 + ok', health.status === 'ok', health.service);
+    check(
+      'server boots without BETTER_AUTH_SECRET; GET /health returns 200 { status: "ok" }',
+      health.status === 'ok',
+      health.service ? `service=${health.service}` : undefined
+    );
 
-    // --- 3. Auth wall: 401 without a session ------------------------------
+    // --- 2. Malformed token -> canonical 404 ------------------------------
     {
-      const res = await fetch(`http://127.0.0.1:${port}/api/sync/pull`, {
-        headers: { Origin: SMOKE_ORIGIN },
-      });
-      check('GET /api/sync/pull is 401 without a session', res.status === 401, `status=${res.status}`);
+      const res = await fetch(`http://127.0.0.1:${port}/api/public/trips/MALFORMED`);
+      const body = await res.json();
+      check(
+        'GET /api/public/trips/MALFORMED returns 404 { error: "This link is no longer available" }',
+        res.status === 404 && body.error === 'This link is no longer available',
+        `status=${res.status}`
+      );
     }
 
-    // --- 4. Signup -> push -> pull round-trip -----------------------------
-    const email = `smoke-${Date.now()}@smoke.test`;
+    // --- 3. POST with private fields -> 201 with link + manageToken -------
+    let token = null;
+    let manageToken = null;
     {
-      const res = await fetch(`http://127.0.0.1:${port}/api/auth/sign-up/email`, {
+      const res = await fetch(`http://127.0.0.1:${port}/api/public/trips`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Origin: SMOKE_ORIGIN },
-        body: JSON.stringify({ email, password: SMOKE_PASSWORD, name: 'Smoke Tester' }),
-      });
-      const body = await res.json();
-      const setCookie = res.headers.getSetCookie?.() ?? [];
-      const cookie = setCookie[0]?.split(';')[0];
-      check('signup returns 200 + session cookie + user id',
-        res.status === 200 && !!cookie && !!body.user?.id,
-        `status=${res.status}`);
-
-      const tripId = `smoke-trip-${Date.now()}`;
-      const authed = { 'Content-Type': 'application/json', Origin: SMOKE_ORIGIN, Cookie: cookie };
-
-      const pushRes = await fetch(`http://127.0.0.1:${port}/api/sync`, {
-        method: 'POST',
-        headers: authed,
         body: JSON.stringify({
-          push: {
-            trips: [{ id: tripId, updatedAt: Date.now(), name: 'Smoke Trip' }],
-            activities: [],
-            documents: [],
-            deleted: [],
+          trip: {
+            name: 'Smoke Trip',
+            destination: 'Lisbon, Portugal',
+            startDate: '2027-04-01',
+            endDate: '2027-04-03',
+            notes: 'SECRET-TRIP-NOTE',
+            budget: 9999,
           },
+          activities: [
+            {
+              id: 'a1',
+              title: 'Tram 28',
+              date: '2027-04-02',
+              time: '09:00',
+              location: 'Alfama',
+              category: 'Sightseeing',
+              duration: 60,
+              notes: 'SECRET-ACT-NOTE',
+              cost: 42.5,
+              lat: 38.7,
+              lng: -9.1,
+            },
+          ],
         }),
       });
-      const pushBody = await pushRes.json();
-      check('sync push applies the trip, rejects nothing',
-        pushRes.status === 200 && pushBody.success === true &&
-        pushBody.pushed?.applied?.trips === 1 && (pushBody.pushed?.rejected?.length ?? 0) === 0,
-        `applied=${JSON.stringify(pushBody.pushed?.applied)}`);
+      const body = await res.json();
+      token = body.link?.token ?? null;
+      manageToken = body.manageToken ?? null;
+      check(
+        'POST /api/public/trips returns 201 { link: { token }, path, manageToken }',
+        res.status === 201 && !!token && typeof body.path === 'string' && !!manageToken,
+        `status=${res.status}`
+      );
+    }
 
-      const pullRes = await fetch(`http://127.0.0.1:${port}/api/sync/pull`, { headers: authed });
-      const pullBody = await pullRes.json();
-      check('sync pull returns the pushed trip',
-        pullRes.status === 200 && JSON.stringify(pullBody).includes(tripId),
-        `status=${pullRes.status}`);
+    // --- 4. GET returns allowlisted itinerary, no private leaks -----------
+    if (token) {
+      const res = await fetch(
+        `http://127.0.0.1:${port}/api/public/trips/${encodeURIComponent(token)}`
+      );
+      const text = await res.text();
+      const body = JSON.parse(text);
+      const robots = res.headers.get('x-robots-tag');
+
+      check(
+        'GET /api/public/trips/:token returns 200 with allowlisted itinerary',
+        res.status === 200 && body.trip?.name === 'Smoke Trip' && body.days?.length === 1,
+        `status=${res.status}`
+      );
+      check(
+        'GET sets X-Robots-Tag: noindex, nofollow',
+        robots === 'noindex, nofollow',
+        `x-robots-tag=${robots}`
+      );
+
+      const leaks = ['SECRET', '9999', '42.5', '38.7', 'notes', 'budget', 'cost'].filter(
+        (needle) => text.includes(needle)
+      );
+      check(
+        'GET leaks ZERO private fields (SECRET, 9999, 42.5, 38.7, notes, budget, cost)',
+        leaks.length === 0,
+        leaks.length ? `leaked: ${leaks.join(', ')}` : 'clean'
+      );
+
+      // --- 5. DELETE with wrong manage token -> 404 ------------------------
+      {
+        const res = await fetch(
+          `http://127.0.0.1:${port}/api/public/trips/${encodeURIComponent(token)}`,
+          { method: 'DELETE', headers: { 'X-Manage-Token': 'WRONG-TOKEN' } }
+        );
+        check(
+          'DELETE with X-Manage-Token: WRONG-TOKEN returns 404',
+          res.status === 404,
+          `status=${res.status}`
+        );
+      }
+
+      // --- 6. DELETE with real manage token -> 200 { revoked: true } -------
+      {
+        const res = await fetch(
+          `http://127.0.0.1:${port}/api/public/trips/${encodeURIComponent(token)}`,
+          { method: 'DELETE', headers: { 'X-Manage-Token': manageToken } }
+        );
+        const body = await res.json();
+        check(
+          'DELETE with real X-Manage-Token returns 200 { revoked: true }',
+          res.status === 200 && body.revoked === true,
+          `status=${res.status}`
+        );
+
+        const after = await fetch(
+          `http://127.0.0.1:${port}/api/public/trips/${encodeURIComponent(token)}`
+        );
+        check(
+          'GET after revocation returns 404',
+          after.status === 404,
+          `status=${after.status}`
+        );
+      }
+    } else {
+      check('link token available for follow-up checks', false, 'no token from POST');
     }
   } catch (err) {
     check('smoke completed without unexpected error', false, err.message);

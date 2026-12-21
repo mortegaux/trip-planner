@@ -1,229 +1,305 @@
 /**
- * ShareDialog: trip sharing management (shared-trips V1).
+ * ShareDialog: privacy-first trip sharing hub (zero-account).
  *
- * Owner: full management (member list with role changes and removal, invite
- * creation with optional expiry/use-limit, copyable codes and join links,
- * revocation). Editors and viewers: read-only member list. Native dialog
- * pattern, token-only CSS, server ACL is the real gate.
+ * Three sharing paths:
+ *  1. Safe external link — read-only, allowlisted snapshot published via
+ *     /api/public; no account needed for viewers. Notes, budgets, costs,
+ *     exact coordinates, and documents are never included.
+ *  2. Standard web-app sharing — native share sheet, clipboard text,
+ *     email, and calendar (.ics) export.
+ *  3. Portable editable copy — self-contained URL another Trip Planner
+ *     user can import (costs only when explicitly opted in).
+ *
+ * Native <dialog> pattern, token-only CSS, ESLint react-hooks v7 clean.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTripAccess } from '../hooks/useTripAccess';
-import { isCloudEnabled } from '../utils/cloudConfig';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  createInvite,
-  listInvites,
-  listMembers,
-  removeMember,
-  revokeInvite,
-  setMemberRole,
-  createPublicLink,
-  listPublicLinks,
-  revokePublicLink,
-  type PublicLink,
-  type ShareInvite,
-  type ShareMember,
-  type ShareMembersResponse,
-} from '../utils/sharesClient';
+  Share2,
+  Link2,
+  Copy,
+  Check,
+  QrCode,
+  ExternalLink,
+  Trash2,
+  ShieldCheck,
+  Mail,
+  CalendarPlus,
+  ClipboardCopy,
+  X,
+} from 'lucide-react';
+import type { Trip, Activity } from '../db';
 import { useToast } from '../context/ToastContext';
+import {
+  publishPublicTrip,
+  revokePublicTrip,
+  getSavedPublicLinks,
+  savePublicLink,
+  removeSavedPublicLink,
+  type SavedPublicLink,
+} from '../utils/publicClient';
+import {
+  copyToClipboard,
+  formatItineraryText,
+  buildMailtoUrl,
+  buildPortableShareUrl,
+} from '../utils/shareFormat';
+import { downloadTripICS } from '../utils/exportIcs';
+import { buildQrSvgData } from '../utils/qrCode';
 import './ShareDialog.css';
 
 interface ShareDialogProps {
   open: boolean;
   onClose: () => void;
-  tripId: string;
-  tripName: string;
+  trip: Trip;
+  activities: Activity[];
 }
 
-type LoadState = 'idle' | 'loading' | 'ready' | 'error';
+type ExpiryOption = '7' | '30' | '90' | 'never';
 
-const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, tripId, tripName }) => {
+const PORTABLE_QR_TOKEN = '__portable__';
+
+function isExpired(link: SavedPublicLink): boolean {
+  return link.expiresAt != null && new Date().getTime() > link.expiresAt;
+}
+
+function formatExpiryDate(expiresAt: number): string {
+  try {
+    return new Date(expiresAt).toLocaleDateString(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  } catch {
+    return new Date(expiresAt).toISOString().slice(0, 10);
+  }
+}
+
+/** Inline QR panel: white quiet-zone frame + black modules in every theme. */
+function QrPanel({
+  url,
+  ariaLabel,
+  caption,
+}: {
+  url: string;
+  ariaLabel: string;
+  caption: string;
+}) {
+  const qr = buildQrSvgData(url);
+  if (!qr) return null;
+  return (
+    <div className="share-qr-panel">
+      <div className="share-qr-frame">
+        <svg
+          viewBox={`0 0 ${qr.viewBoxSize} ${qr.viewBoxSize}`}
+          className="share-qr-svg"
+          role="img"
+          aria-label={ariaLabel}
+        >
+          <path d={qr.path} fill="currentColor" />
+        </svg>
+      </div>
+      <p className="share-qr-caption">{caption}</p>
+    </div>
+  );
+}
+
+const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, trip, activities }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const { showToast } = useToast();
-  const { role: yourRole } = useTripAccess(tripId);
-  const isOwner = yourRole === 'owner';
-  const cloudEnabled = isCloudEnabled();
 
-  const [loadState, setLoadState] = useState<LoadState>('idle');
-  const [loadError, setLoadError] = useState('');
-  const [membersData, setMembersData] = useState<ShareMembersResponse | null>(null);
-  const [invites, setInvites] = useState<ShareInvite[]>([]);
-
-  // Invite form state.
-  const [inviteRole, setInviteRole] = useState<'editor' | 'viewer'>('editor');
-  const [expiresInDays, setExpiresInDays] = useState('');
-  const [maxUses, setMaxUses] = useState('');
-  const [formError, setFormError] = useState('');
+  const [savedLinks, setSavedLinks] = useState<SavedPublicLink[]>(
+    () => getSavedPublicLinks(trip.id),
+  );
+  const [expiryOption, setExpiryOption] = useState<ExpiryOption>('30');
   const [busy, setBusy] = useState(false);
+  const [publishError, setPublishError] = useState('');
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [qrToken, setQrToken] = useState<string | null>(null);
+  const [includeCosts, setIncludeCosts] = useState(false);
+  const [portableNote, setPortableNote] = useState('');
 
-  // Public link state (external-share V1, owner only).
-  const [publicLinks, setPublicLinks] = useState<PublicLink[]>([]);
-  const [publicExpiry, setPublicExpiry] = useState('');
-  const [publicError, setPublicError] = useState('');
-
-  const refresh = useCallback(async () => {
-    setLoadState('loading');
-    setLoadError('');
-    const membersRes = await listMembers(tripId);
-    if (!membersRes.ok) {
-      setLoadState('error');
-      setLoadError(membersRes.message);
-      return;
-    }
-    setMembersData(membersRes.data);
-    if (membersRes.data.yourRole === 'owner') {
-      const [invitesRes, linksRes] = await Promise.all([listInvites(tripId), listPublicLinks(tripId)]);
-      setInvites(invitesRes.ok ? invitesRes.data : []);
-      setPublicLinks(linksRes.ok ? linksRes.data : []);
-    }
-    setLoadState('ready');
-  }, [tripId]);
-
-  // Kick off data loading when the dialog opens. A microtask keeps setState
-  // out of the effect body (no cascading renders) and - unlike requestAnimationFrame
-  // - always runs, even on hidden/background pages where rAF is paused.
-  useEffect(() => {
-    if (!open || !cloudEnabled) return;
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (!cancelled) void refresh();
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, cloudEnabled, refresh]);
-
-  // Show/hide the native dialog.
+  // Open/close the native dialog. Refresh the saved-link registry when the
+  // dialog opens; queueMicrotask keeps setState out of the effect body
+  // (react-hooks v7: no synchronous setState in useEffect).
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
+    if (open) {
+      queueMicrotask(() => {
+        setSavedLinks(getSavedPublicLinks(trip.id));
+        setPublishError('');
+        setPortableNote('');
+        setQrToken(null);
+      });
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
       dialog.close();
     }
-  }, [open]);
+  }, [open, trip.id]);
 
-  // Form state resets when the dialog closes (Esc, Cancel, or parent toggle).
-  const handleClose = () => {
-    setFormError('');
-    setExpiresInDays('');
-    setMaxUses('');
-    setPublicExpiry('');
-    setPublicError('');
+  function handleClose() {
     onClose();
-  };
+  }
 
-  const copy = async (text: string, label: string) => {
+  const activeLinks = useMemo(
+    () =>
+      [...savedLinks]
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .filter(link => !isExpired(link)),
+    [savedLinks],
+  );
+
+  const primaryActiveUrl = useMemo(() => {
+    const first = activeLinks[0];
+    if (!first) return null;
+    return `${window.location.origin}${first.path}`;
+  }, [activeLinks]);
+
+  const mailtoHref = useMemo(
+    () => buildMailtoUrl(trip, activities, primaryActiveUrl ?? undefined),
+    [trip, activities, primaryActiveUrl],
+  );
+
+  const portable = useMemo(
+    () => buildPortableShareUrl(trip, activities, { includeCosts }),
+    [trip, activities, includeCosts],
+  );
+
+  const portableQr = useMemo(
+    () => (qrToken === PORTABLE_QR_TOKEN ? buildQrSvgData(portable.url) : null),
+    [qrToken, portable.url],
+  );
+
+  const canNativeShare =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  const sortedLinks = useMemo(
+    () => [...savedLinks].sort((a, b) => b.createdAt - a.createdAt),
+    [savedLinks],
+  );
+
+  // ---- Safe external link ----------------------------------------------
+
+  async function handleCreateLink(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setPublishError('');
     try {
-      await navigator.clipboard.writeText(text);
-      showToast(`${label} copied`);
-    } catch {
-      showToast(`Copy failed - select and copy manually`);
+      const res = await publishPublicTrip({
+        trip: {
+          name: trip.name,
+          destination: trip.destination,
+          startDate: trip.startDate,
+          endDate: trip.endDate,
+        },
+        activities: activities.map(a => ({
+          title: a.title,
+          date: a.date,
+          time: a.time,
+          location: a.location,
+          category: a.category,
+          duration: a.duration ?? null,
+        })),
+        expiresInDays: expiryOption === 'never' ? null : Number(expiryOption),
+      });
+      if (res.ok) {
+        const updated = savePublicLink({ ...res.data, tripId: trip.id });
+        setSavedLinks(updated);
+        showToast('Safe link created!');
+      } else {
+        setPublishError(res.message);
+      }
+    } finally {
+      setBusy(false);
     }
-  };
+  }
 
-  const handleCreateInvite = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError('');
-    const days = expiresInDays.trim() === '' ? undefined : Number(expiresInDays);
-    const uses = maxUses.trim() === '' ? undefined : Number(maxUses);
-    if (days !== undefined && (!Number.isInteger(days) || days < 1)) {
-      setFormError('Expiry must be a whole number of days (1 or more).');
-      return;
-    }
-    if (uses !== undefined && (!Number.isInteger(uses) || uses < 1)) {
-      setFormError('Use limit must be a whole number (1 or more).');
-      return;
-    }
-    setBusy(true);
-    const res = await createInvite(tripId, { role: inviteRole, expiresInDays: days, maxUses: uses });
-    setBusy(false);
-    if (!res.ok) {
-      setFormError(res.message);
-      return;
-    }
-    showToast('Invite code created');
-    void refresh();
-  };
-
-  const handleRevoke = async (invite: ShareInvite) => {
-    setBusy(true);
-    const res = await revokeInvite(tripId, invite.code);
-    setBusy(false);
-    if (!res.ok) {
+  async function handleRevoke(link: SavedPublicLink) {
+    const res = await revokePublicTrip(link.token, link.manageToken);
+    if (res.ok || res.status === 404) {
+      setSavedLinks(removeSavedPublicLink(trip.id, link.token));
+      setQrToken(current => (current === link.token ? null : current));
+      showToast('Link revoked');
+    } else {
       showToast(res.message);
+    }
+  }
+
+  // ---- Copy helpers ------------------------------------------------------
+
+  function flashCopied(key: string) {
+    setCopiedKey(key);
+    window.setTimeout(() => {
+      setCopiedKey(current => (current === key ? null : current));
+    }, 2000);
+  }
+
+  async function handleCopyText(text: string, key: string, toastMessage: string) {
+    const ok = await copyToClipboard(text);
+    if (ok) {
+      flashCopied(key);
+      showToast(toastMessage);
+    } else {
+      showToast('Could not copy — please copy manually.');
+    }
+  }
+
+  // ---- Share methods -----------------------------------------------------
+
+  async function handleNativeShare() {
+    try {
+      await navigator.share({
+        title: trip.name,
+        text: formatItineraryText(trip, activities),
+        ...(primaryActiveUrl ? { url: primaryActiveUrl } : {}),
+      });
+    } catch (err) {
+      // User dismissed the share sheet: ignore AbortError silently.
+      if (err instanceof Error && err.name === 'AbortError') return;
+    }
+  }
+
+  function handleCopyItinerary() {
+    void handleCopyText(
+      formatItineraryText(trip, activities, primaryActiveUrl ?? undefined),
+      'itinerary',
+      'Itinerary text copied!',
+    );
+  }
+
+  function handleDownloadIcs() {
+    downloadTripICS(trip, activities);
+    showToast('Calendar file downloaded!');
+  }
+
+  // ---- Portable copy -----------------------------------------------------
+
+  function handleCopyPortable() {
+    if (portable.tooLarge) {
+      setPortableNote('Trip is too large for a URL — use Export JSON or ZIP instead.');
       return;
     }
-    showToast('Invite revoked');
-    void refresh();
-  };
+    void handleCopyText(portable.url, 'portable', 'Importable link copied!');
+  }
 
-  const handleRoleChange = async (member: ShareMember, role: 'editor' | 'viewer') => {
-    setBusy(true);
-    const res = await setMemberRole(tripId, member.id, role);
-    setBusy(false);
-    if (!res.ok) {
-      showToast(res.message);
+  function handleTogglePortableQr() {
+    if (qrToken === PORTABLE_QR_TOKEN) {
+      setQrToken(null);
       return;
     }
-    showToast('Role updated');
-    void refresh();
-  };
-
-  const handleRemove = async (member: ShareMember) => {
-    setBusy(true);
-    const res = await removeMember(tripId, member.id);
-    setBusy(false);
-    if (!res.ok) {
-      showToast(res.message);
+    if (buildQrSvgData(portable.url) == null) {
+      setPortableNote(
+        'This trip has too many details for a QR code — copy the link or use a Safe External Link above.',
+      );
+      setQrToken(null);
       return;
     }
-    showToast(`${member.name || member.email} removed`);
-    void refresh();
-  };
-
-  const handleCreatePublicLink = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPublicError('');
-    const days = publicExpiry.trim() === '' ? undefined : Number(publicExpiry);
-    if (days !== undefined && (!Number.isInteger(days) || days < 1 || days > 365)) {
-      setPublicError('Expiry must be a whole number of days (1-365).');
-      return;
-    }
-    setBusy(true);
-    const res = await createPublicLink(tripId, { expiresInDays: days });
-    setBusy(false);
-    if (!res.ok) {
-      setPublicError(res.message);
-      return;
-    }
-    showToast('Public link created');
-    void refresh();
-  };
-
-  const handleRevokePublicLink = async (link: PublicLink) => {
-    setBusy(true);
-    const res = await revokePublicLink(link.token);
-    setBusy(false);
-    if (!res.ok) {
-      showToast(res.message);
-      return;
-    }
-    showToast('Public link revoked');
-    void refresh();
-  };
-
-  const joinLink = (invite: ShareInvite) => `${window.location.origin}/?join=${encodeURIComponent(invite.code)}`;
-
-  const publicLinkUrl = (link: PublicLink) =>
-    `${window.location.origin}/view/${encodeURIComponent(link.token)}`;
-
-  const publicLinkState = (link: PublicLink): 'active' | 'expired' | 'revoked' => {
-    if (link.revokedAt != null) return 'revoked';
-    // new Date() (not Date.now) matches the codebase's render-time pattern.
-    if (link.expiresAt != null && link.expiresAt <= new Date().getTime()) return 'expired';
-    return 'active';
-  };
+    setPortableNote('');
+    setQrToken(PORTABLE_QR_TOKEN);
+  }
 
   return (
     <dialog
@@ -232,267 +308,231 @@ const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, tripId, tripNa
       aria-labelledby="share-dialog-title"
       onClose={handleClose}
     >
-      <h3 id="share-dialog-title">Share "{tripName}"</h3>
+      <div className="share-dialog-header">
+        <h3 id="share-dialog-title">Share "{trip.name}"</h3>
+        <button
+          type="button"
+          className="share-close-icon"
+          onClick={() => dialogRef.current?.close()}
+          aria-label="Close"
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
+      </div>
 
-      {!cloudEnabled ? (
-        <p className="share-note" role="status">
-          Trip sharing needs a sync server. Add one in Settings, then reopen this
-          dialog.
-        </p>
-      ) : loadState === 'error' ? (
-        <p className="share-error" role="alert">{loadError}</p>
-      ) : loadState === 'loading' || !membersData ? (
-        <p className="share-note" role="status">Loading members...</p>
-      ) : (
-        <>
-          <section className="share-section" aria-labelledby="share-members-label">
-            <h4 id="share-members-label" className="share-section-title">Members</h4>
-            <ul className="share-member-list">
-              {membersData.owner && (
-                <li className="share-member-row">
-                  <span className="share-member-info">
-                    <span className="share-member-name">
-                      {membersData.owner.name || membersData.owner.email}
-                    </span>
-                    <span className="share-member-email">{membersData.owner.email}</span>
+      {/* ---- Section 1: Safe external link ---- */}
+      <section aria-labelledby="share-safe-link-label">
+        <h4 id="share-safe-link-label">Safe External Link</h4>
+        <div className="share-privacy-banner">
+          <ShieldCheck size={16} aria-hidden="true" />
+          <span>
+            Read-only itinerary link — no account needed. Notes, budgets,
+            costs, exact coordinates, and documents are never shared.
+          </span>
+        </div>
+        <form className="share-create-form" onSubmit={handleCreateLink}>
+          <div className="share-create-field">
+            <label htmlFor="share-expiry">Link expiration</label>
+            <select
+              id="share-expiry"
+              value={expiryOption}
+              disabled={busy}
+              onChange={(e) => setExpiryOption(e.target.value as ExpiryOption)}
+            >
+              <option value="7">7 days</option>
+              <option value="30">30 days</option>
+              <option value="90">90 days</option>
+              <option value="never">Never expires</option>
+            </select>
+          </div>
+          <button type="submit" className="btn-share-primary" disabled={busy}>
+            <Link2 size={15} aria-hidden="true" /> {busy ? 'Creating…' : 'Create safe link'}
+          </button>
+        </form>
+        {publishError && (
+          <p className="share-error" role="alert">
+            {publishError}
+          </p>
+        )}
+        {sortedLinks.length > 0 && (
+          <ul className="share-link-list">
+            {sortedLinks.map(link => {
+              const fullUrl = `${window.location.origin}${link.path}`;
+              const expired = isExpired(link);
+              return (
+                <li key={link.token} className="share-link-card">
+                  <span className="share-link-url" title={fullUrl}>
+                    {fullUrl}
                   </span>
-                  <span className="role-badge role-badge--owner">Owner</span>
-                </li>
-              )}
-              {membersData.members.map((member) => (
-                <li key={member.id} className="share-member-row">
-                  <span className="share-member-info">
-                    <span className="share-member-name">
-                      {member.name || member.email}
-                    </span>
-                    <span className="share-member-email">{member.email}</span>
+                  <span className={`share-status-pill${expired ? ' share-status-pill--expired' : ''}`}>
+                    {expired
+                      ? 'Expired'
+                      : link.expiresAt != null
+                        ? `Expires ${formatExpiryDate(link.expiresAt)}`
+                        : 'Active'}
                   </span>
-                  {isOwner ? (
-                    <span className="share-member-controls">
-                      <label className="sr-only" htmlFor={`role-${member.id}`}>
-                        Role for {member.name || member.email}
-                      </label>
-                      <select
-                        id={`role-${member.id}`}
-                        className="role-select"
-                        value={member.role || 'viewer'}
-                        disabled={busy}
-                        onChange={(e) =>
-                          void handleRoleChange(member, e.target.value as 'editor' | 'viewer')
-                        }
+                  <div className="share-link-actions">
+                    <button
+                      type="button"
+                      className="share-chip-btn"
+                      disabled={expired}
+                      onClick={() =>
+                        void handleCopyText(fullUrl, `link-${link.token}`, 'Safe link copied!')
+                      }
+                    >
+                      {copiedKey === `link-${link.token}` ? (
+                        <Check size={14} aria-hidden="true" />
+                      ) : (
+                        <Copy size={14} aria-hidden="true" />
+                      )}
+                      Copy link
+                    </button>
+                    <button
+                      type="button"
+                      className="share-chip-btn"
+                      aria-expanded={qrToken === link.token}
+                      onClick={() =>
+                        setQrToken(current => (current === link.token ? null : link.token))
+                      }
+                    >
+                      <QrCode size={14} aria-hidden="true" />
+                      {qrToken === link.token ? 'Hide QR code' : 'QR code'}
+                    </button>
+                    {!expired && (
+                      <a
+                        href={link.path}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="share-chip-btn"
                       >
-                        <option value="editor">Can edit</option>
-                        <option value="viewer">Can view</option>
-                      </select>
-                      <button
-                        type="button"
-                        className="member-remove-btn"
-                        disabled={busy}
-                        aria-label={`Remove ${member.name || member.email} from trip`}
-                        onClick={() => void handleRemove(member)}
-                      >
-                        Remove
-                      </button>
-                    </span>
-                  ) : (
-                    <span className={`role-badge role-badge--${member.role === 'editor' ? 'editor' : 'viewer'}`}>
-                      {member.role === 'editor' ? 'Can edit' : 'Can view'}
-                    </span>
+                        <ExternalLink size={14} aria-hidden="true" /> Open
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      className="share-chip-btn share-chip-btn--danger"
+                      onClick={() => void handleRevoke(link)}
+                    >
+                      <Trash2 size={14} aria-hidden="true" /> Revoke
+                    </button>
+                  </div>
+                  {qrToken === link.token && (
+                    <QrPanel
+                      url={fullUrl}
+                      ariaLabel={`QR code for ${trip.name} safe share link`}
+                      caption="Scan with a phone camera to open the read-only itinerary."
+                    />
                   )}
                 </li>
-              ))}
-            </ul>
-            {!isOwner && (
-              <p className="share-hint">Only the trip owner can change members and invites.</p>
-            )}
-          </section>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
-          {isOwner && (
-            <>
-            <section className="share-section" aria-labelledby="share-invites-label">
-              <h4 id="share-invites-label" className="share-section-title">Invite codes</h4>
-              <form className="share-invite-form" onSubmit={handleCreateInvite}>
-                <div className="share-invite-fields">
-                  <div className="form-group">
-                    <label htmlFor="invite-role">Role</label>
-                    <select
-                      id="invite-role"
-                      value={inviteRole}
-                      disabled={busy}
-                      onChange={(e) => setInviteRole(e.target.value as 'editor' | 'viewer')}
-                    >
-                      <option value="editor">Can edit</option>
-                      <option value="viewer">Can view</option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label htmlFor="invite-expiry">Expires in (days, optional)</label>
-                    <input
-                      id="invite-expiry"
-                      type="number"
-                      inputMode="numeric"
-                      placeholder="Never"
-                      value={expiresInDays}
-                      disabled={busy}
-                      onChange={(e) => setExpiresInDays(e.target.value)}
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label htmlFor="invite-uses">Max uses (optional)</label>
-                    <input
-                      id="invite-uses"
-                      type="number"
-                      inputMode="numeric"
-                      placeholder="1"
-                      value={maxUses}
-                      disabled={busy}
-                      onChange={(e) => setMaxUses(e.target.value)}
-                    />
-                  </div>
-                  <button type="submit" className="btn-invite" disabled={busy}>
-                    Create invite
-                  </button>
-                </div>
-                {formError && (
-                  <p className="share-error" role="alert">{formError}</p>
-                )}
-              </form>
-
-              {invites.length > 0 && (
-                <ul className="share-invite-list">
-                  {invites.map((invite) => (
-                    <li key={invite.code} className="share-invite-row">
-                      <span className="share-invite-meta">
-                        <code className="invite-code">{invite.code}</code>
-                        <span className="invite-details">
-                          {invite.role === 'editor' ? 'Can edit' : 'Can view'}
-                          {' - '}
-                          {invite.uses}/{invite.maxUses} used
-                          {invite.expiresAt
-                            ? ` - expires ${new Date(invite.expiresAt).toLocaleDateString()}`
-                            : ''}
-                        </span>
-                      </span>
-                      <span className="share-invite-actions">
-                        <button
-                          type="button"
-                          className="btn-invite-action"
-                          disabled={busy}
-                          onClick={() => void copy(invite.code, 'Invite code')}
-                        >
-                          Copy code
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-invite-action"
-                          disabled={busy}
-                          onClick={() => void copy(joinLink(invite), 'Join link')}
-                        >
-                          Copy link
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-invite-action btn-invite-revoke"
-                          disabled={busy}
-                          onClick={() => void handleRevoke(invite)}
-                        >
-                          Revoke
-                        </button>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className="share-hint">
-                Share a code with someone who has an account here. They enter it
-                under "Join trip" on their trips page.
-              </p>
-            </section>
-
-            <section className="share-section" aria-labelledby="share-public-label">
-              <h4 id="share-public-label" className="share-section-title">Public link</h4>
-              <p className="share-note">
-                A read-only link anyone can open - no account needed. Shows the
-                itinerary only: no notes, costs, or documents.
-              </p>
-
-              <form className="share-invite-form" onSubmit={handleCreatePublicLink}>
-                <div className="share-invite-fields">
-                  <div className="form-group">
-                    <label htmlFor="public-expiry">Auto-expire after (days, optional)</label>
-                    <input
-                      id="public-expiry"
-                      type="number"
-                      inputMode="numeric"
-                      placeholder="Never"
-                      value={publicExpiry}
-                      disabled={busy}
-                      onChange={(e) => setPublicExpiry(e.target.value)}
-                    />
-                  </div>
-                  <button type="submit" className="btn-invite" disabled={busy}>
-                    Create link
-                  </button>
-                </div>
-                {publicError && (
-                  <p className="share-error" role="alert">{publicError}</p>
-                )}
-              </form>
-
-              {publicLinks.length > 0 && (
-                <ul className="share-invite-list">
-                  {publicLinks.map((link) => {
-                    const state = publicLinkState(link);
-                    return (
-                      <li key={link.token} className="share-invite-row">
-                        <span className="share-invite-meta">
-                          <code className="invite-code">{link.token}</code>
-                          <span className="invite-details">
-                            {state === 'revoked'
-                              ? 'Revoked'
-                              : state === 'expired'
-                                ? `Expired ${new Date(link.expiresAt as number).toLocaleDateString()}`
-                                : link.expiresAt != null
-                                  ? `Expires ${new Date(link.expiresAt).toLocaleDateString()}`
-                                  : 'Active'}
-                          </span>
-                        </span>
-                        <span className="share-invite-actions">
-                          {state === 'active' && (
-                            <button
-                              type="button"
-                              className="btn-invite-action"
-                              disabled={busy}
-                              onClick={() => void copy(publicLinkUrl(link), 'Public link')}
-                            >
-                              Copy link
-                            </button>
-                          )}
-                          {state !== 'revoked' && (
-                            <button
-                              type="button"
-                              className="btn-invite-action btn-invite-revoke"
-                              disabled={busy}
-                              onClick={() => void handleRevokePublicLink(link)}
-                            >
-                              Revoke
-                            </button>
-                          )}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-            </>
+      {/* ---- Section 2: Share via ---- */}
+      <section aria-labelledby="share-methods-label">
+        <h4 id="share-methods-label">Share Via</h4>
+        <div className="share-method-grid">
+          {canNativeShare && (
+            <button
+              type="button"
+              className="share-method-card"
+              onClick={() => void handleNativeShare()}
+            >
+              <Share2 size={18} aria-hidden="true" />
+              <span className="share-method-text">
+                <span className="share-method-title">Share…</span>
+                <span className="share-method-sub">Messages, AirDrop &amp; apps</span>
+              </span>
+            </button>
           )}
-        </>
-      )}
+          <button type="button" className="share-method-card" onClick={handleCopyItinerary}>
+            {copiedKey === 'itinerary' ? (
+              <Check size={18} aria-hidden="true" />
+            ) : (
+              <ClipboardCopy size={18} aria-hidden="true" />
+            )}
+            <span className="share-method-text">
+              <span className="share-method-title">Copy Itinerary</span>
+              <span className="share-method-sub">WhatsApp, Messages, Slack</span>
+            </span>
+          </button>
+          <a href={mailtoHref} className="share-method-card">
+            <Mail size={18} aria-hidden="true" />
+            <span className="share-method-text">
+              <span className="share-method-title">Email Itinerary</span>
+              <span className="share-method-sub">Open in your mail app</span>
+            </span>
+          </a>
+          <button type="button" className="share-method-card" onClick={handleDownloadIcs}>
+            <CalendarPlus size={18} aria-hidden="true" />
+            <span className="share-method-text">
+              <span className="share-method-title">Calendar (.ics)</span>
+              <span className="share-method-sub">Apple, Google &amp; Outlook</span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      {/* ---- Section 3: Portable editable copy ---- */}
+      <section aria-labelledby="share-portable-label">
+        <h4 id="share-portable-label">Send an Editable Copy</h4>
+        <p className="share-note">
+          Create a self-contained link so another Trip Planner user can import
+          their own editable copy. Works even offline.
+        </p>
+        <label className="share-checkbox">
+          <input
+            type="checkbox"
+            checked={includeCosts}
+            onChange={(e) => {
+              setIncludeCosts(e.target.checked);
+              setPortableNote('');
+            }}
+          />
+          <span>Include budget &amp; activity costs</span>
+        </label>
+        <div className="share-portable-actions">
+          <button type="button" className="share-secondary-btn" onClick={handleCopyPortable}>
+            {copiedKey === 'portable' ? (
+              <Check size={14} aria-hidden="true" />
+            ) : (
+              <Copy size={14} aria-hidden="true" />
+            )}
+            Copy importable link
+          </button>
+          <button
+            type="button"
+            className="share-secondary-btn"
+            aria-expanded={qrToken === PORTABLE_QR_TOKEN}
+            onClick={handleTogglePortableQr}
+          >
+            <QrCode size={14} aria-hidden="true" />{' '}
+            {qrToken === PORTABLE_QR_TOKEN ? 'Hide QR code' : 'Show QR code'}
+          </button>
+        </div>
+        {portableNote && (
+          <p className="share-hint" role="status">
+            {portableNote}
+          </p>
+        )}
+        {qrToken === PORTABLE_QR_TOKEN && portableQr && (
+          <QrPanel
+            url={portable.url}
+            ariaLabel={`QR code to import ${trip.name}`}
+            caption="Scan to import an editable copy of this trip."
+          />
+        )}
+      </section>
 
       <div className="share-actions">
-        <button type="button" className="share-close" onClick={() => dialogRef.current?.close()}>
-          Close
+        <button
+          type="button"
+          className="share-close"
+          onClick={() => dialogRef.current?.close()}
+        >
+          Done
         </button>
       </div>
     </dialog>

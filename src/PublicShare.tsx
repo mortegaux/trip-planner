@@ -9,10 +9,13 @@
  */
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { CalendarPlus, ClipboardCopy, Printer, Check } from 'lucide-react';
 import { fetchPublicTrip, type PublicTripResponse } from './utils/publicClient';
 import { parseLocalDate } from './utils/dates';
 import { THEMES } from './context/ThemeContext';
 import { themeStorageKey } from './utils/themeStorage';
+import { downloadTripICS } from './utils/exportIcs';
+import { copyToClipboard, formatItineraryText } from './utils/shareFormat';
 import './PublicShare.css';
 
 type PageState =
@@ -45,6 +48,7 @@ const PublicSharePage: React.FC = () => {
       ? { status: 'loading' }
       : { status: 'error', message: 'This link is not valid.' }
   );
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,6 +101,23 @@ const PublicSharePage: React.FC = () => {
 
   const { trip, days } = state.data;
   const totalActivities = days.reduce((sum, day) => sum + day.activities.length, 0);
+  const flatActivities = days.flatMap(d => d.activities);
+
+  const handleAddToCalendar = () => {
+    downloadTripICS(trip, flatActivities);
+  };
+
+  const handleCopyItinerary = async () => {
+    const ok = await copyToClipboard(formatItineraryText(trip, flatActivities, window.location.href));
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
 
   return (
     <div className="public-share-page">
@@ -107,6 +128,20 @@ const PublicSharePage: React.FC = () => {
         {(trip.startDate || trip.endDate) && (
           <p className="public-share-dates">{formatRange(trip.startDate, trip.endDate)}</p>
         )}
+        <div className="public-share-actions">
+          <button type="button" className="public-share-action-btn" onClick={handleAddToCalendar}>
+            <CalendarPlus size={15} aria-hidden="true" />
+            Add to Calendar (.ics)
+          </button>
+          <button type="button" className="public-share-action-btn" onClick={handleCopyItinerary}>
+            {copied ? <Check size={15} aria-hidden="true" /> : <ClipboardCopy size={15} aria-hidden="true" />}
+            {copied ? 'Copied!' : 'Copy Itinerary'}
+          </button>
+          <button type="button" className="public-share-action-btn" onClick={handlePrint}>
+            <Printer size={15} aria-hidden="true" />
+            Print
+          </button>
+        </div>
       </header>
 
       <main className="public-share-main" aria-label={`${trip.name} itinerary`}>

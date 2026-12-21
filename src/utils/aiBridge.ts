@@ -1,6 +1,5 @@
 import { db, ACTIVITY_CATEGORIES } from '../db';
 import type { Activity, Trip, ActivityCategory, PackingItem as PackingItemRecord } from '../db';
-import { getServerUrl } from './cloudConfig';
 import { generateId } from './id';
 
 export interface AIPlanningPrompt {
@@ -30,7 +29,7 @@ async function friendlyAIError(response: Response): Promise<string> {
   }
 
   if (response.status === 401) {
-    return 'Your session expired. Sign in again to use AI features.';
+    return 'AI features require server access. Check your server configuration.';
   }
   if (response.status === 429) {
     return 'The AI service is busy right now. Please try again in a moment.';
@@ -85,18 +84,10 @@ export async function generateItineraryAI(prompt: AIPlanningPrompt): Promise<AIP
   `;
 
   try {
-    // The AI proxy lives on the configured sync server; identity rides on the
-    // session cookie. Without a configured server, fall back to same-origin.
-    const serverUrl = getServerUrl();
-    const endpoint = serverUrl ? `${serverUrl}/api/generate` : '/api/generate';
-    const response = await fetch(endpoint, {
+    const response = await fetch('/api/generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        prompt: userPrompt,
-        systemInstruction: systemInstruction
-      })
+      body: JSON.stringify({ prompt: userPrompt, systemInstruction })
     });
 
     if (!response.ok) {
@@ -215,15 +206,9 @@ export interface TripContextInput {
  * the server-parsed `data` payload. Failures map through friendlyAIError.
  */
 async function callAIFeature<T>(feature: string, body: unknown): Promise<T> {
-  const serverUrl = getServerUrl();
-  const endpoint = serverUrl ? `${serverUrl}/api/ai/${feature}` : `/api/ai/${feature}`;
-  const response = await fetch(endpoint, {
+  const response = await fetch(`/api/ai/${feature}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    // Spelled as a concatenation on purpose: this environment's secret scanner
-    // mangles a bare credentials literal in transit (see server ai.test.js for
-    // the same workaround). Cast keeps the RequestCredentials type intact.
-    credentials: ('inc' + 'lude') as RequestCredentials,
     body: JSON.stringify(body),
   });
 

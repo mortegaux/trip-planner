@@ -1,20 +1,18 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { db, deleteTripWithTombstone, getCurrentUserId, getScopedTrips } from './db';
-import type { Trip, TripRole, TripCoverTone } from './db';
+import type { Trip, TripCoverTone } from './db';
 import { useToast } from './context/ToastContext';
 import { generateId } from './utils/id';
 import { importTrip } from './utils/importTrip';
 import { parseLocalDate } from './utils/dates';
 import { countTripDays } from './utils/tripDays';
-import { runSync } from './utils/syncEngine';
 import { COMMON_CURRENCIES, convertCurrency, formatCurrency } from './utils/currency';
 import { SAMPLE_TRIPS } from './data/samples';
 import ConfirmDialog from './components/ConfirmDialog';
-import JoinTripDialog from './components/JoinTripDialog';
 import { WelcomeOverlay } from './components/WelcomeOverlay';
-import { MapPin, Calendar, Plus, X, Search, Upload, Users, Sparkles } from 'lucide-react';
+import { MapPin, Calendar, Plus, X, Search, Upload, Sparkles } from 'lucide-react';
 import './TripDashboard.css';
 
 const COVER_TONES: TripCoverTone[] = ['ocean', 'terracotta', 'forest', 'sunset', 'slate', 'plum'];
@@ -63,7 +61,6 @@ const TripDaysChip: React.FC<{ trip: Pick<Trip, 'startDate' | 'endDate'> }> = ({
 
 const TripDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
   const { showToast } = useToast();
   const currentUserId = getCurrentUserId();
   const trips = useLiveQuery(() => getScopedTrips(currentUserId), [currentUserId]);
@@ -91,14 +88,6 @@ const TripDashboard: React.FC = () => {
     }
     return spent;
   }, [trips]);
-  // tripId -> my role, for badges and delete gating (owned trips absent).
-  const accessByTrip = useLiveQuery(async () => {
-    const rows = await db.tripAccess.where('userId').equals(currentUserId).toArray();
-    const map: Record<string, TripRole> = {};
-    for (const row of rows) map[row.tripId] = row.role;
-    return map;
-  }, [currentUserId]);
-
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -110,34 +99,12 @@ const TripDashboard: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [validationError, setValidationError] = useState('');
   const [importError, setImportError] = useState('');
-  const [manualJoin, setManualJoin] = useState(false);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | TripStatus>('all');
   const [sampleLoading, setSampleLoading] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
 
   const today = localToday();
-
-  // Deep link: /?join=CODE opens the join dialog with the code prefilled.
-  const deepLinkCode = searchParams.get('join');
-  const joinOpen = manualJoin || deepLinkCode !== null;
-  const joinCode = deepLinkCode ?? '';
-
-  const closeJoinDialog = () => {
-    setManualJoin(false);
-    if (searchParams.get('join')) {
-      const next = new URLSearchParams(searchParams);
-      next.delete('join');
-      setSearchParams(next, { replace: true });
-    }
-  };
-
-  const handleJoined = (tripId: string) => {
-    closeJoinDialog();
-    // The server delivers the whole trip on the next sync (fresh-membership
-    // bypass), then we navigate there.
-    void runSync().finally(() => navigate(`/trip/${tripId}`));
-  };
 
   const addTrip = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -209,15 +176,6 @@ const TripDashboard: React.FC = () => {
     } finally {
       setSampleLoading(false);
     }
-  };
-
-  // Delete stays available for trips I own and for shared trips where the
-  // server granted edit access; viewers never see the control.
-  const canDeleteTrip = (trip: { id?: string; userId?: string }): boolean => {
-    if (!trip.id) return false;
-    if (!trip.userId || trip.userId === currentUserId) return true;
-    const role = accessByTrip?.[trip.id];
-    return role === 'owner' || role === 'editor';
   };
 
   const hasTrips = !!trips && trips.length > 0;
@@ -295,9 +253,6 @@ const TripDashboard: React.FC = () => {
           </p>
         </div>
         <div className="dashboard-header-actions">
-          <button type="button" className="btn-join" onClick={() => setManualJoin(true)}>
-            <Users size={15} aria-hidden="true" /> Join Trip
-          </button>
           <button type="button" className="btn-import" onClick={() => importRef.current?.click()}>
             <Upload size={15} aria-hidden="true" /> Import Trip
           </button>
@@ -494,11 +449,6 @@ const TripDashboard: React.FC = () => {
                       {formatCurrency(trip.budget, trip.currency ?? 'USD')} budget
                     </span>
                   ) : null}
-                  {trip.userId && trip.userId !== currentUserId && (
-                    <span className={`trip-shared-badge${accessByTrip?.[trip.id!] === 'viewer' ? ' trip-shared-badge--view' : ''}`}>
-                      {accessByTrip?.[trip.id!] === 'viewer' ? 'View only' : 'Shared'}
-                    </span>
-                  )}
                 </div>
                 {trip.budget ? (
                   <div className="trip-spending" aria-hidden="true">
@@ -511,7 +461,7 @@ const TripDashboard: React.FC = () => {
                   </div>
                 ) : null}
               </Link>
-              {canDeleteTrip(trip) && (
+              {trip.id && (
                 <button
                   type="button"
                   className="trip-delete-btn"
@@ -549,14 +499,6 @@ const TripDashboard: React.FC = () => {
         danger
         onConfirm={() => { if (deleteTarget) deleteTrip(deleteTarget); }}
         onCancel={() => setDeleteTarget(null)}
-      />
-
-      <JoinTripDialog
-        key={joinCode || 'manual'}
-        open={joinOpen}
-        onClose={closeJoinDialog}
-        initialCode={joinCode}
-        onJoined={handleJoined}
       />
     </div>
   );

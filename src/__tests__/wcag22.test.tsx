@@ -4,8 +4,6 @@
  * Covers the criteria axe/jsdom cannot fully verify on their own:
  *  - 2.5.7 Dragging Movements: itinerary reorder has a keyboard alternative
  *    that is focusable, instructed, and announced.
- *  - 3.3.8 Accessible Authentication (Min): the auth form uses password-
- *    manager-friendly tokens, labelled fields, and no cognitive challenge.
  *  - 3.3.7 Redundant Entry: quick-add pre-fills the day, and no flow asks
  *    for information the user already provided.
  *
@@ -15,27 +13,11 @@
  * help) passes by absence: the app ships no help mechanism; if one is added
  * it must appear in a consistent place on every page.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import DayTimeline from '../components/DayTimeline';
 import ActivityForm from '../components/ActivityForm';
-import AccountDialog from '../components/AccountDialog';
-import { ToastProvider } from '../context/ToastContext';
-import { db } from '../db';
 import type { Activity } from '../db';
-import { clearServerUrl, setServerUrl } from '../utils/cloudConfig';
-import * as authClient from '../utils/authClient';
-
-vi.mock('../utils/authClient', () => ({
-  getSession: vi.fn(),
-  signInWithEmail: vi.fn(),
-  signUpWithEmail: vi.fn(),
-  signOut: vi.fn(),
-  resetSignedOut: vi.fn(),
-  resetAuthClient: vi.fn(),
-}));
-const mocked = vi.mocked(authClient);
 
 afterEach(() => {
   cleanup();
@@ -105,7 +87,7 @@ describe('2.5.7 Dragging Movements (itinerary reorder)', () => {
     // dnd-kit announces the lift through its assertive live region.
     await waitFor(() => {
       const announced = [...document.querySelectorAll('[aria-live]')]
-        .map((el) => el.textContent?.trim() ?? '')
+        .map((el) => el.textContent ?? '')
         .join(' ');
       expect(announced).toMatch(/lift|drag|pick/i);
     });
@@ -115,69 +97,6 @@ describe('2.5.7 Dragging Movements (itinerary reorder)', () => {
     // so yield a macrotask first.
     await new Promise((resolve) => setTimeout(resolve, 0));
     fireEvent.keyDown(document, { key: ' ', code: 'Space' });
-  });
-});
-
-/* ------------------------------------------------------------------ */
-/* 3.3.8 Accessible Authentication (Min)                              */
-/* ------------------------------------------------------------------ */
-
-describe('3.3.8 Accessible Authentication (account dialog)', () => {
-  beforeEach(async () => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    clearServerUrl();
-    await db.trips.clear();
-    mocked.getSession.mockResolvedValue(null);
-    setServerUrl('https://trip.example.com');
-  });
-
-  const renderDialog = () =>
-    render(
-      <ToastProvider>
-        <AccountDialog open onClose={vi.fn()} />
-      </ToastProvider>,
-    );
-
-  it('sign-in fields are labelled with password-manager autocomplete tokens', async () => {
-    renderDialog();
-    const email = await screen.findByLabelText('Email');
-    const password = screen.getByLabelText('Password');
-    expect(email).toHaveAttribute('type', 'email');
-    expect(email).toHaveAttribute('autocomplete', 'email');
-    expect(password).toHaveAttribute('type', 'password');
-    expect(password).toHaveAttribute('autocomplete', 'current-password');
-  });
-
-  it('sign-up switches the password token to new-password and labels name', async () => {
-    const user = userEvent.setup();
-    renderDialog();
-    await screen.findByLabelText('Email');
-
-    await user.click(screen.getByRole('tab', { name: /create account/i }));
-    const password = screen.getByLabelText('Password');
-    expect(password).toHaveAttribute('autocomplete', 'new-password');
-    const name = screen.getByLabelText('Name');
-    expect(name).toHaveAttribute('autocomplete', 'name');
-  });
-
-  it('requires no cognitive-function test (no challenge inputs)', async () => {
-    renderDialog();
-    await screen.findByLabelText('Email');
-
-    const form = document.querySelector('form.account-form') as HTMLFormElement;
-    const inputs = [...form.querySelectorAll('input')];
-    // Only known-information fields: name, email, password. Nothing that
-    // demands a puzzle, transcription, or memory test (3.3.8).
-    const allowed = new Set(['text', 'email', 'password']);
-    for (const input of inputs) {
-      expect(allowed.has((input as HTMLInputElement).type)).toBe(true);
-      const nameAttr = input.getAttribute('name') ?? '';
-      expect(nameAttr).not.toMatch(/captcha|puzzle|otp|solve/i);
-    }
-    expect(
-      document.body.textContent?.match(/captcha|puzzle|transcribe|spell the/i),
-    ).toBeNull();
   });
 });
 

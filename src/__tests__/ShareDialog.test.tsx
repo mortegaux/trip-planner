@@ -1,323 +1,259 @@
 /**
- * ShareDialog tests: owner management view, read-only member view,
- * invite creation, no-server state, and an axe scan of the owner view.
+ * ShareDialog tests: safe external link creation (allowlisted payload only),
+ * QR rendering, revocation, publish failure handling, standard share options,
+ * and an axe scan of the open dialog with an active link + open QR code.
  */
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { ToastProvider } from '../context/ToastContext';
-import { db, setCurrentUserId } from '../db';
+import type { Trip, Activity } from '../db';
 import ShareDialog from '../components/ShareDialog';
-import { setServerUrl, clearServerUrl } from '../utils/cloudConfig';
-import {
-  listMembers,
-  listInvites,
-  createInvite,
-  revokeInvite,
-  setMemberRole,
-  removeMember,
-  createPublicLink,
-  listPublicLinks,
-  revokePublicLink,
-} from '../utils/sharesClient';
+import { publishPublicTrip, revokePublicTrip } from '../utils/publicClient';
+import { downloadTripICS } from '../utils/exportIcs';
 
-vi.mock('../utils/sharesClient', () => ({
-  listMembers: vi.fn(),
-  listInvites: vi.fn(),
-  createInvite: vi.fn(),
-  revokeInvite: vi.fn(),
-  setMemberRole: vi.fn(),
-  removeMember: vi.fn(),
-  createPublicLink: vi.fn(),
-  listPublicLinks: vi.fn(),
-  revokePublicLink: vi.fn(),
+vi.mock('../utils/publicClient', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../utils/publicClient')>();
+  return {
+    ...actual,
+    publishPublicTrip: vi.fn(),
+    revokePublicTrip: vi.fn(),
+  };
+});
+
+// Mock the ICS exporter so the .ics click test never touches
+// URL.createObjectURL (not implemented in jsdom).
+vi.mock('../utils/exportIcs', () => ({
+  downloadTripICS: vi.fn(),
 }));
 
-const SERVER = 'https://trip.example.com';
+const TRIP: Trip = {
+  id: 'trip-1',
+  name: 'Alps Adventure',
+  destination: 'Zermatt',
+  startDate: '2026-06-01',
+  endDate: '2026-06-05',
+  budget: 2400,
+  currency: 'EUR',
+  notes: 'PRIVATE-TRIP-NOTE',
+};
 
-function renderDialog(tripId = 'trip-1') {
+const ACTIVITIES: Activity[] = [
+  {
+    id: 'act-1',
+    tripId: 'trip-1',
+    title: 'Gornergrat Train',
+    date: '2026-06-02',
+    time: '09:00',
+    location: 'Zermatt Station',
+    cost: 95,
+    notes: 'PRIVATE-ACT-NOTE',
+    category: 'Transport',
+    duration: 45,
+    status: 'confirmed',
+    source: 'user',
+  },
+];
+
+function renderDialog() {
   return render(
     <ToastProvider>
-      <ShareDialog open tripId={tripId} tripName="Alps Adventure" onClose={() => {}} />
-    </ToastProvider>
+      <ShareDialog open trip={TRIP} activities={ACTIVITIES} onClose={() => {}} />
+    </ToastProvider>,
   );
 }
 
 describe('ShareDialog', () => {
-  beforeEach(async () => {
-    await db.trips.clear();
-    await db.tripAccess.clear();
-    setServerUrl(SERVER);
-    setCurrentUserId('me');
-    vi.mocked(listMembers).mockReset();
-    vi.mocked(listInvites).mockReset();
-    vi.mocked(createInvite).mockReset();
-    vi.mocked(revokeInvite).mockReset();
-    vi.mocked(setMemberRole).mockReset();
-    vi.mocked(removeMember).mockReset();
-    vi.mocked(createPublicLink).mockReset();
-    vi.mocked(listPublicLinks).mockReset();
-    vi.mocked(revokePublicLink).mockReset();
-    // Default: no public links unless a test says otherwise.
-    vi.mocked(listPublicLinks).mockResolvedValue({ ok: true, data: [] });
+  beforeEach(() => {
+    localStorage.clear();
+    vi.mocked(publishPublicTrip).mockReset();
+    vi.mocked(revokePublicTrip).mockReset();
+    vi.mocked(downloadTripICS).mockReset();
   });
 
   afterEach(() => {
     cleanup();
-    clearServerUrl();
   });
 
-  it('owner sees members with role controls, invites, and management actions', async () => {
-    await db.trips.add({ id: 'trip-1', userId: 'me', name: 'Alps Adventure', startDate: '2026-06-01', endDate: '2026-06-05' });
-    vi.mocked(listMembers).mockResolvedValue({
-      ok: true,
-      data: {
-        owner: { id: 'me', name: 'Me', email: 'me@test.dev' },
-        members: [{ id: 'bob', name: 'Bob', email: 'bob@test.dev', role: 'editor', addedAt: 1 }],
-        yourRole: 'owner',
-      },
-    });
-    vi.mocked(listInvites).mockResolvedValue({
-      ok: true,
-      data: [{ code: 'ABCD-EFGHJK', role: 'viewer', createdAt: 1, expiresAt: null, maxUses: 1, uses: 0 }],
-    });
-
+  it('renders the safe external link section, standard share options, and portable copy', async () => {
     renderDialog();
 
-    // Wait for the async access + members queries to settle before asserting.
-    expect(await screen.findByText('bob@test.dev')).toBeInTheDocument();
-    expect(await screen.findByText('me@test.dev')).toBeInTheDocument();
-    // Role select + remove for the member.
-    expect(await screen.findByLabelText(/role for Bob/i)).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /remove Bob from trip/i })).toBeInTheDocument();
-    // Invite list + management.
-    expect(await screen.findByText('ABCD-EFGHJK')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Copy code' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Revoke' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create invite' })).toBeInTheDocument();
+    // Safe external link section with privacy notice.
+    expect(await screen.findByRole('heading', { name: 'Safe External Link' })).toBeInTheDocument();
+    expect(screen.getByText(/no account needed/i)).toBeInTheDocument();
+    expect(screen.getByText(/never shared/i)).toBeInTheDocument();
+
+    // Expiration select defaults to 30 days.
+    const expiry = screen.getByLabelText(/link expiration/i) as HTMLSelectElement;
+    expect(expiry.value).toBe('30');
+    expect(screen.getByRole('button', { name: /create safe link/i })).toBeInTheDocument();
+
+    // Standard share options.
+    expect(screen.getByRole('button', { name: /copy itinerary/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /email itinerary/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /calendar \(\.ics\)/i })).toBeInTheDocument();
+
+    // Portable editable copy with costs opt-in unchecked by default.
+    expect(screen.getByRole('heading', { name: 'Send an Editable Copy' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /include budget & activity costs/i })).not.toBeChecked();
   });
 
-  it('viewer sees a read-only member list and no invite management', async () => {
-    await db.trips.add({ id: 'trip-1', userId: 'owner-x', name: 'Alps Adventure', startDate: '2026-06-01', endDate: '2026-06-05' });
-    await db.tripAccess.put({ userId: 'me', tripId: 'trip-1', role: 'viewer', updatedAt: new Date().toISOString() });
-    vi.mocked(listMembers).mockResolvedValue({
-      ok: true,
-      data: {
-        owner: { id: 'owner-x', name: 'Owner', email: 'owner@test.dev' },
-        members: [{ id: 'me', name: 'Me', email: 'me@test.dev', role: 'viewer', addedAt: 1 }],
-        yourRole: 'viewer',
-      },
-    });
-
-    renderDialog();
-
-    expect(await screen.findByText('owner@test.dev')).toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /remove/i })).not.toBeInTheDocument();
-    expect(screen.queryByText(/invite codes/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/only the trip owner can change members/i)).toBeInTheDocument();
-    // Viewers never trigger the owner-only invites list.
-    expect(listInvites).not.toHaveBeenCalled();
-  });
-
-  it('creates an invite and refreshes', async () => {
+  it('publishes only allowlisted fields and shows the created link actions', async () => {
     const user = userEvent.setup();
-    await db.trips.add({ id: 'trip-1', userId: 'me', name: 'Alps', startDate: '2026-06-01', endDate: '2026-06-05' });
-    vi.mocked(listMembers).mockResolvedValue({
+    vi.mocked(publishPublicTrip).mockResolvedValue({
       ok: true,
-      data: { owner: { id: 'me', email: 'me@test.dev' }, members: [], yourRole: 'owner' },
-    });
-    vi.mocked(listInvites).mockResolvedValue({ ok: true, data: [] });
-    vi.mocked(createInvite).mockResolvedValue({
-      ok: true,
-      data: { code: 'NEWCODE123', role: 'editor', createdAt: 2, expiresAt: null, maxUses: 1, uses: 0, joinPath: '/?join=NEWCODE123' },
+      data: {
+        token: 'TOKEN-123',
+        path: '/view/TOKEN-123',
+        createdAt: Date.now(),
+        expiresAt: Date.now() + 30 * 86400000,
+        manageToken: 'MANAGE-123',
+      },
     });
 
     renderDialog();
-    await screen.findByRole('button', { name: 'Create invite' });
+    await user.click(screen.getByRole('button', { name: /create safe link/i }));
 
-    await user.selectOptions(screen.getByLabelText(/role/i), 'viewer');
-    await user.type(screen.getByLabelText(/expires in/i), '7');
-    await user.click(screen.getByRole('button', { name: 'Create invite' }));
+    await waitFor(() => expect(publishPublicTrip).toHaveBeenCalledTimes(1));
+    const call = vi.mocked(publishPublicTrip).mock.calls[0][0];
+
+    // Allowlisted trip/activity fields only: no notes, no budget, no costs.
+    const serialized = JSON.stringify(call);
+    expect(serialized).not.toContain('PRIVATE-TRIP-NOTE');
+    expect(serialized).not.toContain('PRIVATE-ACT-NOTE');
+    expect(serialized).not.toContain('2400');
+    expect(serialized).not.toContain('95');
+    expect(call.trip).toEqual({
+      name: 'Alps Adventure',
+      destination: 'Zermatt',
+      startDate: '2026-06-01',
+      endDate: '2026-06-05',
+    });
+    expect(call.activities).toEqual([
+      {
+        title: 'Gornergrat Train',
+        date: '2026-06-02',
+        time: '09:00',
+        location: 'Zermatt Station',
+        category: 'Transport',
+        duration: 45,
+      },
+    ]);
+    expect(call.expiresInDays).toBe(30);
+
+    // Created link is displayed with its management actions.
+    expect(await screen.findByText(`${window.location.origin}/view/TOKEN-123`)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /copy link/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^qr code$/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^open$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /revoke/i })).toBeInTheDocument();
+  });
+
+  it('renders an accessible QR code svg for an active link', async () => {
+    const user = userEvent.setup();
+    vi.mocked(publishPublicTrip).mockResolvedValue({
+      ok: true,
+      data: {
+        token: 'TOKEN-QR',
+        path: '/view/TOKEN-QR',
+        createdAt: Date.now(),
+        expiresAt: null,
+        manageToken: 'MANAGE-QR',
+      },
+    });
+
+    renderDialog();
+    await user.click(screen.getByRole('button', { name: /create safe link/i }));
+    await screen.findByRole('button', { name: /^qr code$/i });
+    await user.click(screen.getByRole('button', { name: /^qr code$/i }));
+
+    const svg = await screen.findByRole('img', { name: /qr code for alps adventure/i });
+    expect(svg.tagName.toLowerCase()).toBe('svg');
+    const path = svg.querySelector('path');
+    expect(path).not.toBeNull();
+    expect(path!.getAttribute('d')).toBeTruthy();
+  });
+
+  it('revokes a link with its manage token and removes it from UI and storage', async () => {
+    const user = userEvent.setup();
+    vi.mocked(publishPublicTrip).mockResolvedValue({
+      ok: true,
+      data: {
+        token: 'TOKEN-REV',
+        path: '/view/TOKEN-REV',
+        createdAt: Date.now(),
+        expiresAt: null,
+        manageToken: 'MANAGE-REV',
+      },
+    });
+    vi.mocked(revokePublicTrip).mockResolvedValue({ ok: true, data: { revoked: true } });
+
+    renderDialog();
+    await user.click(screen.getByRole('button', { name: /create safe link/i }));
+    await screen.findByRole('button', { name: /revoke/i });
+
+    // Link is persisted locally.
+    expect(localStorage.getItem('tp_public_links_v1')).toContain('TOKEN-REV');
+
+    await user.click(screen.getByRole('button', { name: /revoke/i }));
 
     await waitFor(() => {
-      expect(createInvite).toHaveBeenCalledWith('trip-1', { role: 'viewer', expiresInDays: 7, maxUses: undefined });
+      expect(revokePublicTrip).toHaveBeenCalledWith('TOKEN-REV', 'MANAGE-REV');
     });
-    // Refresh pulls the new invite list.
-    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(screen.queryByText(`${window.location.origin}/view/TOKEN-REV`)).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: /revoke/i })).not.toBeInTheDocument();
+    expect(localStorage.getItem('tp_public_links_v1') ?? '').not.toContain('TOKEN-REV');
   });
 
-  it('surfaces server errors from the API', async () => {
-    await db.trips.add({ id: 'trip-1', userId: 'me', name: 'Alps', startDate: '2026-06-01', endDate: '2026-06-05' });
-    vi.mocked(listMembers).mockResolvedValue({ ok: false, message: 'Sign in to manage trip sharing.' });
+  it('shows an alert when publishing fails but keeps standard share options usable', async () => {
+    const user = userEvent.setup();
+    vi.mocked(publishPublicTrip).mockResolvedValue({
+      ok: false,
+      status: 500,
+      message: 'Could not publish this trip. Please try again.',
+    });
 
     renderDialog();
-    expect(await screen.findByRole('alert')).toHaveTextContent(/sign in/i);
+    await user.click(screen.getByRole('button', { name: /create safe link/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not publish this trip/i);
+
+    // Standard share options remain present and usable.
+    expect(screen.getByRole('button', { name: /copy itinerary/i })).toBeEnabled();
+    expect(screen.getByRole('link', { name: /email itinerary/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /calendar \(\.ics\)/i })).toBeEnabled();
+
+    // The .ics option works without invoking URL.createObjectURL.
+    await user.click(screen.getByRole('button', { name: /calendar \(\.ics\)/i }));
+    expect(downloadTripICS).toHaveBeenCalledWith(TRIP, ACTIVITIES);
   });
 
-  it('explains that sharing needs a server when none is configured', async () => {
-    clearServerUrl();
-    renderDialog();
-    expect(await screen.findByText(/trip sharing needs a sync server/i)).toBeInTheDocument();
-    expect(listMembers).not.toHaveBeenCalled();
-  });
-
-  it('has no serious or critical axe violations (owner view)', async () => {
-    await db.trips.add({ id: 'trip-1', userId: 'me', name: 'Alps Adventure', startDate: '2026-06-01', endDate: '2026-06-05' });
-    vi.mocked(listMembers).mockResolvedValue({
+  it('has no serious or critical axe violations with an active link and open QR code', async () => {
+    const user = userEvent.setup();
+    vi.mocked(publishPublicTrip).mockResolvedValue({
       ok: true,
       data: {
-        owner: { id: 'me', name: 'Me', email: 'me@test.dev' },
-        members: [{ id: 'bob', name: 'Bob', email: 'bob@test.dev', role: 'editor', addedAt: 1 }],
-        yourRole: 'owner',
+        token: 'TOKEN-AXE',
+        path: '/view/TOKEN-AXE',
+        createdAt: Date.now(),
+        expiresAt: null,
+        manageToken: 'MANAGE-AXE',
       },
-    });
-    vi.mocked(listInvites).mockResolvedValue({
-      ok: true,
-      data: [{ code: 'ABCD-EFGHJK', role: 'viewer', createdAt: 1, expiresAt: null, maxUses: 1, uses: 0 }],
     });
 
     const { container } = renderDialog();
-    await screen.findByText('ABCD-EFGHJK');
-    // Ensure the owner-only controls (role select) have rendered before scanning.
-    await screen.findByLabelText(/role for Bob/i);
+    await user.click(screen.getByRole('button', { name: /create safe link/i }));
+    await screen.findByRole('button', { name: /^qr code$/i });
+    await user.click(screen.getByRole('button', { name: /^qr code$/i }));
+    await screen.findByRole('img', { name: /qr code for alps adventure/i });
 
     const results = await axe.run(container);
-    const blocking = results.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+    const blocking = results.violations.filter(
+      (v) => v.impact === 'critical' || v.impact === 'serious',
+    );
     expect(blocking.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
-  });
-});
-
-describe('ShareDialog - public link section (external-share)', () => {
-  beforeEach(async () => {
-    await db.trips.clear();
-    await db.tripAccess.clear();
-    setServerUrl(SERVER);
-    setCurrentUserId('me');
-    vi.mocked(listMembers).mockReset();
-    vi.mocked(listInvites).mockReset();
-    vi.mocked(createInvite).mockReset();
-    vi.mocked(revokeInvite).mockReset();
-    vi.mocked(setMemberRole).mockReset();
-    vi.mocked(removeMember).mockReset();
-    vi.mocked(createPublicLink).mockReset();
-    vi.mocked(listPublicLinks).mockReset();
-    vi.mocked(revokePublicLink).mockReset();
-    vi.mocked(listPublicLinks).mockResolvedValue({ ok: true, data: [] });
-  });
-
-  afterEach(() => {
-    cleanup();
-    clearServerUrl();
-  });
-
-  const ownerSetup = async () => {
-    await db.trips.add({ id: 'trip-1', userId: 'me', name: 'Alps Adventure', startDate: '2026-06-01', endDate: '2026-06-05' });
-    vi.mocked(listMembers).mockResolvedValue({
-      ok: true,
-      data: { owner: { id: 'me', email: 'me@test.dev' }, members: [], yourRole: 'owner' },
-    });
-    vi.mocked(listInvites).mockResolvedValue({ ok: true, data: [] });
-  };
-
-  it('owner sees the public link section with create form', async () => {
-    await ownerSetup();
-    renderDialog();
-    expect(await screen.findByText(/public link/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create link' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/auto-expire after/i)).toBeInTheDocument();
-    expect(listPublicLinks).toHaveBeenCalledWith('trip-1');
-  });
-
-  it('lists links with state badges and copy/revoke actions', async () => {
-    await ownerSetup();
-    const now = Date.now();
-    vi.mocked(listPublicLinks).mockResolvedValue({
-      ok: true,
-      data: [
-        { token: 'AAAA-BBBB-CCCC-DDDD-EEEE-FFFF', tripId: 'trip-1', createdAt: now, expiresAt: null, revokedAt: null },
-        { token: 'GGGG-HHHH-JJJJ-KKKK-LLLL-MMMM', tripId: 'trip-1', createdAt: now - 1000, expiresAt: now + 86400000, revokedAt: null },
-        { token: 'NNNN-PPPP-QRRR-SSSS-TTTT-UUUU', tripId: 'trip-1', createdAt: now - 2000, expiresAt: null, revokedAt: now - 1000 },
-      ],
-    });
-
-    renderDialog();
-    expect(await screen.findByText('AAAA-BBBB-CCCC-DDDD-EEEE-FFFF')).toBeInTheDocument();
-    expect(screen.getByText('Active')).toBeInTheDocument();
-    expect(screen.getByText(/^Expires \d/)).toBeInTheDocument();
-    expect(screen.getByText('Revoked')).toBeInTheDocument();
-    // Active links get Copy link; the revoked one does not.
-    const copyButtons = screen.getAllByRole('button', { name: 'Copy link' });
-    expect(copyButtons).toHaveLength(2);
-    expect(screen.getAllByRole('button', { name: 'Revoke' })).toHaveLength(2);
-  });
-
-  it('creates a link and refreshes', async () => {
-    const user = userEvent.setup();
-    await ownerSetup();
-    vi.mocked(createPublicLink).mockResolvedValue({
-      ok: true,
-      data: {
-        link: { token: 'NEWLINK123', tripId: 'trip-1', createdAt: Date.now(), expiresAt: null, revokedAt: null },
-        path: '/view/NEWLINK123',
-      },
-    });
-
-    renderDialog();
-    await screen.findByRole('button', { name: 'Create link' });
-    await user.click(screen.getByRole('button', { name: 'Create link' }));
-
-    await waitFor(() => {
-      expect(createPublicLink).toHaveBeenCalledWith('trip-1', { expiresInDays: undefined });
-    });
-    await waitFor(() => expect(listPublicLinks).toHaveBeenCalledTimes(2));
-  });
-
-  it('revokes a link', async () => {
-    const user = userEvent.setup();
-    await ownerSetup();
-    vi.mocked(listPublicLinks).mockResolvedValue({
-      ok: true,
-      data: [{ token: 'AAAA-BBBB-CCCC-DDDD-EEEE-FFFF', tripId: 'trip-1', createdAt: Date.now(), expiresAt: null, revokedAt: null }],
-    });
-    vi.mocked(revokePublicLink).mockResolvedValue({ ok: true, data: { revoked: true } });
-
-    renderDialog();
-    await screen.findByRole('button', { name: 'Revoke' });
-    await user.click(screen.getByRole('button', { name: 'Revoke' }));
-
-    await waitFor(() => {
-      expect(revokePublicLink).toHaveBeenCalledWith('AAAA-BBBB-CCCC-DDDD-EEEE-FFFF');
-    });
-    await waitFor(() => expect(listPublicLinks).toHaveBeenCalledTimes(2));
-  });
-
-  it('rejects an invalid expiry before calling the API', async () => {
-    const user = userEvent.setup();
-    await ownerSetup();
-    renderDialog();
-    await screen.findByRole('button', { name: 'Create link' });
-
-    await user.type(screen.getByLabelText(/auto-expire after/i), '0');
-    await user.click(screen.getByRole('button', { name: 'Create link' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(/whole number/i);
-    expect(createPublicLink).not.toHaveBeenCalled();
-  });
-
-  it('viewers never see the public link section', async () => {
-    await db.trips.add({ id: 'trip-1', userId: 'owner-x', name: 'Alps', startDate: '2026-06-01', endDate: '2026-06-05' });
-    await db.tripAccess.put({ userId: 'me', tripId: 'trip-1', role: 'viewer', updatedAt: new Date().toISOString() });
-    vi.mocked(listMembers).mockResolvedValue({
-      ok: true,
-      data: { owner: { id: 'owner-x', email: 'owner@test.dev' }, members: [], yourRole: 'viewer' },
-    });
-
-    renderDialog();
-    expect(await screen.findByText(/only the trip owner can change members/i)).toBeInTheDocument();
-    expect(screen.queryByText(/public link/i)).not.toBeInTheDocument();
-    expect(listPublicLinks).not.toHaveBeenCalled();
   });
 });

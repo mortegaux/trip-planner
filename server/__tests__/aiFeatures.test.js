@@ -10,7 +10,7 @@
 const http = require('node:http');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createTestApp, signUpUser, request, TEST_ORIGIN } = require('./helpers');
+const { createTestApp, request, TEST_ORIGIN } = require('./helpers');
 
 // Built from parts so secret scanners cannot mangle literals in transit.
 const STUB_KEY = ['stub', 'key', 'not', 'real'].join('-');
@@ -75,29 +75,15 @@ function validBody(extra = {}) {
   return { trip: TRIP, activities: ACTIVITIES, ...extra };
 }
 
-// --- Auth + config gating -------------------------------------------------
-
-test('feature route is rejected without a session', async (t) => {
-  const { app, cleanup } = createTestApp();
-  t.after(cleanup);
-  setStubKey();
-
-  await request(app)
-    .post('/api/ai/refine')
-    .set('Origin', TEST_ORIGIN)
-    .send(validBody())
-    .expect(401);
-});
+// --- Config gating ---------------------------------------------------------
 
 test('feature route returns 503 when no API key is configured', async (t) => {
   const { app, cleanup } = createTestApp();
   t.after(cleanup);
-  const { cookie } = await signUpUser(app);
   // setupEnv() deleted the key env var.
 
   await request(app)
     .post('/api/ai/packing')
-    .set('Cookie', cookie)
     .set('Origin', TEST_ORIGIN)
     .send(validBody())
     .expect(503);
@@ -106,12 +92,10 @@ test('feature route returns 503 when no API key is configured', async (t) => {
 test('unknown feature returns 404', async (t) => {
   const { app, cleanup } = createTestApp();
   t.after(cleanup);
-  const { cookie } = await signUpUser(app);
   setStubKey();
 
   await request(app)
     .post('/api/ai/not-a-feature')
-    .set('Cookie', cookie)
     .set('Origin', TEST_ORIGIN)
     .send(validBody())
     .expect(404);
@@ -122,12 +106,10 @@ test('unknown feature returns 404', async (t) => {
 test('missing trip returns 400', async (t) => {
   const { app, cleanup } = createTestApp();
   t.after(cleanup);
-  const { cookie } = await signUpUser(app);
   setStubKey();
 
   await request(app)
     .post('/api/ai/refine')
-    .set('Cookie', cookie)
     .set('Origin', TEST_ORIGIN)
     .send({ activities: ACTIVITIES })
     .expect(400);
@@ -136,12 +118,10 @@ test('missing trip returns 400', async (t) => {
 test('non-array activities returns 400', async (t) => {
   const { app, cleanup } = createTestApp();
   t.after(cleanup);
-  const { cookie } = await signUpUser(app);
   setStubKey();
 
   await request(app)
     .post('/api/ai/budget')
-    .set('Cookie', cookie)
     .set('Origin', TEST_ORIGIN)
     .send({ trip: TRIP, activities: 'nope' })
     .expect(400);
@@ -160,7 +140,6 @@ for (const [feature, data] of HAPPY) {
   test(`${feature} returns parsed data from the provider`, async (t) => {
     const { app, cleanup } = createTestApp();
     t.after(cleanup);
-    const { cookie } = await signUpUser(app);
 
     const baseUrl = await startStub(t, JSON.stringify(data));
     setStubKey();
@@ -168,7 +147,6 @@ for (const [feature, data] of HAPPY) {
 
     const res = await request(app)
       .post(`/api/ai/${feature}`)
-      .set('Cookie', cookie)
       .set('Origin', TEST_ORIGIN)
       .send(validBody())
       .expect(200);
@@ -181,7 +159,6 @@ for (const [feature, data] of HAPPY) {
 test('refine builds the prompt from structured trip input', async (t) => {
   const { app, cleanup } = createTestApp();
   t.after(cleanup);
-  const { cookie } = await signUpUser(app);
 
   let receivedBody = '';
   const baseUrl = await startStub(t, (req, res, body) => {
@@ -194,7 +171,6 @@ test('refine builds the prompt from structured trip input', async (t) => {
 
   await request(app)
     .post('/api/ai/refine')
-    .set('Cookie', cookie)
     .set('Origin', TEST_ORIGIN)
     .send(validBody({ goal: 'better pacing' }))
     .expect(200);
@@ -209,7 +185,6 @@ test('refine builds the prompt from structured trip input', async (t) => {
 test('fenced JSON is parsed', async (t) => {
   const { app, cleanup } = createTestApp();
   t.after(cleanup);
-  const { cookie } = await signUpUser(app);
 
   const data = { items: [{ name: 'Umbrella', category: 'Other' }], notes: 'rainy' };
   const baseUrl = await startStub(t, '```json\n' + JSON.stringify(data) + '\n```');
@@ -218,7 +193,6 @@ test('fenced JSON is parsed', async (t) => {
 
   const res = await request(app)
     .post('/api/ai/packing')
-    .set('Cookie', cookie)
     .set('Origin', TEST_ORIGIN)
     .send(validBody())
     .expect(200);
@@ -228,7 +202,6 @@ test('fenced JSON is parsed', async (t) => {
 test('garbage output maps to 502', async (t) => {
   const { app, cleanup } = createTestApp();
   t.after(cleanup);
-  const { cookie } = await signUpUser(app);
 
   const baseUrl = await startStub(t, 'sorry, I cannot help with that');
   setStubKey();
@@ -236,7 +209,6 @@ test('garbage output maps to 502', async (t) => {
 
   await request(app)
     .post('/api/ai/refine')
-    .set('Cookie', cookie)
     .set('Origin', TEST_ORIGIN)
     .send(validBody())
     .expect(502);
@@ -245,7 +217,6 @@ test('garbage output maps to 502', async (t) => {
 test('wrong output shape maps to 502', async (t) => {
   const { app, cleanup } = createTestApp();
   t.after(cleanup);
-  const { cookie } = await signUpUser(app);
 
   // Valid JSON but missing the required top-level key for the feature.
   const baseUrl = await startStub(t, JSON.stringify({ unexpected: true }));
@@ -254,7 +225,6 @@ test('wrong output shape maps to 502', async (t) => {
 
   await request(app)
     .post('/api/ai/packing')
-    .set('Cookie', cookie)
     .set('Origin', TEST_ORIGIN)
     .send(validBody())
     .expect(502);
@@ -263,7 +233,6 @@ test('wrong output shape maps to 502', async (t) => {
 test('provider rate limit passes its status through', async (t) => {
   const { app, cleanup } = createTestApp();
   t.after(cleanup);
-  const { cookie } = await signUpUser(app);
 
   const baseUrl = await startStub(t, (req, res) => {
     res.writeHead(429, { 'Content-Type': 'application/json' });
@@ -276,7 +245,6 @@ test('provider rate limit passes its status through', async (t) => {
 
   const res = await request(app)
     .post('/api/ai/dayof')
-    .set('Cookie', cookie)
     .set('Origin', TEST_ORIGIN)
     .send(validBody());
   assert.equal(res.status, 429);

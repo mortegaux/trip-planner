@@ -1,9 +1,9 @@
 /**
  * Shared integration-test helpers.
  *
- * These tests exercise the REAL server (better-auth + sync + AI) against a
- * throwaway SQLite database. No mocks of the auth/session layer: identity is
- * always derived from a real session cookie, exactly as in production.
+ * These tests exercise the REAL zero-account server (public share snapshots +
+ * optional AI proxy) against a throwaway SQLite database. There is no auth
+ * layer: the unguessable link token IS the credential.
  */
 'use strict';
 
@@ -15,8 +15,8 @@ const request = require('supertest');
 const { createApp } = require('../index');
 
 // A trusted origin used by every request in tests. It is added to the
-// allowlist via TRUSTED_ORIGINS so both CORS and better-auth's origin check
-// accept it (browsers always send Origin on POST; non-browser clients must too).
+// allowlist via TRUSTED_ORIGINS so CORS accepts it (browsers always send
+// Origin on POST; non-browser clients must too).
 const TEST_ORIGIN = 'http://tripplanner.test';
 
 /** Configure the environment before the app is constructed. */
@@ -37,49 +37,17 @@ function tempDbPath() {
 
 /**
  * Build a real app wired to a throwaway database.
- * @returns {{ app, db, auth, cleanup: function }}
+ * @returns {{ app, db, cleanup: function }}
  */
 function createTestApp() {
   setupEnv();
   const dbPath = tempDbPath();
-  const { app, db, auth } = createApp({ dbPath });
+  const { app, db } = createApp({ dbPath });
   const cleanup = () => {
     try { db.close(); } catch { /* already closed */ }
     try { fs.rmSync(path.dirname(dbPath), { recursive: true, force: true }); } catch { /* noop */ }
   };
-  return { app, db, auth, cleanup };
+  return { app, db, cleanup };
 }
 
-/** Extract the session cookie (name=value) from a signup/signin response. */
-function sessionCookie(res) {
-  const raw = res.headers['set-cookie'];
-  if (!raw) return null;
-  const first = Array.isArray(raw) ? raw[0] : raw;
-  return first.split(';')[0];
-}
-
-/**
- * Sign up a user and return their session cookie + id.
- * @returns {Promise<{ cookie: string, userId: string, email: string }>}
- */
-async function signUpUser(app, email = `user-${Date.now()}-${Math.floor(Math.random() * 1e6)}@test.dev`, password = 'Passw0rd!123') {
-  const res = await request(app)
-    .post('/api/auth/sign-up/email')
-    .set('Origin', TEST_ORIGIN)
-    .send({ email, password, name: 'Test User' });
-
-  if (res.status !== 200) {
-    const err = new Error(`Signup failed (${res.status}): ${JSON.stringify(res.body)}`);
-    err.status = res.status;
-    err.body = res.body;
-    throw err;
-  }
-
-  const cookie = sessionCookie(res);
-  const userId = res.body && res.body.user && res.body.user.id;
-  if (!cookie) throw new Error('Signup succeeded but no session cookie was set');
-  if (!userId) throw new Error('Signup succeeded but no user id in response');
-  return { cookie, userId, email };
-}
-
-module.exports = { TEST_ORIGIN, setupEnv, createTestApp, signUpUser, sessionCookie, request };
+module.exports = { TEST_ORIGIN, setupEnv, tempDbPath, createTestApp, request };

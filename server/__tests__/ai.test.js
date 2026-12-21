@@ -9,7 +9,7 @@
 const http = require('node:http');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createTestApp, signUpUser, request, TEST_ORIGIN } = require('./helpers');
+const { createTestApp, request, TEST_ORIGIN } = require('./helpers');
 
 const CANNED_TEXT = '{"activities":[],"reasoning":"stubbed"}';
 
@@ -52,27 +52,13 @@ function startStub(t, handler) {
   });
 }
 
-test('generate is rejected without a session', async (t) => {
-  const { app, cleanup } = createTestApp();
-  t.after(cleanup);
-  setStubKey();
-
-  await request(app)
-    .post('/api/generate')
-    .set('Origin', TEST_ORIGIN)
-    .send({ prompt: 'plan a trip' })
-    .expect(401);
-});
-
 test('generate returns 503 when no API key is configured', async (t) => {
   const { app, cleanup } = createTestApp();
   t.after(cleanup);
-  const { cookie } = await signUpUser(app);
   // setupEnv() deleted the key env var.
 
   await request(app)
     .post('/api/generate')
-    .set('Cookie', cookie)
     .set('Origin', TEST_ORIGIN)
     .send({ prompt: 'plan a trip' })
     .expect(503);
@@ -81,12 +67,10 @@ test('generate returns 503 when no API key is configured', async (t) => {
 test('generate returns 400 when the prompt is missing', async (t) => {
   const { app, cleanup } = createTestApp();
   t.after(cleanup);
-  const { cookie } = await signUpUser(app);
   setStubKey();
 
   await request(app)
     .post('/api/generate')
-    .set('Cookie', cookie)
     .set('Origin', TEST_ORIGIN)
     .send({})
     .expect(400);
@@ -95,7 +79,6 @@ test('generate returns 400 when the prompt is missing', async (t) => {
 test('generate returns normalized text from the provider', async (t) => {
   const { app, cleanup } = createTestApp();
   t.after(cleanup);
-  const { cookie } = await signUpUser(app);
 
   const baseUrl = await startStub(t, (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -107,7 +90,6 @@ test('generate returns normalized text from the provider', async (t) => {
 
   const res = await request(app)
     .post('/api/generate')
-    .set('Cookie', cookie)
     .set('Origin', TEST_ORIGIN)
     .send({ prompt: 'Plan a trip', systemInstruction: 'Be helpful' })
     .expect(200);
@@ -118,7 +100,6 @@ test('generate returns normalized text from the provider', async (t) => {
 test('provider errors pass their status code through', async (t) => {
   const { app, cleanup } = createTestApp();
   t.after(cleanup);
-  const { cookie } = await signUpUser(app);
 
   const baseUrl = await startStub(t, (req, res) => {
     res.writeHead(429, { 'Content-Type': 'application/json' });
@@ -132,7 +113,6 @@ test('provider errors pass their status code through', async (t) => {
 
   const res = await request(app)
     .post('/api/generate')
-    .set('Cookie', cookie)
     .set('Origin', TEST_ORIGIN)
     .send({ prompt: 'plan a trip' });
   assert.equal(res.status, 429);
@@ -141,7 +121,6 @@ test('provider errors pass their status code through', async (t) => {
 test('transport failures map to 502', async (t) => {
   const { app, cleanup } = createTestApp();
   t.after(cleanup);
-  const { cookie } = await signUpUser(app);
 
   const baseUrl = await startStub(t, (req, res) => {
     req.socket.destroy();
@@ -152,7 +131,6 @@ test('transport failures map to 502', async (t) => {
 
   const res = await request(app)
     .post('/api/generate')
-    .set('Cookie', cookie)
     .set('Origin', TEST_ORIGIN)
     .send({ prompt: 'plan a trip' });
   assert.equal(res.status, 502);
