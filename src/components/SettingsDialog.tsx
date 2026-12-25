@@ -14,6 +14,29 @@ interface SettingsDialogProps {
 
 const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  // Latest onClose without re-binding the native listener (see below).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+  onCloseRef.current = onClose;
+  // Write in an effect: react-hooks v7 forbids ref writes during render.
+});
+
+  // Sync the native `close`/`cancel` events directly (Esc fires `cancel`,
+  // programmatic close fires `close`; hook both since some environments fire
+  // one without the other). React's synthetic onClose is not reliable for
+  // them, which would leave `open` stale and make the dialog impossible to
+  // reopen.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const handleClose = () => onCloseRef.current();
+    dialog.addEventListener('cancel', handleClose);
+    dialog.addEventListener('close', handleClose);
+    return () => {
+      dialog.removeEventListener('cancel', handleClose);
+      dialog.removeEventListener('close', handleClose);
+    };
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -30,7 +53,6 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose }) => {
       ref={dialogRef}
       className="settings-dialog"
       aria-labelledby="settings-dialog-title"
-      onClose={onClose}
     >
       <h3 id="settings-dialog-title">Settings</h3>
 

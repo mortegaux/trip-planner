@@ -114,11 +114,45 @@ const EditActivityForm: React.FC<EditActivityFormProps> = ({ activity, tripStart
 const EditActivityDialog: React.FC<EditActivityDialogProps> = ({ activity, tripStartDate, tripEndDate, currency, homeCurrency, exchangeRate, onSave, onClose }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closingRef = useRef(false);
+  // Latest onClose without re-binding the native listener (see below).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+  onCloseRef.current = onClose;
+  // Write in an effect: react-hooks v7 forbids ref writes during render.
+});
+
+  // Sync the native `close`/`cancel` events directly. React's synthetic onClose
+  // is not reliable for them (Esc-closed dialogs left the parent state stale,
+  // and the dialog could never reopen), so we listen on the element itself.
+  // Mount-only: the <dialog> node lives for the component's whole lifetime,
+  // and a mount-scoped listener can't miss an asynchronously queued event.
+  // `cancel` fires on Esc, `close` on programmatic close; hooking both covers
+  // environments that fire one without the other.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const handleClose = () => {
+      if (closingRef.current) {
+        closingRef.current = false;
+        return;
+      }
+      onCloseRef.current();
+    };
+    dialog.addEventListener('cancel', handleClose);
+    dialog.addEventListener('close', handleClose);
+    return () => {
+      dialog.removeEventListener('cancel', handleClose);
+      dialog.removeEventListener('close', handleClose);
+    };
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (activity && !dialog.open) {
+      // Fresh cycle: a close event from a previous cycle may never have
+      // arrived (not all environments fire it), so never carry a stale flag.
+      closingRef.current = false;
       dialog.showModal();
     } else if (!activity && dialog.open) {
       // The native <dialog> fires `close` asynchronously; keep the flag set
@@ -128,16 +162,11 @@ const EditActivityDialog: React.FC<EditActivityDialogProps> = ({ activity, tripS
     }
   }, [activity]);
 
-  const handleClose = () => {
-    if (closingRef.current) {
-      closingRef.current = false;
-      return;
-    }
-    onClose();
-  };
-
+  // State-driven close: tell the parent directly so it stays the single
+  // source of truth even where the native close event never fires. The
+  // effect below then closes the dialog.
   const handleCancel = () => {
-    dialogRef.current?.close();
+    onCloseRef.current();
   };
 
   return (
@@ -145,7 +174,6 @@ const EditActivityDialog: React.FC<EditActivityDialogProps> = ({ activity, tripS
       ref={dialogRef}
       className="edit-activity-dialog"
       aria-labelledby="edit-activity-title"
-      onClose={handleClose}
     >
       <h2 id="edit-activity-title">Edit Activity</h2>
       {activity && (

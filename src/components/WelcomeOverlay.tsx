@@ -42,7 +42,7 @@ export const WelcomeOverlay: React.FC = () => {
       <div className="fre-content">
         {view === 'intro' ? (
           <div className="fre-intro">
-            <h1>Welcome to Trip Planner ✈️</h1>
+            <h1>Welcome to Trip Planner</h1>
             <p>Your all-in-one, offline-first travel companion. Plan itineraries, track budgets, and store documents without needing Wi-Fi.</p>
             <div className="fre-actions">
               <button className="btn-primary" onClick={handleStartPlanning}>Start Planning</button>

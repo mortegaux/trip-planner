@@ -13,20 +13,22 @@
 
 :root,
 [data-theme="horizon"] {
-  /* ---- Horizon (default, dark): slate substrate, cyan accent ---- */
-  --color-bg:            #0b1220;
-  --color-bg-elevated:   #1a2540;
-  --color-surface:       #141d30;
-  --color-surface-hover: #1a2540;
+  /* ---- Horizon (default, dark): deep instrument substrate, cyan accent.
+     Refreshed 2026-12-25 toward the "Night Instrument" direction: deeper
+     substrate, quieter borders, one accent used sparingly. ---- */
+  --color-bg:            #0a0e14;
+  --color-bg-elevated:   #131b25;
+  --color-surface:       #10161f;
+  --color-surface-hover: #131b25;
   /* Hover for secondary/ghost controls (cancel, icon buttons). Not --color-border:
      themes may use border for ink (Signal), which would swallow control text. */
-  --color-control-hover: #26334d;
-  --color-border:        #26334d;
-  --color-border-strong: #33415e;
+  --color-control-hover: #1a2430;
+  --color-border:        #1d2733;
+  --color-border-strong: #2a3644;
 
-  --color-text:          #e8edf6;
-  --color-text-secondary:#93a1b8;
-  --color-text-muted:    #7c8aa0;
+  --color-text:          #e7edf4;
+  --color-text-secondary:#97a3b3;
+  --color-text-muted:    #8b98a9;
 
   --color-primary:       #38bdf8;
   --color-primary-hover: #7dd3fc;
@@ -47,7 +49,7 @@
   --color-danger-hover:  #fca5a5;
   --color-danger-light:  #7f1d1d;
   /* Text on saturated fills (danger buttons, category badges). Horizon fills are light pastels -> dark ink. */
-  --color-on-fill:   #0b1220;
+  --color-on-fill:   #0a0e14;
   /* Category accent (accommodation badge) */
   --color-accommodation: #8b5cf6;
 
@@ -69,19 +71,21 @@
   --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
 }
 
-/* ---- Field Notes: warm paper, cartographic navy, trail rust ---- */
+/* ---- Field Notes: warm paper, cartographic navy, terracotta rust, sage.
+   Refreshed 2026-12-25 toward the "Field Journal" direction: warmer card
+   stock, terracotta accent instead of amber rust. ---- */
 [data-theme="fieldnotes"] {
-  --color-bg:            #f6f1e6;
-  --color-bg-elevated:   #fdfaf3;
-  --color-surface:       #fdfaf3;
+  --color-bg:            #f6f1e7;
+  --color-bg-elevated:   #fffdf6;
+  --color-surface:       #fffdf6;
   --color-surface-hover: #f1ead9;
   /* Hover for secondary/ghost controls: a step deeper than surface-hover. */
   --color-control-hover: #e7dfcd;
-  --color-border:        #d8cfbc;
+  --color-border:        #d8cfbf;
   --color-border-strong: #c4b89e;
 
-  --color-text:          #2a2620;
-  --color-text-secondary:#6f675a;
+  --color-text:          #2b2620;
+  --color-text-secondary:#6f675c;
   /* Deepened so muted text clears 4.5:1 on paper (#8d8474 landed at 3.28). */
   --color-text-muted:    #726a5a;
 
@@ -92,7 +96,7 @@
   /* Accent as small text on bg/surface. Navy clears 4.5:1 on paper. */
   --color-accent-text:   #1e3a5f;
 
-  --color-accent:        #b45309;
+  --color-accent:        #b3441e;
   --color-highlight:     #4d7251;
 
   --color-success:       #4d7251;
@@ -126,15 +130,18 @@
   --shadow-xl: 0 16px 28px rgba(42, 38, 32, 0.12), 0 6px 10px rgba(42, 38, 32, 0.06);
 }
 
-/* ---- Signal: cream + ink, electric orange, hard edges ---- */
+/* ---- Signal: warm cream + ink, electric orange, teal + sun accents,
+   rounded chunky geometry with offset shadows. Refreshed 2026-12-25 toward
+   the "Vacation Mode" direction: warmer stock, rounded corners, sun teal.
+   The electric orange stays: every fill/label pair was contrast-tuned. ---- */
 [data-theme="signal"] {
-  --color-bg:            #f4f2ec;
+  --color-bg:            #fff8ef;
   --color-bg-elevated:   #ffffff;
   --color-surface:       #ffffff;
-  --color-surface-hover: #eae7df;
+  --color-surface-hover: #f7ecdd;
   /* Hover for secondary/ghost controls: deeper cream. Border is ink here, so it
      must not double as a control hover fill (text would vanish). */
-  --color-control-hover: #d6d3cb;
+  --color-control-hover: #f0e2cf;
   --color-border:        #111110;
   --color-border-strong: #111110;
 
@@ -155,10 +162,10 @@
   --color-accent-text:   #c2410c;
 
   --color-accent:        #ff4d00;
-  --color-highlight:     #ff4d00;
+  --color-highlight:     #ffb020;
 
-  --color-success:       #19784a;
-  --color-success-light: #d9ede2;
+  --color-success:       #0f766e;
+  --color-success-light: #d3efe9;
   /* Deepened rust: #b45309 landed at 4.49:1 on cream, just under AA. */
   --color-warning:       #a84a08;
   --color-warning-light: #f5e3cf;
@@ -176,11 +183,12 @@
   --font-heading: 'Outfit Variable', 'Outfit', 'Inter Variable', 'Inter', system-ui, sans-serif;
   --font-body:    'Space Grotesk Variable', 'Space Grotesk', 'Inter Variable', 'Inter', system-ui, sans-serif;
 
-  /* Signal geometry: hard edges, offset shadows, zero decoration */
-  --radius-sm: 0px;
-  --radius-md: 2px;
-  --radius-lg: 4px;
-  --radius-xl: 6px;
+  /* Signal geometry: rounded and chunky (Vacation Mode), offset shadows kept
+     as the theme's signature. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
 
   --shadow-sm: 2px 2px 0 rgba(17, 17, 16, 0.9);
   --shadow-md: 3px 3px 0 rgba(17, 17, 16, 0.9);
@@ -190,11 +198,11 @@
 
 /* Theme swatches (theme-neutral: each swatch always shows its own theme) */
 :root {
-  --swatch-horizon-bg:     #0b1220;
+  --swatch-horizon-bg:     #0a0e14;
   --swatch-horizon-accent: #38bdf8;
-  --swatch-fieldnotes-bg:     #f6f1e6;
-  --swatch-fieldnotes-accent: #b45309;
-  --swatch-signal-bg:        #f4f2ec;
+  --swatch-fieldnotes-bg:     #f6f1e7;
+  --swatch-fieldnotes-accent: #b3441e;
+  --swatch-signal-bg:        #fff8ef;
   --swatch-signal-accent:    #ff4d00;
 }
 

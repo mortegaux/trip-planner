@@ -187,7 +187,7 @@ const DocumentPanel: React.FC<DocumentPanelProps> = ({ documents, onUpload, onDo
         open={deleteTarget !== null}
         title="Delete document?"
         message="This document will be permanently removed."
-        confirmLabel="Confirm"
+        confirmLabel="Remove document"
         danger
         onConfirm={() => { if (deleteTarget) onDelete(deleteTarget); setDeleteTarget(null); }}
         onCancel={() => setDeleteTarget(null)}

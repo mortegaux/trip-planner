@@ -106,6 +106,12 @@ function QrPanel({
 const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, trip, activities }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const { showToast } = useToast();
+  // Latest onClose without re-binding the native listener (see below).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+  onCloseRef.current = onClose;
+  // Write in an effect: react-hooks v7 forbids ref writes during render.
+});
 
   const [savedLinks, setSavedLinks] = useState<SavedPublicLink[]>(
     () => getSavedPublicLinks(trip.id),
@@ -117,6 +123,24 @@ const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, trip, activiti
   const [qrToken, setQrToken] = useState<string | null>(null);
   const [includeCosts, setIncludeCosts] = useState(false);
   const [portableNote, setPortableNote] = useState('');
+
+  // Sync the native `close`/`cancel` events directly (Esc, close icon). Hook
+  // both: `cancel` fires on Esc, `close` on programmatic close, and some
+  // environments fire one without the other. React's synthetic onClose is not
+  // reliable for them, which would leave `open` stale and make the dialog
+  // impossible to reopen. Mount-only: the <dialog> node lives for the
+  // component's whole lifetime.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const handleClose = () => onCloseRef.current();
+    dialog.addEventListener('cancel', handleClose);
+    dialog.addEventListener('close', handleClose);
+    return () => {
+      dialog.removeEventListener('cancel', handleClose);
+      dialog.removeEventListener('close', handleClose);
+    };
+  }, []);
 
   // Open/close the native dialog. Refresh the saved-link registry when the
   // dialog opens; queueMicrotask keeps setState out of the effect body
@@ -138,10 +162,6 @@ const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, trip, activiti
       dialog.close();
     }
   }, [open, trip.id]);
-
-  function handleClose() {
-    onClose();
-  }
 
   const activeLinks = useMemo(
     () =>
@@ -306,14 +326,13 @@ const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, trip, activiti
       ref={dialogRef}
       className="share-dialog"
       aria-labelledby="share-dialog-title"
-      onClose={handleClose}
     >
       <div className="share-dialog-header">
         <h3 id="share-dialog-title">Share "{trip.name}"</h3>
         <button
           type="button"
           className="share-close-icon"
-          onClick={() => dialogRef.current?.close()}
+          onClick={() => onCloseRef.current()}
           aria-label="Close"
         >
           <X size={18} aria-hidden="true" />
@@ -530,7 +549,7 @@ const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, trip, activiti
         <button
           type="button"
           className="share-close"
-          onClick={() => dialogRef.current?.close()}
+          onClick={() => onCloseRef.current()}
         >
           Done
         </button>

@@ -42,16 +42,28 @@ describe('TripDashboard', () => {
     expect(screen.queryByTestId('trip-days-chip')).not.toBeInTheDocument();
   });
 
-  it('creates a new trip via the form', async () => {
+  it('creates a new trip via the form and the date range picker', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><ToastProvider><TripDashboard /></ToastProvider></MemoryRouter>);
 
     await user.click(screen.getByText('New Trip'));
     await user.type(screen.getByLabelText(/where are you going/i), 'Paris Trip');
-    await user.type(screen.getByLabelText(/start date/i), '2026-06-01');
-    await user.type(screen.getByLabelText(/end date/i), '2026-06-10');
-    await user.click(screen.getByText('Create Trip'));
 
+    // Open the range picker and select day 1 -> day 15 of the current month.
+    await user.click(screen.getByRole('button', { name: 'Dates' }));
+    const now = new Date();
+    const dayLabel = (day: number) =>
+      `${MONTH_NAMES[now.getMonth()]} ${day}, ${now.getFullYear()}`;
+    await user.click(screen.getByRole('button', { name: dayLabel(1) }));
+    await user.click(screen.getByRole('button', { name: dayLabel(15) }));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+
+    // The trigger reflects the chosen range.
+    expect(screen.getByRole('button', { name: 'Dates' })).toHaveTextContent(
+      `${MONTH_SHORT[now.getMonth()]} 1`,
+    );
+
+    await user.click(screen.getByText('Create Trip'));
     expect(await screen.findByText('Paris Trip')).toBeInTheDocument();
   });
 
@@ -61,24 +73,50 @@ describe('TripDashboard', () => {
     render(<MemoryRouter><ToastProvider><TripDashboard /></ToastProvider></MemoryRouter>);
 
     expect(await screen.findByText('Delete Me')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /delete/i }));
-    await user.click(screen.getByRole('button', { name: /confirm/i }));
+    await user.click(screen.getByRole('button', { name: 'Delete Delete Me' }));
+    await user.click(screen.getByRole('button', { name: 'Delete trip' }));
 
     await waitFor(() => {
       expect(screen.queryByText('Delete Me')).not.toBeInTheDocument();
     });
   });
 
-  it('prevents creating trip with end date before start date', async () => {
+  it('blocks submission without dates and focuses the picker', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><ToastProvider><TripDashboard /></ToastProvider></MemoryRouter>);
 
     await user.click(screen.getByText('New Trip'));
-    await user.type(screen.getByLabelText(/where are you going/i), 'Bad Trip');
-    await user.type(screen.getByLabelText(/start date/i), '2026-06-10');
-    await user.type(screen.getByLabelText(/end date/i), '2026-06-01');
+    await user.type(screen.getByLabelText(/where are you going/i), 'No Dates Trip');
     await user.click(screen.getByText('Create Trip'));
 
-    expect(await screen.findByText(/end date must be after start date/i)).toBeInTheDocument();
+    expect(await screen.findByText(/pick your travel dates/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dates' })).toHaveFocus();
+  });
+
+  it('restarts the range when an earlier day is picked after a start', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><ToastProvider><TripDashboard /></ToastProvider></MemoryRouter>);
+
+    await user.click(screen.getByText('New Trip'));
+    await user.click(screen.getByRole('button', { name: 'Dates' }));
+    const now = new Date();
+    const dayLabel = (day: number) =>
+      `${MONTH_NAMES[now.getMonth()]} ${day}, ${now.getFullYear()}`;
+
+    // Start on the 15th, then click the 1st: the range restarts from the 1st
+    // instead of producing an end-before-start state.
+    await user.click(screen.getByRole('button', { name: dayLabel(15) }));
+    await user.click(screen.getByRole('button', { name: dayLabel(1) }));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+
+    const trigger = screen.getByRole('button', { name: 'Dates' });
+    expect(trigger).toHaveTextContent(`${MONTH_SHORT[now.getMonth()]} 1`);
+    expect(trigger).not.toHaveTextContent('15');
   });
 });
+
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

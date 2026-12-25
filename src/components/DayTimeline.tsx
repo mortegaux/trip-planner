@@ -488,7 +488,7 @@ const DayTimeline: React.FC<DayTimelineProps> = ({
         open={deleteTarget !== null}
         title="Delete activity?"
         message="This activity will be permanently removed."
-        confirmLabel="Confirm"
+        confirmLabel="Delete activity"
         danger
         onConfirm={() => {
           if (deleteTarget) onDelete(deleteTarget);
