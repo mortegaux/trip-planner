@@ -61,8 +61,22 @@ const DayExecution: React.FC<DayExecutionProps> = ({
   const [suggestError, setSuggestError] = useState<string | null>(null);
 
   // Open/close the native dialog in response to noteTarget (DOM sync, not
-  // state sync). Chrome never fires `open` on showModal, so nothing here
-  // depends on dialog events.
+  // state sync). Chrome never fires `open` on showModal. The close sync below
+  // listens natively on both `cancel` (Esc) and `close` (programmatic):
+  // React's synthetic onClose is not reliable for them, and Esc-closed notes
+  // would otherwise leave noteTarget stale.
+  useEffect(() => {
+    const dlg = dialogRef.current;
+    if (!dlg) return;
+    const syncClose = () => setNoteTarget(null);
+    dlg.addEventListener('cancel', syncClose);
+    dlg.addEventListener('close', syncClose);
+    return () => {
+      dlg.removeEventListener('cancel', syncClose);
+      dlg.removeEventListener('close', syncClose);
+    };
+  }, []);
+
   useEffect(() => {
     const dlg = dialogRef.current;
     if (!dlg) return;
@@ -279,7 +293,7 @@ const DayExecution: React.FC<DayExecutionProps> = ({
         </section>
       )}
 
-      <dialog ref={dialogRef} className="quick-note-dialog" onClose={() => setNoteTarget(null)}>
+      <dialog ref={dialogRef} className="quick-note-dialog">
         <form
           method="dialog"
           onSubmit={(e) => {

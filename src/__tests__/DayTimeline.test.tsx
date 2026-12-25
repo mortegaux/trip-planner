@@ -216,7 +216,7 @@ describe('DayTimeline', () => {
       onDelete,
     });
     await user.click(screen.getByRole('button', { name: /delete/i }));
-    await user.click(screen.getByRole('button', { name: /confirm/i }));
+    await user.click(screen.getByRole('button', { name: 'Delete activity' }));
     expect(onDelete).toHaveBeenCalledWith('act-1');
   });
 

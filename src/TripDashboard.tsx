@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, Link } from 'react-router-dom';
 import { db, deleteTripWithTombstone, getCurrentUserId, getScopedTrips } from './db';
@@ -11,6 +11,7 @@ import { countTripDays } from './utils/tripDays';
 import { COMMON_CURRENCIES, convertCurrency, formatCurrency } from './utils/currency';
 import { SAMPLE_TRIPS } from './data/samples';
 import ConfirmDialog from './components/ConfirmDialog';
+import DateRangePicker from './components/DateRangePicker';
 import { WelcomeOverlay } from './components/WelcomeOverlay';
 import { MapPin, Calendar, Plus, X, Search, Upload, Sparkles } from 'lucide-react';
 import './TripDashboard.css';
@@ -103,12 +104,51 @@ const TripDashboard: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | TripStatus>('all');
   const [sampleLoading, setSampleLoading] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
+  // Focus management for the creation flow (WCAG 2.4.3): the picker trigger
+  // receives focus when dates are missing on submit; the newest trip card
+  // receives focus after a successful create so keyboard users land on the
+  // result instead of <body>.
+  const datesTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const [newTripFocusId, setNewTripFocusId] = useState<string | null>(null);
+
+  // Move focus into the creation form when it opens (WCAG 2.4.3): the form
+  // appears below the header and would otherwise be unfocused and, on short
+  // viewports, off-screen.
+  useEffect(() => {
+    if (showAddForm) nameInputRef.current?.focus();
+  }, [showAddForm]);
+
+  useEffect(() => {
+    if (!newTripFocusId) return;
+    // The trip card arrives via a dexie live query a render or two after the
+    // insert; retry briefly until it mounts, then focus it.
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const focusCard = () => {
+      const card = document.querySelector<HTMLElement>(`[data-trip-id="${newTripFocusId}"]`);
+      if (card) {
+        card.focus();
+        setNewTripFocusId(null);
+      } else if (tries++ < 10) {
+        timer = setTimeout(focusCard, 50);
+      }
+    };
+    timer = setTimeout(focusCard, 50);
+    return () => clearTimeout(timer);
+  }, [newTripFocusId, trips]);
 
   const today = localToday();
 
   const addTrip = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !startDate || !endDate) return;
+    if (!name.trim()) return;
+
+    if (!startDate || !endDate) {
+      setValidationError('Pick your travel dates to finish.');
+      datesTriggerRef.current?.focus();
+      return;
+    }
 
     if (endDate < startDate) {
       setValidationError('End date must be after start date');
@@ -117,10 +157,11 @@ const TripDashboard: React.FC = () => {
     setValidationError('');
 
     const parsedBudget = parseFloat(budget);
+    const newId = generateId();
 
     try {
       await db.trips.add({
-        id: generateId(),
+        id: newId,
         userId: currentUserId,
         name: name.trim(),
         startDate,
@@ -135,6 +176,7 @@ const TripDashboard: React.FC = () => {
       return;
     }
     showToast('Trip created!');
+    setNewTripFocusId(newId);
 
     setName('');
     setStartDate('');
@@ -263,7 +305,13 @@ const TripDashboard: React.FC = () => {
             onChange={handleImport}
             style={{ display: 'none' }}
           />
-          <button type="button" className="btn-new-trip" onClick={() => setShowAddForm(!showAddForm)}>
+          <button
+            type="button"
+            className={`btn-new-trip${showAddForm ? ' btn-new-trip--cancel' : ''}`}
+            onClick={() => setShowAddForm(!showAddForm)}
+            aria-expanded={showAddForm}
+            aria-controls="add-trip-form"
+          >
             {showAddForm ? (<><X size={16} aria-hidden="true" /> Cancel</>) : (<><Plus size={16} aria-hidden="true" /> New Trip</>)}
           </button>
         </div>
@@ -272,11 +320,13 @@ const TripDashboard: React.FC = () => {
       {importError && <p className="form-error" role="alert">{importError}</p>}
 
       {showAddForm && (
-        <form className="add-trip-form" onSubmit={addTrip}>
+        <form className="add-trip-form" id="add-trip-form" onSubmit={addTrip} aria-labelledby="add-trip-title">
+          <h2 className="add-trip-title" id="add-trip-title">New trip</h2>
           <div className="form-group">
             <label htmlFor="tripName">Where are you going?</label>
             <input
               id="tripName"
+              ref={nameInputRef}
               type="text"
               placeholder="e.g. Summer in Japan"
               value={name}
@@ -284,30 +334,18 @@ const TripDashboard: React.FC = () => {
               required
             />
           </div>
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="startDate">Start Date</label>
-              <input
-                id="startDate"
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                required
-                aria-describedby={validationError ? 'date-error' : undefined}
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="endDate">End Date</label>
-              <input
-                id="endDate"
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                required
-                aria-describedby={validationError ? 'date-error' : undefined}
-              />
-            </div>
-          </div>
+          <DateRangePicker
+            label="Dates"
+            value={{ start: startDate, end: endDate }}
+            onChange={({ start, end }) => {
+              setStartDate(start);
+              setEndDate(end);
+              if (validationError) setValidationError('');
+            }}
+            describedBy={validationError ? 'date-error' : undefined}
+            triggerRef={datesTriggerRef}
+          />
+          {validationError && <p className="form-error" id="date-error" role="alert">{validationError}</p>}
           <div className="form-row">
             <div className="form-group">
               <label htmlFor="tripDestination">Destination</label>
@@ -362,16 +400,14 @@ const TripDashboard: React.FC = () => {
               ))}
             </div>
           </div>
-          {validationError && <p className="form-error" id="date-error" role="alert">{validationError}</p>}
           <button type="submit" className="btn-submit">Create Trip</button>
         </form>
       )}
-
       {hasTrips && stats && (
         <section className="stats-strip" aria-label="Trip statistics">
           <div className="stat-card">
             <span className="stat-value">{stats.count}</span>
-            <span className="stat-label">Trips</span>
+            <span className="stat-label">{stats.count === 1 ? 'Trip' : 'Trips'}</span>
           </div>
           <div className="stat-card">
             <span className="stat-value">{stats.upcoming}</span>
@@ -424,7 +460,12 @@ const TripDashboard: React.FC = () => {
           const budgetPct =
             trip.budget && trip.budget > 0 ? Math.min(100, Math.round((spent / trip.budget) * 100)) : 0;
           return (
-            <article key={trip.id} className={`trip-card trip-card--${status}`}>
+            <article
+              key={trip.id}
+              className={`trip-card trip-card--${status}`}
+              data-trip-id={trip.id}
+              tabIndex={-1}
+            >
               <div className="trip-card-cover" style={{ background: `var(--cover-${tone})` }}>
                 <span className="trip-cover-pill">{STATUS_LABEL[status]}</span>
               </div>
@@ -495,7 +536,7 @@ const TripDashboard: React.FC = () => {
         open={deleteTarget !== null}
         title="Delete trip?"
         message="This will permanently delete the trip and all its activities and documents."
-        confirmLabel="Confirm"
+        confirmLabel="Delete trip"
         danger
         onConfirm={() => { if (deleteTarget) deleteTrip(deleteTarget); }}
         onCancel={() => setDeleteTarget(null)}

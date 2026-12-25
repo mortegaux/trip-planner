@@ -44,7 +44,7 @@ describe('DocumentPanel', () => {
 
     const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
     await user.click(deleteButtons[0]);
-    await user.click(screen.getByRole('button', { name: /confirm/i }));
+    await user.click(screen.getByRole('button', { name: 'Remove document' }));
     expect(onDelete).toHaveBeenCalledWith('doc-1');
   });
 

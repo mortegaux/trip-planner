@@ -180,7 +180,10 @@ const ActivityForm: React.FC<ActivityFormProps> = ({
             </div>
             {selectedLocation && (
               <p className="location-indicator">
-                Location set: {selectedLocation.lat.toFixed(4)}, {selectedLocation.lng.toFixed(4)}
+                <span className="location-indicator-label">Pinned location</span>{' '}
+                <span className="location-indicator-coords">
+                  {selectedLocation.lat.toFixed(4)}, {selectedLocation.lng.toFixed(4)}
+                </span>
                 {onClearLocation && (
                   <button type="button" className="location-clear-btn" onClick={onClearLocation}>Clear</button>
                 )}
